@@ -8,7 +8,7 @@
 
 | Faz | Açıklama | Durum |
 |-----|----------|-------|
-| Phase 0 | Temel Altyapı (Docker, DB, Auth, Onboarding) | 🔲 Planlandı |
+| Phase 0 | Temel Altyapı (Docker, DB, Auth, Onboarding) | ✅ Tamamlandı |
 | Phase 1 | Bireysel MVP (tablolar, dashboard, grafikler) | 🔲 Planlandı |
 | Phase 2 | Şirket MVP (fatura, nakit akışı, personel) | 🔲 Planlandı |
 | Phase 3 | Ajan Zekası (WebSocket, LangGraph, tüm ajanlar) | 🔲 Planlandı |
@@ -17,6 +17,45 @@
 ---
 
 ## Tamamlanan ✅
+
+### Phase 0 — Temel Altyapı (Mayıs 2026)
+- [x] feat/phase-0-infrastructure branch açıldı
+- [x] docker-compose.yml (PostgreSQL 16, Redis 7, FastAPI, Next.js, Adminer, Celery)
+- [x] backend/Dockerfile (python:3.12-slim, poetry)
+- [x] frontend/Dockerfile.dev (node:20-alpine)
+- [x] backend/scripts/init.sql (uuid-ossp, pgcrypto, set_user_context)
+- [x] .env.example (tüm değişkenler belgelenmiş)
+- [x] .gitignore (Python, Node, secrets)
+- [x] FastAPI main.py (CORS, rate limit, security headers middleware)
+- [x] Pydantic Settings (config.py)
+- [x] SQLAlchemy async engine (database.py)
+- [x] RLS middleware dependency
+- [x] Rate limit middleware (Redis tabanlı)
+- [x] Alembic kurulumu + env.py
+- [x] Migration 001 — tüm tablolar (users, workspaces, user_tables, user_columns, user_rows, agent_logs, approval_requests, notifications, onboarding_templates)
+- [x] Migration 002 — RLS politikaları + trigger'lar
+- [x] Migration 003 — GIN index + performans index'leri
+- [x] RLS test scripti (scripts/test_rls.py)
+- [x] JWT RS256 auth (create_access_token, create_refresh_token, verify_token)
+- [x] bcrypt password hash/verify + güç kontrolü
+- [x] User + Workspace SQLAlchemy modelleri
+- [x] Auth API (register, login, logout, refresh, me)
+- [x] Onboarding API (setup endpoint — workspace + tablo + kolon + bildirim)
+- [x] Next.js 14 App Router kurulumu
+- [x] Tailwind config (Finva renk paleti, dark mode)
+- [x] 3-panel dashboard layout (Sidebar + main + ChatPanel)
+- [x] Zustand stores (AuthStore + NotificationStore)
+- [x] TanStack Query client + providers
+- [x] WebSocket singleton (auto-reconnect 5sn)
+- [x] Route protection middleware
+- [x] Login sayfası (email+şifre, Zod, Google OAuth butonu)
+- [x] Register sayfası (şifre güç göstergesi, Zod)
+- [x] Onboarding: kategori seçimi
+- [x] Onboarding: bireysel modül seçimi
+- [x] Onboarding: şirket modül seçimi
+- [x] Onboarding: setup progress sayfası
+- [x] GitHub Actions CI/CD
+- [x] Railway + Vercel deploy config
 
 ### Dokümantasyon (Mayıs 2026)
 - [x] PRD v3.0 (Finva_PRD_v3.0_Tam.docx) — 1875 paragraf, 15 bölüm
@@ -39,7 +78,7 @@
 
 ## Devam Eden 🔄
 
-*(Şu an boş — geliştirme başlamadı)*
+*(Phase 1 bekliyor — feat/phase-1-bireysel-mvp)*
 
 ---
 

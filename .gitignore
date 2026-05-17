@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.env
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+out/
+.env.local
+.env.production
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Docker
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Secrets (asla commit'leme)
+*.pem
+private.key
+public.key
+*.p12
+*.pfx
+
+# Alembic
+backend/alembic/versions/__pycache__/
+
+# Test
+.pytest_cache/
