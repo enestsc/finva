@@ -97,7 +97,7 @@ Login sayfasına yönlendirilir
 ```python
 # backend/security/auth.py
 
-import jwt
+from jose import jwt, JWTError
 from datetime import datetime, timedelta
 
 ALGORITHM = "RS256"

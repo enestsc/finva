@@ -1,39 +1,58 @@
 # Finva — Aktif Bağlam (Active Context)
 
-> **Bu dosya her ajan oturumundan ÖNCE okunmalı. Şu anki durumu ve odak noktasını içerir.**
+> Bu dosya her ajan oturumunda projectbrief'ten sonra okunur. Şu an neyin yapıldığını içerir.
+> **Her phase tamamlandığında bu dosya güncellenir.**
 
 ---
 
 ## Şu Anki Durum
 
-**Aktif Faz:** Phase 0 — Temel Altyapı (Başlanmadı)
-**Son Güncelleme:** Mayıs 2026
+| Alan | Değer |
+|------|-------|
+| **Aktif Faz** | Phase 0 — Temel Altyapı |
+| **Durum** | Başlanmadı (planlama tamamlandı) |
+| **Son Güncelleme** | Mayıs 2026 |
+| **Sonraki Adım** | Docker Compose kurulumu |
 
-## Bu Hafta Odak
+---
 
-1. Docker Compose kurulumu (PostgreSQL + Redis + FastAPI + Next.js)
-2. DB şemasının migration'larla oluşturulması (`database/schema.md` referans al)
-3. JWT auth sistemi
-4. Next.js layout (sol panel + içerik + chat panel)
-5. Onboarding akışı
+## Phase 0 — Öncelikli Görevler (Sırasıyla)
 
-## Son Kararlar
+1. **Docker Compose** — `memory-bank/docker/docker-compose.md` dosyasına bak
+2. **Backend** — FastAPI + Poetry + pyproject.toml
+3. **DB Migration** — `memory-bank/database/migrations.md` — 001, 002, 003
+4. **Auth** — `memory-bank/security/auth-security.md` — JWT, cookie, Supabase
+5. **FastAPI Middleware** — CORS, rate limit, RLS context
+6. **Next.js Layout** — 3 panel, shadcn, TanStack Query, Zustand
+7. **Auth Sayfaları** — /login, /register, middleware.ts
+8. **Onboarding** — `memory-bank/features/onboarding.md`
+9. **İlk Deploy** — Railway + Supabase + Vercel
 
-- **Kategori yapısı:** Bireysel (borç + yatırım birleşik) ve Şirket olarak ikiye indirildi
-- **Ana LLM:** Gemini 2.0 Flash (orchestrator)
-- **Sub-agent LLM'ler:** OpenRouter üzerinden GPT-4o-mini, Llama3
-- **Math:** Saf Python — LLM hesap yapmaz
-- **Demo verileri:** Onboarding'de opsiyonel olarak yüklenir
+---
+
+## Son Alınan Kararlar
+
+| Karar | Gerekçe |
+|-------|---------|
+| 2 ana kategori: Bireysel (borç+yatırım) + Şirket | UX basitleştirildi |
+| Gemini 2.0 Flash ana LLM | Türkçe, tool calling, hackathon sponsoru |
+| Sub-agent'lar OpenRouter | Maliyet optimizasyonu, fallback |
+| Math agent saf Python | Hallucination riski sıfır |
+| JSONB satır verisi | Dinamik şema desteği |
+| Railway + Supabase + Vercel + Upstash | ~₺200/ay hackathon maliyeti |
+
+---
 
 ## Bekleyen Kararlar
 
-- [ ] Supabase Auth mu yoksa kendi JWT mi? (Supabase daha hızlı)
-- [ ] Ollama local mı yoksa OpenRouter mu? (Demo için OpenRouter daha stabil)
-- [ ] Frontend chart kütüphanesi: Recharts mi, Victory mi? (Recharts seçildi)
+- Ollama local mu, OpenRouter mu? → Phase 3 başında
+- Redis: Upstash free tier mi, Railway dahil mi? → Phase 0'da
+
+---
 
 ## Dikkat Edilecekler
 
-- Her faz tamamlandığında `progress.md` güncelle
-- RLS politikaları Phase 0'da mutlaka test edilmeli
-- Math agent için unit testler Phase 3'ten önce yazılmalı
-- Demo veriler `database/demo-data.md`'den alınacak
+- RLS Phase 0'da aktif edilmeli, izolasyon testi çalıştırılmalı
+- Math agent birim testleri Phase 3'ten önce
+- Schema injection her tablo/kolon değişiminde tetiklenmeli
+- Her phase sonunda progress.md güncellenmeli

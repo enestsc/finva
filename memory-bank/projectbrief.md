@@ -1,6 +1,8 @@
 # Finva — Project Brief
 
-> **Bu dosya Memory Bank'ın ana giriş noktasıdır. Her yeni ajan oturumunda ilk okunacak dosyadır.**
+> **Bu dosya Memory Bank'ın ana giriş noktasıdır.**
+> Her yeni ajan oturumunda ilk okunan dosyadır.
+> Hangi AI agent kullanılırsa kullanılsın (Claude Code, Cursor, Gemini, GPT) buradan başlanır.
 
 ---
 
@@ -11,85 +13,120 @@
 | **Proje Adı** | Finva |
 | **Tagline** | Ajan Destekli Finansal No-Code Çalışma Alanı |
 | **Versiyon** | v1.0 (Hackathon MVP) |
-| **Yarışma** | BTK Akademi & Google & Girişimcilik Vakfı — Hackathon 2026 |
+| **Yarışma** | BTK Akademi × Google × Girişimcilik Vakfı — Hackathon 2026 |
 | **Kategori** | Finans |
-| **Durum** | Aktif Geliştirme — Phase 0 |
-| **Son Güncelleme** | Mayıs 2026 |
+| **Durum** | Planlama tamamlandı — Phase 0 bekliyor |
 
 ---
 
 ## Vizyon
 
-Finva, bireylerin ve şirketlerin finansal verilerini **kod yazmadan** yönetebilecekleri; bu veriler üzerinde **Gemini destekli AI ajanlarla** doğal dil kullanarak senaryo analizi, borç optimizasyonu, nakit akışı projeksiyonu ve proaktif finansal tavsiye alabilecekleri bir platformdur.
-
----
-
-## Temel Farklılaşma
-
-1. **Hazır Gelen Finans Zekası**: Kullanıcı kayıt olduğunda sıfırdan başlamaz. Kategorisine göre tablolar, izinler ve ajan görevleri otomatik kurulur.
-2. **NocoBase Mantığıyla Özelleştirebilirlik**: Hazır şablonlar genişletilebilir — yeni tablo, kolon, ilişki eklenebilir.
-3. **Veriye Hükmeden Ajan**: Ajan sohbet robotu değil; PostgreSQL'e bağlı, kullanıcı izinleriyle kısıtlı, Python araçlarıyla hesap yapan, proaktif uyarı üreten bir finansal danışmandır.
-4. **Çok Katmanlı Ajan Mimarisi**: Gemini ana orkestratör, ihtiyaca göre GPT-4o-mini / Llama3 / Mistral sub-agent'ları çağırır.
+Finva, bireylerin ve şirketlerin finansal verilerini **kod yazmadan** yönetebilecekleri; Gemini 2.0 Flash destekli AI ajan mimarisiyle bu veriler üzerinde **doğal Türkçe** ile senaryo analizi, borç optimizasyonu, nakit akışı projeksiyonu ve proaktif finansal tavsiye alabilecekleri platformdur.
 
 ---
 
 ## İki Ana Kullanıcı Kategorisi
 
 ### 🧑 Bireysel
-Bireysel borç/kredi yönetimi **ve** yatırım portföyü takibi tek çatı altında.
+Borç/kredi yönetimi **ve** yatırım portföyü tek çatıda. Kullanıcı onboarding'de hangi modülleri istediğini seçer.
 
-**Alt modüller:**
-- Kredi & Borç Takibi (konut, taşıt, ihtiyaç, kredi kartı)
-- Yatırım Portföyü (hisse, kripto, döviz, altın, fon)
-- Kişisel Bütçe & Gelir-Gider
+**Modüller:** Borç & Kredi Takibi | Yatırım Portföyü | Kişisel Bütçe
 
 ### 🏢 Şirket
-KOBİ ve girişimler için nakit akışı ve iş finansı yönetimi.
+KOBİ ve girişimler için iş finansı yönetimi.
 
-**Alt modüller:**
-- Fatura & Tahsilat Yönetimi
-- Nakit Akışı Projeksiyonu
-- Personel & Maaş Yönetimi
-- Sabit Gider Takibi
-- İş Analitiği & Raporlama
+**Modüller:** Fatura & Tahsilat | Nakit Akışı Projeksiyonu | Personel & Maaş | Sabit Giderler
 
 ---
 
-## Kritik Kısıtlar
+## Kritik Teknik Kararlar
 
-- Ajan **asla** başka kullanıcının verisine erişemez (Row-Level Security)
-- Ajan veri **okuyabilir** ama değiştirmek için kullanıcı onayı gerekir (Human-in-the-Loop)
-- Finansal matematik **her zaman** Python araçlarıyla yapılır — LLM kafasından hesap yapmaz
-- Kullanıcı yeni tablo/kolon eklediğinde ajan system promptu **otomatik** güncellenir
+| Karar | Seçim | Neden |
+|-------|-------|-------|
+| Ana LLM | Gemini 2.0 Flash | Türkçe güçlü, tool calling native, hackathon sponsoru |
+| Sub-agent'lar | OpenRouter (GPT-4o-mini, Llama3) | Maliyet optimizasyonu, fallback esnekliği |
+| Finansal matematik | Saf Python (LLM YOK) | Hallucination riski sıfır, deterministik |
+| Veri saklama | PostgreSQL 16 + JSONB | Dinamik şema desteği, GIN index |
+| Güvenlik | PostgreSQL Row-Level Security | Kullanıcı izolasyonu DB seviyesinde |
+| Ajan güvenliği | Human-in-the-Loop (LangGraph) | WRITE işlemleri kullanıcı onayı gerektirir |
+| Ajan şema | Redis Schema Injection | Yeni tablo → ajan anında tanır |
+| Deployment | Vercel + Railway + Supabase + Upstash | ~₺200/ay hackathon maliyeti |
 
 ---
 
-## İlgili Memory Bank Dosyaları
+## Memory Bank Dosya Haritası
 
+> Tüm dosyalar `memory-bank/` altındadır. Aşağıdaki sırayla okuyun.
+
+### Çekirdek (her oturumda okunmalı)
+| Dosya | İçerik | Öncelik |
+|-------|--------|---------|
+| `projectbrief.md` | Bu dosya — genel bakış | 1 |
+| `productContext.md` | Neden var, gelir modeli, başarı kriterleri | 2 |
+| `activeContext.md` | Şu an ne yapılıyor, öncelikli görevler | 3 |
+| `progress.md` | Tamamlanan / bekleyen / riskler | 4 |
+
+### Mimari (geliştirme başında okunmalı)
 | Dosya | İçerik |
 |-------|--------|
-| `productContext.md` | Problem tanımı, kullanıcı ihtiyaçları, pazar analizi |
-| `systemPatterns.md` | Mimari kararlar, tasarım desenleri |
-| `techContext.md` | Teknoloji yığını, kurulum, bağımlılıklar |
-| `activeContext.md` | Şu anki odak, son kararlar, bekleyen işler |
-| `progress.md` | Tamamlanan/devam eden/planlanmış görevler |
-| `agents/orchestrator.md` | Gemini orkestratör ajan detayları |
-| `agents/sql-agent.md` | SQL ajan detayları |
-| `agents/math-agent.md` | Finansal matematik ajan detayları |
-| `agents/portfolio-analyst.md` | Portföy analisti ajan |
-| `agents/debt-optimizer.md` | Borç optimizatörü ajan |
-| `agents/business-analyst.md` | İş/KOBİ analisti ajan |
-| `agents/notification-agent.md` | Proaktif bildirim ajanı |
-| `agents/schema-agent.md` | Şema güncelleme ajanı |
-| `features/bireysel.md` | Bireysel modül detayları |
-| `features/sirket.md` | Şirket modülü detayları |
-| `features/platform.md` | Platform geneli özellikler |
-| `database/schema.md` | Tam PostgreSQL şeması |
-| `database/demo-data.md` | Demo verileri |
-| `security/auth-security.md` | Auth & güvenlik mimarisi |
-| `ui/user-flows.md` | Kullanıcı akışları ve wireframe notları |
-| `phases/phase-0.md` | Temel altyapı fazı |
-| `phases/phase-1.md` | Bireysel MVP fazı |
-| `phases/phase-2.md` | Şirket MVP fazı |
-| `phases/phase-3.md` | Ajan zekası fazı |
-| `phases/phase-4.md` | Demo & final polish fazı |
+| `systemPatterns.md` | Sistem mimarisi, RLS, HitL, schema injection |
+| `techContext.md` | Tech stack, dizin yapısı, ortam değişkenleri |
+
+### Ajanlar (ajan kodu yazarken)
+| Dosya | Ajan |
+|-------|------|
+| `agents/orchestrator.md` | Gemini 2.0 Flash — ana ajan, system prompt, tool tanımları |
+| `agents/sql-agent.md` | Llama3/Gemini Flash — güvenli SQL, keyword blacklist |
+| `agents/math-agent.md` | Saf Python — amortisman, portföy, nakit akışı araçları |
+| `agents/debt-optimizer.md` | Borç optimizasyonu — Avalanche/Snowball stratejisi |
+| `agents/portfolio-analyst.md` | GPT-4o-mini (OpenRouter) — portföy analizi |
+| `agents/business-analyst.md` | Gemini 1.5 Flash — KOBİ nakit akışı |
+| `agents/scenario-simulator.md` | Saf Python — what-if senaryo analizi |
+| `agents/notification-agent.md` | Celery Beat — proaktif bildirimler |
+| `agents/report-agent.md` | Gemini Flash — aylık özet rapor |
+| `agents/schema-agent.md` | Python + Redis — şema cache yönetimi |
+
+### Özellikler (frontend/backend geliştirirken)
+| Dosya | İçerik |
+|-------|--------|
+| `features/platform.md` | Dinamik tablo motoru, HitL formatları, bildirim sistemi |
+| `features/bireysel.md` | Bireysel sayfa yapısı, bileşenler, API çağrıları |
+| `features/sirket.md` | Şirket sayfa yapısı, gecikme hesabı, personel |
+| `features/onboarding.md` | 4 onboarding ekranı, backend setup endpoint |
+
+### Veritabanı
+| Dosya | İçerik |
+|-------|--------|
+| `database/schema.md` | Tam PostgreSQL şeması — tüm tablolar |
+| `database/migrations.md` | Alembic migration 001-003 (tam SQL kodu) |
+| `database/demo-data.md` | Ahmet (bireysel) + Fatma (şirket) demo verileri |
+
+### API
+| Dosya | İçerik |
+|-------|--------|
+| `api/endpoints.md` | Tüm REST endpoint'leri + WebSocket mesaj formatları |
+
+### Güvenlik
+| Dosya | İçerik |
+|-------|--------|
+| `security/auth-security.md` | JWT akışı, middleware zinciri, şifre kuralları |
+
+### UI/UX
+| Dosya | İçerik |
+|-------|--------|
+| `ui/user-flows.md` | Layout, onboarding, dashboard ASCII wireframe |
+| `ui/components.md` | Bileşen props, davranış, renk sistemi |
+
+### Altyapı
+| Dosya | İçerik |
+|-------|--------|
+| `docker/docker-compose.md` | docker-compose.yml, Dockerfile'lar, bağımlılıklar |
+
+### Geliştirme Fazları
+| Dosya | İçerik |
+|-------|--------|
+| `phases/phase-0.md` | Temel altyapı — Docker, DB, Auth, Onboarding |
+| `phases/phase-1.md` | Bireysel MVP — tablolar, dashboard, grafikler |
+| `phases/phase-2.md` | Şirket MVP — fatura, nakit akışı, personel |
+| `phases/phase-3.md` | Ajan zekası — WebSocket, LangGraph, tüm ajanlar |
+| `phases/phase-4.md` | Demo & polish — senaryo, UI, jüri hazırlığı |

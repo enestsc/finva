@@ -1,67 +1,67 @@
-# Finva — İlerleme Takibi (Progress)
+# Finva — İlerleme Takibi
 
-> Bu dosyayı her faz tamamlandığında güncelle. ✅ = tamamlandı, 🔄 = devam ediyor, 🔲 = planlandı
+> Her phase tamamlandığında güncelle. ✅ = tamamlandı | 🔄 = devam ediyor | 🔲 = planlandı
 
 ---
 
 ## Faz Durumu
 
-| Faz | Açıklama | Durum | Tamamlanma |
-|-----|----------|-------|-----------|
-| Phase 0 | Temel Altyapı | 🔲 Planlandı | — |
-| Phase 1 | Bireysel MVP | 🔲 Planlandı | — |
-| Phase 2 | Şirket MVP | 🔲 Planlandı | — |
-| Phase 3 | Ajan Zekası | 🔲 Planlandı | — |
-| Phase 4 | Demo & Polish | 🔲 Planlandı | — |
+| Faz | Açıklama | Durum |
+|-----|----------|-------|
+| Phase 0 | Temel Altyapı (Docker, DB, Auth, Onboarding) | 🔲 Planlandı |
+| Phase 1 | Bireysel MVP (tablolar, dashboard, grafikler) | 🔲 Planlandı |
+| Phase 2 | Şirket MVP (fatura, nakit akışı, personel) | 🔲 Planlandı |
+| Phase 3 | Ajan Zekası (WebSocket, LangGraph, tüm ajanlar) | 🔲 Planlandı |
+| Phase 4 | Demo & Polish (senaryo, UI, deploy, jüri hazırlığı) | 🔲 Planlandı |
 
 ---
 
-## Tamamlanan İşler
+## Tamamlanan ✅
 
-### Dokümantasyon ✅
-- [x] PRD v1.0 (Finva_PRD_v1.0.docx)
-- [x] Memory Bank kurulumu
-- [x] projectbrief.md
-- [x] techContext.md
-- [x] systemPatterns.md
-- [x] activeContext.md
-- [x] agents/orchestrator.md
-- [x] agents/sql-agent.md
-- [x] agents/math-agent.md
-- [x] database/schema.md
-- [x] database/demo-data.md
-- [x] security/auth-security.md
-- [x] phases/phase-0.md
-- [x] phases/phase-1.md
-- [x] phases/phase-2-3.md
-- [x] phases/phase-4.md
+### Dokümantasyon (Mayıs 2026)
+- [x] PRD v3.0 (Finva_PRD_v3.0_Tam.docx) — 1875 paragraf, 15 bölüm
+- [x] CLAUDE.md — Claude Code giriş noktası
+- [x] Memory Bank tam kurulumu (32 MD dosyası)
+  - projectbrief.md, productContext.md, activeContext.md, progress.md
+  - techContext.md, systemPatterns.md
+  - agents/: orchestrator, sql-agent, math-agent, debt-optimizer,
+    portfolio-analyst, business-analyst, scenario-simulator,
+    notification-agent, report-agent, schema-agent
+  - features/: platform, bireysel, sirket, onboarding
+  - database/: schema, migrations, demo-data
+  - api/: endpoints
+  - security/: auth-security
+  - ui/: user-flows, components
+  - docker/: docker-compose
+  - phases/: phase-0 through phase-4
 
 ---
 
-## Devam Eden İşler
+## Devam Eden 🔄
 
 *(Şu an boş — geliştirme başlamadı)*
 
 ---
 
-## Bilinen Sorunlar / Riskler
+## Bilinen Riskler
 
-| Risk | Etki | Azaltma Stratejisi |
-|------|------|--------------------|
-| Gemini API rate limit | Demo'da yavaşlama | Redis cache + Gemini 1.5 Flash fallback |
-| JSONB sorgu performansı | Büyük veri setlerinde yavaşlama | GIN index + LIMIT 1000 |
-| WebSocket bağlantı kopması | Kötü UX | Otomatik reconnect + 5 saniye retry |
-| Math agent hata | Yanlış hesaplama | Unit testler + kullanıcıya formülü göster |
-| Demo gün stresi | Hazırlıksız sunum | Phase 4'te tam senaryo pratiği |
+| Risk | Etki | Önlem |
+|------|------|-------|
+| Gemini API rate limit | Demo yavaşlaması | Redis cache + Gemini Flash fallback |
+| JSONB sorgu performansı | Büyük veri setleri | GIN index + LIMIT |
+| WebSocket bağlantı kopması | Kötü UX | Exponential backoff reconnect |
+| Math hallucination | Yanlış hesap | Saf Python araçlar, unit test |
+| Demo günü teknik sorun | Kötü jüri izlenimi | Phase 4'te tam senaryo pratiği |
 
 ---
 
-## Metrikler (Hedefler)
+## Performans Hedefleri
 
-| Metrik | Hedef | Şu An |
-|--------|-------|-------|
-| İlk token gecikme | < 800ms | — |
-| Sayfa yüklenme | < 2s | — |
-| DB sorgu süresi | < 100ms | — |
-| Lighthouse skoru | ≥ 90 | — |
-| Test coverage | ≥ 70% | — |
+| Metrik | Hedef |
+|--------|-------|
+| İlk token gecikmesi | < 800ms |
+| Sayfa yüklenme | < 2.5s |
+| DB sorgu süresi | < 150ms |
+| Lighthouse skoru | ≥ 85 |
+| Math doğruluk | %100 (unit test ile) |
+| Çapraz kullanıcı erişimi | 0 |

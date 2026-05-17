@@ -28,6 +28,7 @@
 | **Alembic** | Latest | DB migration |
 | **Pydantic** | 2.x | Data validation |
 | **Celery** | 5.x | Async görevler (bildirimler, zamanlı ajan kontrolleri) |
+| **celery-redbeat** | 2.x | Redis tabanlı Beat scheduler — Django gerektirmez, Upstash ile uyumlu |
 | **Redis** | 7.x | Cache, Celery broker, ajan context geçici hafızası |
 | **Uvicorn** | Latest | ASGI server |
 
@@ -48,6 +49,7 @@
 | **Report Generator LLM** | Gemini 1.5 Flash | Rapor ve özet üretimi |
 | **Math Tools** | Pure Python | LLM kullanmaz — deterministik hesaplama |
 | **Orchestrasyon Framework** | LangGraph 0.2.x | Ajan state machine ve workflow |
+| **langgraph-checkpoint-redis** | 0.0.6+ | LangGraph RedisSaver — oturum devam ettirme (ayrı paket) |
 | **Embedding** | text-embedding-004 (Gemini) | Şema vektör arama (gelecek faz) |
 
 ### AI API Erişimi
@@ -163,6 +165,7 @@ finva/
 # Database
 DATABASE_URL=postgresql+asyncpg://finva:password@localhost:5432/finva_db
 REDIS_URL=redis://localhost:6379
+REDBEAT_REDIS_URL=redis://localhost:6379/1  # celery-redbeat için ayrı DB
 
 # Auth
 JWT_SECRET_KEY=<rs256-private-key>
@@ -176,6 +179,8 @@ OPENROUTER_API_KEY=xxx
 OLLAMA_BASE_URL=http://localhost:11434  # Opsiyonel
 
 # App
+ENVIRONMENT=development  # development | production
+CORS_ORIGINS=["http://localhost:3000"]
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_WS_URL=ws://localhost:8000
 ```

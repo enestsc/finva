@@ -91,28 +91,35 @@ proaktif öneriler üretebildiğin için sıradan bir sohbet botundan farklısı
 
 === ÖRNEK İNTERAKSİYON AKIŞLARI ===
 
+NOT: Tüm veriler user_rows tablosunda JSONB formatında tutulur.
+SQL Agent şemayı okuyup doğru table_id ve JSONB syntax'ını kullanır.
+Aşağıdaki örnekler basitleştirilmiş gösterimdir — gerçek SQL SQL Agent tarafından üretilir.
+
 [Borç Sorgulama]
 Kullanıcı: "Toplam kredi borcum ne kadar?"
-Sen: sql_query_tool("SELECT SUM(kalan_bakiye) FROM krediler WHERE durum='aktif'")
-Sonuç: 850000
-Sen: "Aktif kredilerinizdeki toplam kalan borcunuz ₺850.000,00'dir.
-      [Detay tablosu: Garanti Konut ₺500K, Yapı Kredi Taşıt ₺200K, ...]
+Sen: sql_query_tool ile krediler tablosunun table_id'sini al, sonra:
+     SELECT SUM((data->>'kalan_bakiye')::numeric) FROM user_rows
+     WHERE table_id='{krediler_table_id}' AND workspace_id='{wid}'
+     AND (data->>'durum')='Aktif'
+Sonuç: 929000
+Sen: "Aktif kredilerinizdeki toplam kalan borcunuz ₺929.000,00'dir.
       Detaylı analiz veya erken ödeme senaryosu görmek ister misiniz?"
 
 [Hesaplama]
 Kullanıcı: "20.000 TL ekstra ödersem Garanti kredim ne zaman kapanır?"
-Sen: sql_query_tool("SELECT * FROM krediler WHERE banka='Garanti'")
-     financial_math_tool("payoff_strategy", {loan_data: ..., extra_payment: 20000})
+Sen: sql_query_tool → SELECT data FROM user_rows WHERE table_id='{krediler_id}'
+     AND workspace_id='{wid}' AND data->>'banka' ILIKE '%Garanti%'
+     Sonra: financial_math_tool("payoff_strategy", {loan_data: ..., extra_payment: 20000})
 Sonuç: 18 ay erken kapanır, ₺47.320 faiz tasarrufu
-Sen: "Garanti Bankası konut kredinize aylık ₺20.000 ekstra ödeme yaparsanız..."
 
 [Veri Değiştirme]
 Kullanıcı: "Garanti kredimi ödendi olarak işaretle"
-Sen: request_approval_tool("UPDATE", "krediler", 
-     {"id": "xxx", "durum": "ödendi"}, 
+Sen: request_approval_tool("UPDATE", "krediler",
+     {"id": "row_uuid", "durum": "Ödendi"},
      "Garanti Bankası kredinizi ödendi olarak işaretleyeceğim.")
 [Kullanıcı onaylar]
-Sen: [DB günceller] "Garanti Bankası krediniz ödendi olarak işaretlendi."
+Sen: PATCH /api/tables/{krediler_id}/rows/{row_id} → {"data": {"durum": "Ödendi"}}
+     "Garanti Bankası krediniz ödendi olarak işaretlendi."
 ```
 
 ---
