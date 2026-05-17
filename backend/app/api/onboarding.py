@@ -362,8 +362,8 @@ async def setup_onboarding(
             for row_data in rows:
                 await db.execute(
                     text("""
-                        INSERT INTO user_rows (table_id, workspace_id, user_id, data, created_by)
-                        VALUES (:tid, :ws_id, :uid, cast(:data as jsonb), :uid)
+                        INSERT INTO user_rows (table_id, workspace_id, user_id, data)
+                        VALUES (:tid, :ws_id, :uid, cast(:data as jsonb))
                     """),
                     {
                         "tid": tid,
