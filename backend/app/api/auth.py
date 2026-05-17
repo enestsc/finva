@@ -137,7 +137,7 @@ async def login(
     ws_result = await db.execute(
         select(Workspace).where(Workspace.user_id == user.id)
     )
-    workspace = ws_result.scalar_one_or_none()
+    workspace = ws_result.scalars().first()
 
     # 5. Token oluştur
     access_token = create_access_token(
@@ -189,7 +189,7 @@ async def refresh_token(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Kullanıcı bulunamadı.")
 
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))
-    workspace = ws_result.scalar_one_or_none()
+    workspace = ws_result.scalars().first()
 
     new_access_token = create_access_token(
         user_id=str(user.id),
@@ -223,7 +223,7 @@ async def get_me(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kullanıcı bulunamadı.")
 
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))
-    workspace = ws_result.scalar_one_or_none()
+    workspace = ws_result.scalars().first()
 
     return MeResponse(
         user=UserResponse.model_validate(user),

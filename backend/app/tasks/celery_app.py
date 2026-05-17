@@ -1,0 +1,50 @@
+"""
+Celery Uygulama — Finva Görev Kuyruğu
+--------------------------------------
+Phase 0: Temel yapı kurulumu.
+Phase 3'te ajan görevleri burada tanımlanacak.
+"""
+
+from celery import Celery
+from app.core.config import settings
+
+import os
+
+celery_app = Celery(
+    "finva",
+    broker=settings.REDIS_URL,
+    backend=settings.REDIS_URL,
+    include=[
+        # Phase 3'te buraya eklenir:
+        # "app.tasks.agent_tasks",
+        # "app.tasks.notification_tasks",
+    ],
+)
+
+# Upstash / rediss:// için SSL ayarları
+_is_tls = settings.REDIS_URL.startswith("rediss://")
+_ssl_opts: dict = {}
+if _is_tls:
+    import ssl
+    _ssl_opts = {
+        "broker_use_ssl": {"ssl_cert_reqs": ssl.CERT_NONE},
+        "redis_backend_use_ssl": {"ssl_cert_reqs": ssl.CERT_NONE},
+    }
+
+celery_app.conf.update(
+    task_serializer="json",
+    accept_content=["json"],
+    result_serializer="json",
+    timezone="Europe/Istanbul",
+    enable_utc=True,
+    task_track_started=True,
+    worker_prefetch_multiplier=1,
+    task_acks_late=True,
+    **_ssl_opts,
+)
+
+
+@celery_app.task(name="finva.health_check")
+def health_check() -> dict:
+    """Celery worker sağlık kontrolü."""
+    return {"status": "ok", "worker": "finva-celery"}
