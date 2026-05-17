@@ -270,7 +270,7 @@ async def setup_onboarding(
                          is_required, is_primary, options, position)
                         VALUES
                         (:table_id, :ws_id, :user_id, :name, :display_name, :data_type,
-                         :is_required, :is_primary, :options, :position)
+                         :is_required, :is_primary, :options::jsonb, :position)
                     """),
                     {
                         "table_id": str(table_id),
@@ -281,7 +281,7 @@ async def setup_onboarding(
                         "data_type": col["data_type"],
                         "is_required": col.get("is_required", False),
                         "is_primary": col.get("is_primary", False),
-                        "options": json.dumps(col["options"]) if "options" in col else None,
+                        "options": json.dumps(col["options"], ensure_ascii=False) if "options" in col else None,
                         "position": col.get("position", 0),
                     }
                 )
@@ -300,9 +300,81 @@ async def setup_onboarding(
         }
     )
 
+    # 4. Demo veri yükleme
+    if req.load_demo_data and req.category == "bireysel":
+        # Oluşturulan tabloları bul
+        tables_result = await db.execute(
+            text("SELECT id, name FROM user_tables WHERE workspace_id = :ws_id"),
+            {"ws_id": str(workspace.id)}
+        )
+        table_map = {row[1]: str(row[0]) for row in tables_result.fetchall()}
+
+        DEMO_ROWS = {
+            "krediler": [
+                {"banka": "Akbank", "kredi_turu": "Konut", "anapara": 1500000, "kalan_bakiye": 1240000,
+                 "aylik_faiz_orani": 2.89, "aylik_taksit": 12450, "vade_ay": 120, "kalan_taksit": 100,
+                 "baslangic_tarihi": "2023-04-01", "bitis_tarihi": "2033-04-01", "durum": "Aktif"},
+                {"banka": "Garanti BBVA", "kredi_turu": "Taşıt", "anapara": 450000, "kalan_bakiye": 285000,
+                 "aylik_faiz_orani": 3.25, "aylik_taksit": 11800, "vade_ay": 36, "kalan_taksit": 24,
+                 "baslangic_tarihi": "2024-01-01", "bitis_tarihi": "2027-01-01", "durum": "Aktif"},
+            ],
+            "kredi_kartlari": [
+                {"kart_adi": "Akbank Axess", "banka": "Akbank", "limit": 60000, "guncel_borc": 14250,
+                 "asgari_odeme": 1425, "son_odeme_tarihi": "2026-06-05", "durum": "Aktif"},
+                {"kart_adi": "Garanti Bonus", "banka": "Garanti BBVA", "limit": 45000, "guncel_borc": 8900,
+                 "asgari_odeme": 890, "son_odeme_tarihi": "2026-06-12", "durum": "Aktif"},
+            ],
+            "portfoy": [
+                {"varlik_adi": "THYAO", "varlik_turu": "Hisse", "miktar": 1500,
+                 "alis_fiyati": 235.40, "guncel_fiyat": 312.80, "toplam_maliyet": 353100, "guncel_deger": 469200},
+                {"varlik_adi": "BIST100 ETF", "varlik_turu": "Fon", "miktar": 2000,
+                 "alis_fiyati": 180.00, "guncel_fiyat": 210.50, "toplam_maliyet": 360000, "guncel_deger": 421000},
+                {"varlik_adi": "Gram Altın", "varlik_turu": "Altın", "miktar": 25,
+                 "alis_fiyati": 2800.00, "guncel_fiyat": 3450.00, "toplam_maliyet": 70000, "guncel_deger": 86250},
+                {"varlik_adi": "USD", "varlik_turu": "Döviz", "miktar": 3000,
+                 "alis_fiyati": 28.50, "guncel_fiyat": 38.90, "toplam_maliyet": 85500, "guncel_deger": 116700},
+                {"varlik_adi": "BTC", "varlik_turu": "Kripto", "miktar": 0.15,
+                 "alis_fiyati": 1800000, "guncel_fiyat": 2650000, "toplam_maliyet": 270000, "guncel_deger": 397500},
+            ],
+            "gelir_gider": [
+                {"aciklama": "Maaş", "tur": "Gelir", "kategori": "Maaş", "tutar": 45000,
+                 "tarih": "2026-05-01", "tekrar": "Aylık"},
+                {"aciklama": "Freelance Proje", "tur": "Gelir", "kategori": "Serbest Meslek", "tutar": 8500,
+                 "tarih": "2026-05-10", "tekrar": "Değişken"},
+                {"aciklama": "Market & Gıda", "tur": "Gider", "kategori": "Yaşam Giderleri", "tutar": 6500,
+                 "tarih": "2026-05-01", "tekrar": "Aylık"},
+                {"aciklama": "Kira", "tur": "Gider", "kategori": "Barınma", "tutar": 18000,
+                 "tarih": "2026-05-01", "tekrar": "Aylık"},
+                {"aciklama": "Ulaşım & Yakıt", "tur": "Gider", "kategori": "Ulaşım", "tutar": 3200,
+                 "tarih": "2026-05-01", "tekrar": "Aylık"},
+                {"aciklama": "Elektrik & Su & Doğalgaz", "tur": "Gider", "kategori": "Faturalar", "tutar": 2100,
+                 "tarih": "2026-05-05", "tekrar": "Aylık"},
+                {"aciklama": "Abonelikler (Netflix, Spotify vb.)", "tur": "Gider", "kategori": "Eğlence", "tutar": 850,
+                 "tarih": "2026-05-10", "tekrar": "Aylık"},
+            ],
+        }
+
+        for table_name, rows in DEMO_ROWS.items():
+            tid = table_map.get(table_name)
+            if not tid:
+                continue
+            for row_data in rows:
+                await db.execute(
+                    text("""
+                        INSERT INTO user_rows (table_id, workspace_id, user_id, data, created_by)
+                        VALUES (:tid, :ws_id, :uid, :data::jsonb, :uid)
+                    """),
+                    {
+                        "tid": tid,
+                        "ws_id": str(workspace.id),
+                        "uid": user_id,
+                        "data": json.dumps(row_data, ensure_ascii=False),
+                    }
+                )
+
     await db.commit()
 
-    redirect_path = f"/dashboard/{req.category}"
+    redirect_path = f"/{req.category}"
     return OnboardingSetupResponse(
         workspace_id=str(workspace.id),
         redirect=redirect_path,

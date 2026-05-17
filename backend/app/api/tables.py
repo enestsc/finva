@@ -192,7 +192,10 @@ async def list_tables(
                 "is_required": c[4],
                 "is_primary": c[5],
                 "position": c[6],
-                "options": json.loads(c[7]) if c[7] else None,
+                # asyncpg jsonb'yi zaten list'e çeviriyor, json.loads() gerekmez
+                "options": c[7] if isinstance(c[7], (list, dict)) else (
+                    json.loads(c[7]) if c[7] and isinstance(c[7], str) else None
+                ),
                 "is_hidden": c[8],
             }
             for c in cols
@@ -371,7 +374,9 @@ async def add_column(
         "is_required": row[4],
         "is_primary": row[5],
         "position": row[6],
-        "options": json.loads(row[7]) if row[7] else None,
+        "options": row[7] if isinstance(row[7], (list, dict)) else (
+            json.loads(row[7]) if row[7] and isinstance(row[7], str) else None
+        ),
         "is_hidden": row[8],
     }
 
