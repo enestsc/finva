@@ -9,24 +9,22 @@
 
 | Alan | Değer |
 |------|-------|
-| **Aktif Faz** | Phase 0 — Temel Altyapı |
-| **Durum** | Başlanmadı (planlama tamamlandı) |
+| **Aktif Faz** | Phase 1 — Bireysel MVP |
+| **Durum** | Phase 0 tamamlandı ✅, Phase 1 bekliyor |
 | **Son Güncelleme** | Mayıs 2026 |
-| **Sonraki Adım** | Docker Compose kurulumu |
+| **Sonraki Adım** | feat/phase-1-bireysel-mvp branch'i aç |
 
 ---
 
-## Phase 0 — Öncelikli Görevler (Sırasıyla)
+## Phase 1 — Öncelikli Görevler (Sırasıyla)
 
-1. **Docker Compose** — `memory-bank/docker/docker-compose.md` dosyasına bak
-2. **Backend** — FastAPI + Poetry + pyproject.toml
-3. **DB Migration** — `memory-bank/database/migrations.md` — 001, 002, 003
-4. **Auth** — `memory-bank/security/auth-security.md` — JWT, cookie, Supabase
-5. **FastAPI Middleware** — CORS, rate limit, RLS context
-6. **Next.js Layout** — 3 panel, shadcn, TanStack Query, Zustand
-7. **Auth Sayfaları** — /login, /register, middleware.ts
-8. **Onboarding** — `memory-bank/features/onboarding.md`
-9. **İlk Deploy** — Railway + Supabase + Vercel
+1. **Dinamik Tablo CRUD** — `memory-bank/api/endpoints.md` — tables, columns, rows endpoint'leri
+2. **Tablo Grid Bileşeni** — Dinamik kolon tipi renderer'ları
+3. **Bireysel Dashboard** — 5 metrik kartı, borç trend grafiği, portföy dağılımı
+4. **Borç Sayfaları** — Kredi listesi, detay, amortisman tablosu
+5. **Yatırım Sayfası** — Portföy listesi, pozisyonlar
+6. **Math Tools** — amortisman, avalanche/snowball, portföy getiri hesabı
+7. **Senaryo Simülatörü** — erken ödeme, what-if analizi
 
 ---
 
