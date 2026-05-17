@@ -218,7 +218,7 @@ async def setup_onboarding(
     existing_ws = await db.execute(
         select(Workspace).where(Workspace.user_id == user_id)
     )
-    if existing_ws.scalar_one_or_none():
+    if existing_ws.scalars().first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Bu kullanıcının zaten bir çalışma alanı var.",

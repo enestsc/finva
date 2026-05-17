@@ -6,8 +6,11 @@ from app.core.config import settings
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 
-# Router'lar — sonraki aşamalarda oluşturulacak
+# Router'lar — Phase 0
 from app.api import auth, onboarding
+
+# Router'lar — Phase 1
+from app.api import tables, dashboard, tools_api
 
 
 @asynccontextmanager
@@ -44,11 +47,14 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(onboarding.router, prefix="/api/onboarding", tags=["onboarding"])
 
-# Sonraki fazlarda eklenecekler (Phase 1-3):
-# app.include_router(tables.router, prefix="/api/tables", tags=["tables"])
-# app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"])
-# app.include_router(notifications.router, prefix="/api/notifications", tags=["notifications"])
+# Phase 1 Router'ları
+app.include_router(tables.router, prefix="/api/tables", tags=["tables"])
+app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"])
+app.include_router(tools_api.router, prefix="/api/tools", tags=["tools"])
+
+# Sonraki fazlarda eklenecekler (Phase 3):
 # app.include_router(agent.router, prefix="/ws", tags=["agent"])
+# app.include_router(notifications.router, prefix="/api/notifications", tags=["notifications"])
 
 
 @app.get("/health", tags=["health"])

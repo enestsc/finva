@@ -9,7 +9,7 @@
 | Faz | Açıklama | Durum |
 |-----|----------|-------|
 | Phase 0 | Temel Altyapı (Docker, DB, Auth, Onboarding) | ✅ Tamamlandı |
-| Phase 1 | Bireysel MVP (tablolar, dashboard, grafikler) | 🔲 Planlandı |
+| Phase 1 | Bireysel MVP (tablolar, dashboard, grafikler) | 🔄 Devam Ediyor |
 | Phase 2 | Şirket MVP (fatura, nakit akışı, personel) | 🔲 Planlandı |
 | Phase 3 | Ajan Zekası (WebSocket, LangGraph, tüm ajanlar) | 🔲 Planlandı |
 | Phase 4 | Demo & Polish (senaryo, UI, deploy, jüri hazırlığı) | 🔲 Planlandı |
@@ -78,7 +78,23 @@
 
 ## Devam Eden 🔄
 
-*(Phase 1 bekliyor — feat/phase-1-bireysel-mvp)*
+### Phase 1 — Bireysel MVP (Mayıs 2026)
+- [x] **Bug Fix:** onboarding.py scalar_one_or_none → .scalars().first()
+- [x] **Bug Fix:** setup/page.tsx redirect /dashboard/bireysel → /bireysel
+- [x] backend/app/api/tables.py (tablo/kolon/satır tam CRUD)
+- [x] backend/app/api/dashboard.py (bireysel + şirket özet)
+- [x] backend/app/tools/amortization.py (amortisman, avalanche/snowball, erken ödeme)
+- [x] backend/app/tools/portfolio_math.py (portföy getiri, senaryo, maaş hesabı)
+- [x] backend/app/api/tools_api.py (math endpoint'leri)
+- [x] backend/app/main.py güncellendi (Phase 1 router'ları)
+- [x] frontend/lib/api.ts genişletildi (tablesApi, dashboardApi, toolsApi)
+- [x] frontend/app/(dashboard)/bireysel/page.tsx (genel bakış dashboard)
+- [x] frontend/app/(dashboard)/bireysel/borclar/page.tsx (kredi + kredi kartı tabloları)
+- [x] frontend/app/(dashboard)/bireysel/yatirim/page.tsx (portföy tablosu + pie chart)
+- [x] frontend/app/(dashboard)/bireysel/butce/page.tsx (gelir-gider + grafik)
+- [x] frontend/app/(dashboard)/ayarlar/page.tsx (profil + ayarlar)
+- [ ] Math Tool birim testleri
+- [ ] Demo veri yükleme scripti
 
 ---
 

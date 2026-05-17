@@ -81,7 +81,7 @@ export default function OnboardingSetupPage() {
         });
 
         await new Promise((resolve) => setTimeout(resolve, 500));
-        if (!cancelled) router.push(`/dashboard/${category}`);
+        if (!cancelled) router.push(`/${category}`);
       } catch (err: any) {
         if (!cancelled) setError(err.message || "Kurulum başarısız oldu.");
       }

@@ -10,9 +10,10 @@
 | Alan | Değer |
 |------|-------|
 | **Aktif Faz** | Phase 1 — Bireysel MVP |
-| **Durum** | Phase 0 tamamlandı ✅, Phase 1 bekliyor |
+| **Durum** | Phase 1 devam ediyor 🔄 |
 | **Son Güncelleme** | Mayıs 2026 |
-| **Sonraki Adım** | feat/phase-1-bireysel-mvp branch'i aç |
+| **Tamamlanan** | Tablo CRUD API, Dashboard API, Math Tools, Bireysel sayfalar, Ayarlar |
+| **Sonraki Adım** | Demo veri scripti + Math Tool birim testleri + Phase 1 commit |
 
 ---
 

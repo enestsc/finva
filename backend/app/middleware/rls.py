@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException, status, Request, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
 from typing import Optional
 from app.core.database import get_db
 from app.security.auth import verify_token
@@ -22,17 +23,13 @@ async def get_current_user_id(
     return payload["sub"]
 
 
-async def set_rls_context(
-    user_id: str = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
-) -> AsyncSession:
+async def set_rls_context(user_id: str, db: AsyncSession) -> None:
     """
     PostgreSQL RLS context'ini ayarlar.
-    Her protected endpoint'te bu dependency çalışır.
+    Her protected endpoint'te bu fonksiyon çağrılır.
     Tüm DB sorguları otomatik user_id ile filtrelenir.
     """
     await db.execute(
-        "SELECT set_user_context(:user_id)",
+        text("SELECT set_user_context(:user_id)"),
         {"user_id": user_id},
     )
-    return db
