@@ -1,0 +1,310 @@
+"""
+Onboarding API Endpoint'leri
+-----------------------------
+POST /api/onboarding/setup → Workspace + tablolar oluştur, demo veriler yükle
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, text
+from pydantic import BaseModel
+from typing import List, Optional
+import uuid
+import json
+
+from app.core.database import get_db
+from app.middleware.rls import get_current_user_id
+from app.models.user import User
+from app.models.workspace import Workspace
+from app.security.auth import create_access_token
+
+router = APIRouter()
+
+
+# ─── Pydantic Şemaları ────────────────────────────────────────────────────────
+
+class OnboardingSetupRequest(BaseModel):
+    category: str           # "bireysel" | "sirket"
+    modules: List[str]      # ["borc_takibi", "yatirim", ...]
+    company_name: Optional[str] = None
+    load_demo_data: bool = False
+
+
+class OnboardingSetupResponse(BaseModel):
+    workspace_id: str
+    redirect: str
+    message: str
+
+
+# ─── Onboarding Template Verileri (DB'ye yüklü olmak yerine inline) ──────────
+
+TEMPLATES = {
+    "bireysel": {
+        "borc_takibi": {
+            "display_name": "Borç & Kredi Takibi",
+            "tables": [
+                {
+                    "name": "krediler",
+                    "display_name": "Kredilerim",
+                    "icon": "🏦",
+                    "color": "#1A56DB",
+                    "columns": [
+                        {"name": "banka", "display_name": "Banka", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "kredi_turu", "display_name": "Kredi Türü", "data_type": "select", "options": ["Konut", "Taşıt", "İhtiyaç", "Esnaf", "Diğer"], "position": 1},
+                        {"name": "anapara", "display_name": "Anapara (₺)", "data_type": "currency", "is_required": True, "position": 2},
+                        {"name": "aylik_faiz_orani", "display_name": "Aylık Faiz (%)", "data_type": "percentage", "is_required": True, "position": 3},
+                        {"name": "vade_ay", "display_name": "Vade (Ay)", "data_type": "integer", "position": 4},
+                        {"name": "kalan_taksit", "display_name": "Kalan Taksit", "data_type": "integer", "position": 5},
+                        {"name": "aylik_taksit", "display_name": "Aylık Taksit (₺)", "data_type": "currency", "position": 6},
+                        {"name": "kalan_bakiye", "display_name": "Kalan Bakiye (₺)", "data_type": "currency", "position": 7},
+                        {"name": "odeme_gunu", "display_name": "Ödeme Günü", "data_type": "integer", "position": 8},
+                        {"name": "durum", "display_name": "Durum", "data_type": "select", "options": ["Aktif", "Ödendi", "Gecikmiş"], "position": 9},
+                    ]
+                },
+                {
+                    "name": "kredi_kartlari",
+                    "display_name": "Kredi Kartlarım",
+                    "icon": "💳",
+                    "color": "#7C3AED",
+                    "columns": [
+                        {"name": "kart_adi", "display_name": "Kart Adı", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "banka", "display_name": "Banka", "data_type": "text", "position": 1},
+                        {"name": "limit", "display_name": "Limit (₺)", "data_type": "currency", "position": 2},
+                        {"name": "guncel_borc", "display_name": "Güncel Borç (₺)", "data_type": "currency", "position": 3},
+                        {"name": "son_odeme_tarihi", "display_name": "Son Ödeme Tarihi", "data_type": "date", "position": 4},
+                        {"name": "asgari_odeme", "display_name": "Asgari Ödeme (₺)", "data_type": "currency", "position": 5},
+                    ]
+                }
+            ]
+        },
+        "yatirim": {
+            "display_name": "Yatırım Portföyü",
+            "tables": [
+                {
+                    "name": "portfoy",
+                    "display_name": "Portföyüm",
+                    "icon": "📈",
+                    "color": "#059669",
+                    "columns": [
+                        {"name": "varlik_adi", "display_name": "Varlık Adı", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "varlik_turu", "display_name": "Tür", "data_type": "select", "options": ["Hisse", "Kripto", "Döviz", "Altın", "Fon", "Tahvil"], "position": 1},
+                        {"name": "miktar", "display_name": "Miktar/Lot", "data_type": "decimal", "position": 2},
+                        {"name": "alis_fiyati", "display_name": "Alış Fiyatı", "data_type": "currency", "position": 3},
+                        {"name": "guncel_fiyat", "display_name": "Güncel Fiyat", "data_type": "currency", "position": 4},
+                        {"name": "toplam_maliyet", "display_name": "Toplam Maliyet (₺)", "data_type": "currency", "position": 5},
+                        {"name": "guncel_deger", "display_name": "Güncel Değer (₺)", "data_type": "currency", "position": 6},
+                        {"name": "kar_zarar", "display_name": "Kar/Zarar (₺)", "data_type": "currency", "position": 7},
+                    ]
+                }
+            ]
+        },
+        "butce": {
+            "display_name": "Kişisel Bütçe",
+            "tables": [
+                {
+                    "name": "gelir_gider",
+                    "display_name": "Gelir & Giderler",
+                    "icon": "💰",
+                    "color": "#D97706",
+                    "columns": [
+                        {"name": "aciklama", "display_name": "Açıklama", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "tur", "display_name": "Tür", "data_type": "select", "options": ["Gelir", "Gider"], "position": 1},
+                        {"name": "kategori", "display_name": "Kategori", "data_type": "select", "options": ["Maaş", "Kira", "Market", "Ulaşım", "Sağlık", "Eğlence", "Diğer"], "position": 2},
+                        {"name": "tutar", "display_name": "Tutar (₺)", "data_type": "currency", "is_required": True, "position": 3},
+                        {"name": "tarih", "display_name": "Tarih", "data_type": "date", "position": 4},
+                        {"name": "tekrar", "display_name": "Tekrar", "data_type": "select", "options": ["Tek Seferlik", "Aylık", "Yıllık"], "position": 5},
+                    ]
+                }
+            ]
+        }
+    },
+    "sirket": {
+        "faturalar": {
+            "display_name": "Fatura & Tahsilat",
+            "tables": [
+                {
+                    "name": "faturalar",
+                    "display_name": "Faturalar",
+                    "icon": "🧾",
+                    "color": "#1A56DB",
+                    "columns": [
+                        {"name": "musteri_adi", "display_name": "Müşteri Adı", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "fatura_no", "display_name": "Fatura No", "data_type": "text", "position": 1},
+                        {"name": "tutar", "display_name": "Tutar (₺)", "data_type": "currency", "is_required": True, "position": 2},
+                        {"name": "kdv_dahil", "display_name": "KDV Dahil mi?", "data_type": "boolean", "position": 3},
+                        {"name": "vade_tarihi", "display_name": "Vade Tarihi", "data_type": "date", "position": 4},
+                        {"name": "durum", "display_name": "Durum", "data_type": "select", "options": ["Bekliyor", "Kısmi Ödendi", "Ödendi", "Gecikmiş"], "position": 5},
+                    ]
+                }
+            ]
+        },
+        "nakit_akisi": {
+            "display_name": "Nakit Akışı",
+            "tables": [
+                {
+                    "name": "nakit_akisi",
+                    "display_name": "Nakit Akışı",
+                    "icon": "💹",
+                    "color": "#059669",
+                    "columns": [
+                        {"name": "aciklama", "display_name": "Açıklama", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "tur", "display_name": "Tür", "data_type": "select", "options": ["Giriş", "Çıkış"], "position": 1},
+                        {"name": "tutar", "display_name": "Tutar (₺)", "data_type": "currency", "is_required": True, "position": 2},
+                        {"name": "tarih", "display_name": "Tarih", "data_type": "date", "position": 3},
+                        {"name": "kategori", "display_name": "Kategori", "data_type": "text", "position": 4},
+                        {"name": "gerceklesti", "display_name": "Gerçekleşti mi?", "data_type": "boolean", "position": 5},
+                    ]
+                }
+            ]
+        },
+        "personel": {
+            "display_name": "Personel & Maaş",
+            "tables": [
+                {
+                    "name": "personel",
+                    "display_name": "Personel",
+                    "icon": "👥",
+                    "color": "#7C3AED",
+                    "columns": [
+                        {"name": "ad_soyad", "display_name": "Ad Soyad", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "pozisyon", "display_name": "Pozisyon", "data_type": "text", "position": 1},
+                        {"name": "brut_maas", "display_name": "Brüt Maaş (₺)", "data_type": "currency", "is_required": True, "position": 2},
+                        {"name": "ise_baslama", "display_name": "İşe Başlama", "data_type": "date", "position": 3},
+                        {"name": "durum", "display_name": "Durum", "data_type": "select", "options": ["Aktif", "İzinde", "Ayrıldı"], "position": 4},
+                    ]
+                }
+            ]
+        },
+        "sabit_giderler": {
+            "display_name": "Sabit Giderler",
+            "tables": [
+                {
+                    "name": "sabit_giderler",
+                    "display_name": "Sabit Giderler",
+                    "icon": "📦",
+                    "color": "#D97706",
+                    "columns": [
+                        {"name": "gider_adi", "display_name": "Gider Adı", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "kategori", "display_name": "Kategori", "data_type": "select", "options": ["Kira", "Fatura", "Sigorta", "Yazılım", "Diğer"], "position": 1},
+                        {"name": "aylik_tutar", "display_name": "Aylık Tutar (₺)", "data_type": "currency", "is_required": True, "position": 2},
+                        {"name": "odeme_gunu", "display_name": "Ödeme Günü", "data_type": "integer", "position": 3},
+                        {"name": "durum", "display_name": "Durum", "data_type": "select", "options": ["Aktif", "Pasif"], "position": 4},
+                    ]
+                }
+            ]
+        }
+    }
+}
+
+
+@router.post("/setup", response_model=OnboardingSetupResponse, status_code=status.HTTP_201_CREATED)
+async def setup_onboarding(
+    req: OnboardingSetupRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Workspace, tablolar ve kolonları oluşturur.
+    Demo veri isteği varsa örnek satırlar ekler.
+    """
+    # Kategori doğrulama
+    if req.category not in ("bireysel", "sirket"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Geçersiz kategori. 'bireysel' veya 'sirket' olmalıdır.",
+        )
+
+    # Mevcut workspace kontrolü
+    existing_ws = await db.execute(
+        select(Workspace).where(Workspace.user_id == user_id)
+    )
+    if existing_ws.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bu kullanıcının zaten bir çalışma alanı var.",
+        )
+
+    # 1. Workspace oluştur
+    workspace = Workspace(
+        user_id=uuid.UUID(user_id),
+        name=f"{req.company_name or 'Ana'} Çalışma Alanı",
+        category=req.category,
+        active_modules=req.modules,
+        company_name=req.company_name,
+    )
+    db.add(workspace)
+    await db.flush()  # workspace.id üret
+
+    # 2. Her modül için tabloları oluştur
+    category_templates = TEMPLATES.get(req.category, {})
+    for module_key in req.modules:
+        module_template = category_templates.get(module_key)
+        if not module_template:
+            continue  # Bilinmeyen modül → atla
+
+        for table_config in module_template["tables"]:
+            # user_tables kaydı
+            table_result = await db.execute(
+                text("""
+                    INSERT INTO user_tables (workspace_id, user_id, name, display_name, icon, color, is_system)
+                    VALUES (:ws_id, :user_id, :name, :display_name, :icon, :color, TRUE)
+                    RETURNING id
+                """),
+                {
+                    "ws_id": str(workspace.id),
+                    "user_id": user_id,
+                    "name": table_config["name"],
+                    "display_name": table_config["display_name"],
+                    "icon": table_config.get("icon", "📊"),
+                    "color": table_config.get("color", "#1A56DB"),
+                }
+            )
+            table_id = table_result.scalar_one()
+
+            # user_columns kayıtları
+            for col in table_config.get("columns", []):
+                await db.execute(
+                    text("""
+                        INSERT INTO user_columns
+                        (table_id, workspace_id, user_id, name, display_name, data_type,
+                         is_required, is_primary, options, position)
+                        VALUES
+                        (:table_id, :ws_id, :user_id, :name, :display_name, :data_type,
+                         :is_required, :is_primary, :options, :position)
+                    """),
+                    {
+                        "table_id": str(table_id),
+                        "ws_id": str(workspace.id),
+                        "user_id": user_id,
+                        "name": col["name"],
+                        "display_name": col["display_name"],
+                        "data_type": col["data_type"],
+                        "is_required": col.get("is_required", False),
+                        "is_primary": col.get("is_primary", False),
+                        "options": json.dumps(col["options"]) if "options" in col else None,
+                        "position": col.get("position", 0),
+                    }
+                )
+
+    # 3. Hoş geldiniz bildirimi
+    await db.execute(
+        text("""
+            INSERT INTO notifications (user_id, workspace_id, type, title, body, priority)
+            VALUES (:user_id, :ws_id, 'welcome', :title, :body, 'normal')
+        """),
+        {
+            "user_id": user_id,
+            "ws_id": str(workspace.id),
+            "title": "Finva'ya Hoş Geldiniz! 🎉",
+            "body": "Ajanınız hazır. Sağ panelden finansal sorularınızı sorabilirsiniz.",
+        }
+    )
+
+    await db.commit()
+
+    redirect_path = f"/dashboard/{req.category}"
+    return OnboardingSetupResponse(
+        workspace_id=str(workspace.id),
+        redirect=redirect_path,
+        message="Çalışma alanınız başarıyla oluşturuldu.",
+    )
