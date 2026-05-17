@@ -1,0 +1,59 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #0F172A;
+    --foreground: #F8FAFC;
+    --card: #1E293B;
+    --card-foreground: #F8FAFC;
+    --border: #334155;
+    --input: #334155;
+    --primary: #1A56DB;
+    --primary-foreground: #FFFFFF;
+    --muted: #475569;
+    --muted-foreground: #94A3B8;
+    --radius: 0.75rem;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Türkçe para formatı yardımcı sınıfları */
+  .text-positive { color: #10B981; }
+  .text-negative { color: #EF4444; }
+  .text-warning  { color: #F59E0B; }
+}
+
+@layer components {
+  /* Glassmorphism kart */
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl;
+  }
+
+  /* Finva primary button */
+  .btn-primary {
+    @apply bg-finva-600 hover:bg-finva-700 text-white font-medium px-4 py-2 rounded-lg
+           transition-all duration-200 hover:shadow-lg hover:shadow-finva-600/25
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Scrollbar styling */
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-surface-border rounded-full;
+  }
+}
