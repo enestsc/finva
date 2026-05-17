@@ -291,3 +291,71 @@ Kategori Seç: [Bireysel] [Şirket]
           ▼
        Dashboard'a yönlendir
 ```
+
+---
+
+### 7. SQLAlchemy + asyncpg + Supabase Gotcha'ları ⚠️
+
+> Bu bölüm Phase 1 geliştirmesinde tespit edilen kritik teknik sorunları belgeler.
+
+#### 7.1 `::jsonb` Cast Syntax Hatası
+
+**Sorun:** SQLAlchemy `text()` içinde named parametreler (`:param`) ile PostgreSQL type cast (`::jsonb`) aynı anda kullanılamaz.
+
+```python
+# ❌ YANLIŞ — syntax error at or near ":"
+await db.execute(text("INSERT INTO t (col) VALUES (:val::jsonb)"), {"val": "..."})
+
+# ✅ DOĞRU — cast() fonksiyon sözdizimi kullan
+await db.execute(text("INSERT INTO t (col) VALUES (cast(:val as jsonb))"), {"val": "..."})
+```
+
+**Neden:** SQLAlchemy bazı named parametreleri `$N` positional formatına çevirir. `::jsonb` içindeki `:` karakteri yanlış parse edilir.
+
+#### 7.2 asyncpg JSONB Otomatik Dönüşümü
+
+**Sorun:** asyncpg, JSONB kolonları Python'a otomatik `list`/`dict` olarak döndürür. `json.loads()` çağrısı `TypeError` fırlatır.
+
+```python
+# ❌ YANLIŞ — TypeError: JSON object must be str, not list
+options = json.loads(row["options"])
+
+# ✅ DOĞRU — isinstance kontrolü
+options = row["options"] if isinstance(row["options"], (list, dict)) else (
+    json.loads(row["options"]) if row["options"] and isinstance(row["options"], str) else None
+)
+```
+
+#### 7.3 PgBouncer Transaction Pool Mode
+
+**Sorun:** Supabase PgBouncer `transaction` pool mode kullanır. asyncpg prepared statement'larla uyumsuz.
+
+**Çözüm:** `database.py`'de `connect_args` ile devre dışı bırakıldı:
+```python
+connect_args={
+    "prepared_statement_cache_size": 0,
+    "statement_cache_size": 0,
+    "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4().hex}__",
+}
+```
+
+#### 7.4 CORS Hatası Yanlış Teşhis
+
+**Sorun:** Tarayıcı "CORS policy" hatası gösteriyor.
+
+**Gerçek Neden:** Çoğunlukla backend 500 hatası döndürüyor. Starlette/FastAPI 500'de CORS header eklemez → tarayıcı bunu CORS hatası olarak görür.
+
+**Teşhis:** `docker compose logs backend --tail=50` ile gerçek hatayı bul.
+
+#### 7.5 DB Şeması — user_rows
+
+**Gerçek kolonlar:** `id, table_id, workspace_id, user_id, data, created_at, updated_at, is_deleted`
+
+> ❌ `created_by` kolonu **yok** — migration'da tanımlanmamış
+
+#### 7.6 Backend DB Bağlantısı
+
+- Backend **Supabase**'e bağlanıyor (`.env` → `DATABASE_URL`)
+- Local Docker `db` container'ı uygulamadan **bağımsız** ve boş
+- `docker compose exec db psql` ile Supabase'e bağlanılamaz
+- Şema kontrolü için: `docker compose exec backend python3 -c "..."` kullan

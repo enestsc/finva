@@ -1,6 +1,6 @@
 # Phase 1: Bireysel MVP
 
-**Süre:** 4-5 gün | **Durum:** 🔲 Planlandı | **Bağımlılık:** Phase 0 tamamlanmış olmalı
+**Süre:** 4-5 gün | **Durum:** ✅ Tamamlandı | **Bağımlılık:** Phase 0 tamamlanmış olmalı
 
 ---
 
@@ -9,112 +9,113 @@ Bireysel kategorisindeki kullanıcıların borç takibi, yatırım portföyü ve
 
 ---
 
-## 1A: Dinamik Tablo Motoru (Tüm fazlar için temel)
+## Tamamlanan İşler
 
-### Backend
-- [ ] `GET /api/tables` — Workspace tablolarını listele
-- [ ] `POST /api/tables` — Yeni tablo oluştur
-- [ ] `DELETE /api/tables/{id}` — Tablo sil
-- [ ] `POST /api/tables/{id}/columns` — Kolon ekle
-- [ ] `PUT /api/tables/{id}/columns/{col_id}` — Kolon güncelle
-- [ ] `GET /api/tables/{id}/rows` — Satırları listele (sayfalama + filtreleme)
-- [ ] `POST /api/tables/{id}/rows` — Satır ekle
-- [ ] `PUT /api/tables/{id}/rows/{row_id}` — Satır güncelle
-- [ ] `DELETE /api/tables/{id}/rows/{row_id}` — Satır sil
+### 1A: Backend API — Dinamik Tablo Motoru ✅
 
-### Frontend — Dinamik Grid Bileşeni
-```
-┌─────────────────────────────────────────────┐
-│ 🏦 Kredilerim                    [+ Ekle]   │
-├──────────┬──────────┬──────────┬────────────┤
-│ Banka    │ Tür      │ Bakiye   │ Taksit     │
-├──────────┼──────────┼──────────┼────────────┤
-│ Garanti  │ Konut    │ ₺682K    │ ₺12.420/ay │
-│ Yapı K.  │ Taşıt    │ ₺195K    │ ₺9.834/ay  │
-│ Halkbank │ İhtiyaç  │ ₺52K     │ ₺4.210/ay  │
-├──────────┴──────────┴──────────┴────────────┤
-│ TOPLAM                          ₺929.000    │
-└─────────────────────────────────────────────┘
-```
+**Dosya:** `backend/app/api/tables.py`
 
-- [ ] Tablo grid bileşeni (kolon tipine göre render: para, yüzde, tarih, select)
-- [ ] Satır ekleme modal'ı
-- [ ] Satır düzenleme (inline edit)
-- [ ] Kolon sıralama ve filtreleme
-- [ ] Renk kodlama (kırmızı: gecikmiş, sarı: yaklaşan, yeşil: normal)
+- ✅ `GET /api/tables` — Workspace tablolarını kolonlarıyla listele
+- ✅ `POST /api/tables` — Yeni tablo oluştur
+- ✅ `PATCH /api/tables/{id}` — Tablo meta güncelle
+- ✅ `DELETE /api/tables/{id}` — Tablo sil (sistem tabloları korumalı)
+- ✅ `POST /api/tables/{id}/columns` — Kolon ekle
+- ✅ `PATCH /api/tables/{id}/columns/{col_id}` — Kolon güncelle
+- ✅ `DELETE /api/tables/{id}/columns/{col_id}` — Kolon sil + JSONB temizle
+- ✅ `GET /api/tables/{id}/rows` — Satırları listele (sayfalama, arama, sıralama)
+- ✅ `POST /api/tables/{id}/rows` — Satır ekle
+- ✅ `PATCH /api/tables/{id}/rows/{row_id}` — Satır güncelle (JSONB patch)
+- ✅ `DELETE /api/tables/{id}/rows/{row_id}` — Soft delete
 
----
+**Dosya:** `backend/app/api/dashboard.py`
+- ✅ `GET /api/dashboard/bireysel` — Özet metrikler (borç, portföy, bütçe, yaklaşan ödemeler)
+- ✅ `GET /api/dashboard/sirket` — Şirket özet metrikleri
 
-## 1B: Bireysel Dashboard
+### 1B: Math Tools ✅
 
-### Özet Kartlar (Summary Cards)
-```
-┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-│ Toplam Borç  │ │ Aylık Taksit │ │ Portföy      │ │ Net Tasarruf │
-│ ₺929.000     │ │ ₺26.465      │ │ ₺2.176.880   │ │ ₺1.184       │
-│ 3 aktif kredi│ │ %58.8 gelir  │ │ +22.2% getiri│ │ ⚠️ Düşük     │
-└──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘
-```
+**Dosya:** `backend/app/tools/amortization.py`
+- `calculate_amortization_schedule()` — Decimal hassasiyetli amortisman tablosu
+- `calculate_payoff_strategy()` — Avalanche (yüksek faiz önce) / Snowball (küçük borç önce)
+- `calculate_early_payoff()` — Erken ödeme simülasyonu
 
-### Grafikler
-- [ ] Borç azalma trendi (Area chart — 6 aylık)
-- [ ] Portföy dağılımı (Pie chart — varlık türüne göre)
-- [ ] Gelir-gider dengesi (Bar chart — aylık)
-- [ ] Kredi taksit takvimi (Timeline — önümüzdeki 3 ay)
+**Dosya:** `backend/app/tools/portfolio_math.py`
+- `calculate_portfolio_return()` — Portföy getiri analizi
+- `calculate_what_if_scenario()` — What-if senaryo simülasyonu
+- `calculate_maas()` — Net maaş hesabı (SGK, gelir vergisi)
 
----
+**Dosya:** `backend/app/api/tools_api.py`
+- `POST /api/tools/amortization`
+- `POST /api/tools/payoff-strategy`
+- `POST /api/tools/early-payoff`
+- `POST /api/tools/portfolio-return`
+- `POST /api/tools/scenario`
+- `POST /api/tools/maas-hesapla`
 
-## 1C: Borç & Kredi Sayfaları
+### 1C: Frontend Sayfaları ✅
 
-### Kredi Detay Sayfası
-- [ ] Seçili kredi için amortisman tablosu görüntüleme
-- [ ] Anapara/faiz dağılım grafiği (stacked area)
-- [ ] "Erken Ödeme Simülatörü" butonu → modal → sonuç
+- `frontend/app/(dashboard)/bireysel/page.tsx` — Ana dashboard (metrik kartlar, Area chart, Pie chart, yaklaşan ödemeler)
+- `frontend/app/(dashboard)/bireysel/borclar/page.tsx` — Kredi + kredi kartı tabloları, kayıt modal
+- `frontend/app/(dashboard)/bireysel/yatirim/page.tsx` — Portföy tablosu, varlık türü filtreleri, pie chart
+- `frontend/app/(dashboard)/bireysel/butce/page.tsx` — Gelir/gider listesi, bar + pie chart
+- `frontend/app/(dashboard)/ayarlar/page.tsx` — Profil, workspace detayı, çıkış yap
 
-### Kredi Kartı Sayfası
-- [ ] Kart listesi (renk kodlu: son ödeme tarihine göre)
-- [ ] Son ödeme tarihi 5 günden az → kırmızı banner uyarı
-- [ ] Toplam kullanım oranı progress bar
+**Kütüphaneler:** `recharts` (Area, Bar, Pie, Cell, Tooltip, Legend, ResponsiveContainer)
 
 ---
 
-## 1D: Yatırım Portföyü Sayfaları
+## Bu Phase'de Çözülen Kritik Bug'lar
 
-### Ana Portföy Görünümü
-```
-┌─────────────────────────────────────────────────────┐
-│ PORTFÖY ÖZETİ                                       │
-│ Toplam Değer: ₺2.176.880  | Net Kar: +₺395.380     │
-│ Getiri: +22.2%             | Günlük Değişim: +0.8%  │
-├─────────────────────────────────────────────────────┤
-│ [Hisseler] [Kripto] [Döviz&Altın] [Tüm Varlıklar]  │
-├──────────┬────────┬───────────┬────────┬────────────┤
-│ Sembol   │ Adet   │ Alış      │ Güncel │ Kar/Zarar  │
-├──────────┼────────┼───────────┼────────┼────────────┤
-│ THYAO    │ 1.500  │ ₺235.40   │ ₺312.80│ +32.8% 🟢  │
-│ ASELS    │   800  │ ₺89.50    │ ₺127.60│ +42.6% 🟢  │
-│ EREGL    │ 2.000  │ ₺48.20    │ ₺44.80 │ -7.1%  🔴  │
-│ BTC      │  0.25  │ ₺2.85M    │ ₺3.42M │ +20.0% 🟢  │
-└──────────┴────────┴───────────┴────────┴────────────┘
-```
+### Bug 1: MultipleResultsFound (onboarding.py)
+- **Hata:** `sqlalchemy.exc.MultipleResultsFound`
+- **Neden:** `scalar_one_or_none()` birden fazla workspace bulunca exception fırlatıyor
+- **Çözüm:** `.scalars().first()` ile değiştirildi
+- **Dosya:** `backend/app/api/onboarding.py:221`
 
-- [ ] Sekme bazlı filtreleme (Hisseler / Kripto / Döviz / Altın)
-- [ ] Kar/zarar renk kodlaması
-- [ ] Varlık ekleme/düzenleme modal'ı
-- [ ] Fiyat güncelleme (manuel)
+### Bug 2: Onboarding 404 Redirect
+- **Hata:** `GET /dashboard/bireysel 404`
+- **Neden:** `setup/page.tsx` yanlış path'e yönlendiriyordu
+- **Çözüm:** `/dashboard/${category}` → `/${category}`
+- **Dosya:** `frontend/app/onboarding/setup/page.tsx:84`
+
+### Bug 3: load_demo_data implement edilmemişti
+- **Hata:** Demo veri seçilmesine rağmen tablolar boş geliyordu
+- **Neden:** `load_demo_data` flag'ı tanımlanmış ama onboarding.py'de hiç işlenmiyordu
+- **Çözüm:** `onboarding.py`'ye 14 satırlık demo veri ekleme kodu yazıldı
+- **Demo veriler:** 2 kredi, 2 kredi kartı, 5 portföy varlığı, 7 gelir/gider
+
+### Bug 4: ::jsonb Syntax Error (EN KRİTİK)
+- **Hata:** `asyncpg.exceptions.PostgresSyntaxError: syntax error at or near ":"`
+- **Neden:** SQLAlchemy `text()` bazı named parametreleri `$N` positional'a çevirir. `::jsonb` cast içindeki `:` karakteri SQLAlchemy'ye parametre binding işareti gibi görünür.
+- **Çözüm:** Tüm `::jsonb` → `cast(:param as jsonb)` ile değiştirildi
+- **Etkilenen:** `onboarding.py` (options INSERT, demo rows INSERT), `tables.py` (row INSERT, row UPDATE)
+- **Kural:** `text()` içinde **asla** `::type` PostgreSQL cast kullanma
+
+### Bug 5: created_by Kolonu Yok (UndefinedColumnError)
+- **Hata:** `asyncpg.exceptions.UndefinedColumnError: column "created_by" of relation "user_rows" does not exist`
+- **Neden:** `user_rows` migration'da `created_by` kolonu tanımlanmamış ama INSERT SQL'inde kullanılıyordu
+- **Çözüm:** INSERT kolonlarından `created_by` kaldırıldı
+- **Gerçek `user_rows` kolonları:** `id, table_id, workspace_id, user_id, data, created_at, updated_at, is_deleted`
+
+### Bug 6: CORS Görünen 500 Hatası
+- **Hata:** Browser "CORS policy: No 'Access-Control-Allow-Origin' header" gösteriyordu
+- **Gerçek Neden:** Backend 500 döndürünce Starlette CORS header eklemez → browser CORS hatası sanır
+- **Kural:** "CORS hatası" görününce önce backend loglarına bak, 500 var mı kontrol et
 
 ---
 
-## 1E: Kişisel Bütçe Sayfası
-- [ ] Gelir-gider listesi (aylık görünüm)
-- [ ] Kategori bazlı dağılım (Donut chart)
-- [ ] Borç/gelir oranı göstergesi (gauge chart)
-- [ ] Aylık karşılaştırma (önceki ay vs bu ay)
+## Kabul Kriterleri Durumu
+
+- ✅ Demo veriler üzerinde tüm grafikler render ediliyor
+- ✅ Tablo CRUD işlemleri çalışıyor
+- ✅ Responsive tasarım (desktop + tablet)
+- ✅ RLS her sorguda aktif
+- ⬜ Sayfa yüklenme < 2 saniye (ölçülmedi)
 
 ---
 
-## Kabul Kriterleri
-- Demo veriler üzerinde tüm grafikler doğru render edilmeli
-- Tablo CRUD işlemleri çalışmalı
-- Responsive: tablet ve desktop boyutlarında düzgün görünmeli
-- Sayfa yüklenme: < 2 saniye
+## Kalan / Sonraki Phase'e Bırakılan
+
+- ⬜ Kredi detay sayfası (amortisman tablosu görüntüleme)
+- ⬜ Inline satır düzenleme
+- ⬜ Math Tool birim testleri
+- ⬜ Responsive: mobil görünüm

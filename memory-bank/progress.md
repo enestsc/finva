@@ -9,7 +9,7 @@
 | Faz | Açıklama | Durum |
 |-----|----------|-------|
 | Phase 0 | Temel Altyapı (Docker, DB, Auth, Onboarding) | ✅ Tamamlandı |
-| Phase 1 | Bireysel MVP (tablolar, dashboard, grafikler) | 🔄 Devam Ediyor |
+| Phase 1 | Bireysel MVP (tablolar, dashboard, grafikler) | ✅ Tamamlandı |
 | Phase 2 | Şirket MVP (fatura, nakit akışı, personel) | 🔲 Planlandı |
 | Phase 3 | Ajan Zekası (WebSocket, LangGraph, tüm ajanlar) | 🔲 Planlandı |
 | Phase 4 | Demo & Polish (senaryo, UI, deploy, jüri hazırlığı) | 🔲 Planlandı |
@@ -78,23 +78,61 @@
 
 ## Devam Eden 🔄
 
-### Phase 1 — Bireysel MVP (Mayıs 2026)
-- [x] **Bug Fix:** onboarding.py scalar_one_or_none → .scalars().first()
-- [x] **Bug Fix:** setup/page.tsx redirect /dashboard/bireysel → /bireysel
-- [x] backend/app/api/tables.py (tablo/kolon/satır tam CRUD)
-- [x] backend/app/api/dashboard.py (bireysel + şirket özet)
-- [x] backend/app/tools/amortization.py (amortisman, avalanche/snowball, erken ödeme)
-- [x] backend/app/tools/portfolio_math.py (portföy getiri, senaryo, maaş hesabı)
-- [x] backend/app/api/tools_api.py (math endpoint'leri)
-- [x] backend/app/main.py güncellendi (Phase 1 router'ları)
-- [x] frontend/lib/api.ts genişletildi (tablesApi, dashboardApi, toolsApi)
-- [x] frontend/app/(dashboard)/bireysel/page.tsx (genel bakış dashboard)
-- [x] frontend/app/(dashboard)/bireysel/borclar/page.tsx (kredi + kredi kartı tabloları)
-- [x] frontend/app/(dashboard)/bireysel/yatirim/page.tsx (portföy tablosu + pie chart)
-- [x] frontend/app/(dashboard)/bireysel/butce/page.tsx (gelir-gider + grafik)
-- [x] frontend/app/(dashboard)/ayarlar/page.tsx (profil + ayarlar)
-- [ ] Math Tool birim testleri
-- [ ] Demo veri yükleme scripti
+### Phase 1 — Bireysel MVP (Tamamlandı ✅)
+
+**Backend:**
+- [x] Bug Fix: `scalar_one_or_none()` → `.scalars().first()` (MultipleResultsFound)
+- [x] Bug Fix: redirect `/dashboard/bireysel` → `/bireysel` (404)
+- [x] `backend/app/api/tables.py` — tablo/kolon/satır tam CRUD (11 endpoint)
+- [x] `backend/app/api/dashboard.py` — bireysel + şirket özet metrikleri
+- [x] `backend/app/tools/amortization.py` — amortisman, avalanche/snowball, erken ödeme
+- [x] `backend/app/tools/portfolio_math.py` — portföy getiri, senaryo, maaş hesabı
+- [x] `backend/app/api/tools_api.py` — 6 math endpoint
+- [x] `backend/app/middleware/rls.py` — bağımsız async fonksiyon
+- [x] `backend/app/main.py` — Phase 1 router'ları aktif
+
+**Frontend:**
+- [x] `frontend/lib/api.ts` — tablesApi, dashboardApi, toolsApi
+- [x] `frontend/app/(dashboard)/bireysel/page.tsx`
+- [x] `frontend/app/(dashboard)/bireysel/borclar/page.tsx`
+- [x] `frontend/app/(dashboard)/bireysel/yatirim/page.tsx`
+- [x] `frontend/app/(dashboard)/bireysel/butce/page.tsx`
+- [x] `frontend/app/(dashboard)/ayarlar/page.tsx`
+
+**Critical Bug Fix'ler:**
+- [x] `load_demo_data` implement edildi (14 demo satır: kredi, kart, portföy, bütçe)
+- [x] `::jsonb` cast → `cast(:param as jsonb)` (SQLAlchemy named param çakışması)
+- [x] `created_by` kolonu INSERT'ten kaldırıldı (user_rows şemasda yok)
+
+**Son Commit'ler:**
+```
+281d9a9 fix: user_rows INSERT'ten created_by kolonu kaldırıldı
+0ee5d54 fix: SQLAlchemy text() named params ile ::jsonb cast çakışması
+10cd09c fix: 3 kritik backend hatası düzeltildi
+b0f8af7 feat(phase-1): bireysel MVP — tablo CRUD, dashboard, math tools
+```
+
+---
+
+## Bilinen Teknik Gotcha'lar ⚠️
+
+| Sorun | Çözüm |
+|-------|-------|
+| `::jsonb` syntax error | `cast(:param as jsonb)` kullan |
+| asyncpg jsonb → `json.loads()` TypeError | `isinstance(val, (list, dict))` kontrol et |
+| CORS hatası görünüyorsa | Önce backend 500 log'unu kontrol et |
+| Onboarding `setup` redirect 404 | Route `/bireysel` (dashboard group öneki yok) |
+| `created_by` kolonu yok | `user_rows` şemasında bu kolon tanımlanmadı |
+| PgBouncer `statement` pool | `statement_cache_size=0` (database.py'de var) |
+
+---
+
+## Sonraki Adım
+
+**Phase 2 — Şirket MVP** başlatmak için:
+1. `feat/phase-2-sirket-mvp` branch'i aç
+2. `memory-bank/phases/phase-2.md` oku
+3. Şirket dashboard ve modulleri geliştir
 
 ---
 
