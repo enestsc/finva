@@ -6,10 +6,7 @@
 """
 
 import re
-from passlib.context import CryptContext
-
-# bcrypt context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+import bcrypt
 
 # Şifre gereksinimleri (auth-security.md'den)
 PASSWORD_MIN_LENGTH = 8
@@ -18,12 +15,20 @@ FORBIDDEN_PATTERNS = ["password", "123456", "qwerty", "finva"]
 
 def hash_password(password: str) -> str:
     """Şifreyi bcrypt ile hash'ler."""
-    return pwd_context.hash(password)
+    password_bytes = password.encode('utf-8')
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password_bytes, salt)
+    return hashed.decode('utf-8')
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Düz metin şifreyi hash ile karşılaştırır."""
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        plain_bytes = plain_password.encode('utf-8')
+        hashed_bytes = hashed_password.encode('utf-8')
+        return bcrypt.checkpw(plain_bytes, hashed_bytes)
+    except Exception:
+        return False
 
 
 def validate_password_strength(password: str) -> list[str]:

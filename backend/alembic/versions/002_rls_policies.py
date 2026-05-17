@@ -38,6 +38,7 @@ def upgrade() -> None:
     # ─── RLS Enable + Policy ──────────────────────────────────────────────────
     for table in TABLES:
         op.execute(f'ALTER TABLE {table} ENABLE ROW LEVEL SECURITY')
+        op.execute(f'ALTER TABLE {table} FORCE ROW LEVEL SECURITY')
         op.execute(f"""
             CREATE POLICY "{table}_owner_policy" ON {table}
             FOR ALL
@@ -94,6 +95,7 @@ def downgrade() -> None:
 
     for table in TABLES:
         op.execute(f'DROP POLICY IF EXISTS "{table}_owner_policy" ON {table}')
+        op.execute(f'ALTER TABLE {table} NO FORCE ROW LEVEL SECURITY')
         op.execute(f'ALTER TABLE {table} DISABLE ROW LEVEL SECURITY')
 
     op.execute('DROP FUNCTION IF EXISTS set_user_context(UUID)')

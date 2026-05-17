@@ -45,7 +45,15 @@ async def create_workspace(db: AsyncSession, user_id: uuid.UUID, category: str) 
 
 
 async def run_test():
-    engine = create_async_engine(settings.DATABASE_URL, echo=False)
+    engine = create_async_engine(
+        settings.database_url_async,
+        echo=False,
+        connect_args={
+            "prepared_statement_cache_size": 0,
+            "statement_cache_size": 0,
+            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4().hex}__",
+        }
+    )
     SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     print("\n🔒 RLS İzolasyon Testi Başlıyor...\n")
@@ -66,7 +74,10 @@ async def run_test():
         print(f"✅ Workspace B: {ws_b_id}")
 
         # ── Test: A kullanıcısı context'iyle workspaces sorgula ──────────────
+        await db.execute(text("SET ROLE authenticated"))
         await db.execute(text("SELECT set_user_context(:uid)"), {"uid": str(user_a_id)})
+        current_user = await db.scalar(text("SHOW app.current_user_id"))
+        print(f"DEBUG: SHOW app.current_user_id = {current_user}")
         result_a = await db.execute(text("SELECT id FROM workspaces"))
         rows_a = result_a.fetchall()
         print(f"\n🔍 User A context'inde workspace sayısı: {len(rows_a)}")
@@ -85,6 +96,7 @@ async def run_test():
 
         # ── Temizlik: test kullanıcılarını sil ───────────────────────────────
         # RLS bypass için superuser context (test ortamı)
+        await db.execute(text("RESET ROLE"))
         await db.execute(text("RESET app.current_user_id"))
         await db.execute(text("DELETE FROM workspaces WHERE id IN (:a, :b)"), {"a": str(ws_a_id), "b": str(ws_b_id)})
         await db.execute(text("DELETE FROM users WHERE id IN (:a, :b)"), {"a": str(user_a_id), "b": str(user_b_id)})

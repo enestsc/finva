@@ -42,9 +42,10 @@ services:
     container_name: finva_backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://finva:finva_dev_password@db:5432/finva_db
-      REDIS_URL: redis://redis:6379
-      REDBEAT_REDIS_URL: redis://redis:6379/1
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+      REDIS_URL: ${REDIS_URL}
+      REDBEAT_REDIS_URL: ${REDBEAT_REDIS_URL}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
@@ -53,7 +54,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
       ENVIRONMENT: development
-      CORS_ORIGINS: '["http://localhost:3000"]'
+      CORS_ORIGINS: '["http://localhost:3000", "http://127.0.0.1:3000"]'
     volumes:
       - ./backend:/app
     ports:
@@ -73,8 +74,9 @@ services:
     container_name: finva_celery_worker
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://finva:finva_dev_password@db:5432/finva_db
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+      REDIS_URL: ${REDIS_URL}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
     volumes:
       - ./backend:/app
@@ -91,9 +93,10 @@ services:
     container_name: finva_celery_beat
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://finva:finva_dev_password@db:5432/finva_db
-      REDIS_URL: redis://redis:6379
-      REDBEAT_REDIS_URL: redis://redis:6379/1
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+      REDIS_URL: ${REDIS_URL}
+      REDBEAT_REDIS_URL: ${REDBEAT_REDIS_URL}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
     volumes:
       - ./backend:/app

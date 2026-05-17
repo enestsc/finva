@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://finva:finva_dev_password@localhost:5432/finva_db"
+    DATABASE_DIRECT_URL: str | None = None
     REDIS_URL: str = "redis://localhost:6379"
     REDBEAT_REDIS_URL: str = "redis://localhost:6379/1"
 
@@ -25,6 +26,16 @@ class Settings(BaseSettings):
     # App
     ENVIRONMENT: str = "development"
     CORS_ORIGINS: str = '["http://localhost:3000"]'
+
+    @property
+    def database_url_async(self) -> str:
+        url = self.DATABASE_URL
+        # SQLite or other schemes can be ignored, but let's handle postgresql
+        if url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        elif url.startswith("postgres://"):
+            url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+        return url
 
     @property
     def cors_origins_list(self) -> List[str]:

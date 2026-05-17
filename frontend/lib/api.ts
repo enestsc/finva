@@ -22,7 +22,22 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: "Sunucu hatası" }));
-    throw new Error(error.detail || "İstek başarısız");
+    let errorMessage = "İstek başarısız";
+    
+    if (error.detail) {
+      if (typeof error.detail === "string") {
+        errorMessage = error.detail;
+      } else if (Array.isArray(error.detail)) {
+        errorMessage = error.detail.map((e: any) => e.msg).join(", ");
+      } else if (typeof error.detail === "object" && error.detail.message) {
+        errorMessage = error.detail.message;
+        if (error.detail.errors && Array.isArray(error.detail.errors)) {
+          errorMessage += " " + error.detail.errors.join(" ");
+        }
+      }
+    }
+    
+    throw new Error(errorMessage);
   }
 
   return res.json();

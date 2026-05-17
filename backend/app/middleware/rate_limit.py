@@ -30,6 +30,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     WINDOW = 60  # saniye
 
     async def dispatch(self, request: Request, call_next):
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         path = request.url.path
 
         # Rate limit key ve limit belirleme

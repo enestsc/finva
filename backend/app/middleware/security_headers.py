@@ -7,6 +7,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """HTTP güvenlik başlıkları — her response'a eklenir."""
 
     async def dispatch(self, request: Request, call_next):
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         nonce = secrets.token_urlsafe(16)
         response = await call_next(request)
 

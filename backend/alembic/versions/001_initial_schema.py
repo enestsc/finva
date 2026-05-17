@@ -27,6 +27,7 @@ def upgrade() -> None:
         sa.Column('email', sa.Text, nullable=False, unique=True),
         sa.Column('full_name', sa.Text),
         sa.Column('avatar_url', sa.Text),
+        sa.Column('hashed_password', sa.Text),
         sa.Column('plan', sa.Text, server_default='free'),
         sa.Column('created_at', sa.TIMESTAMP(timezone=True), server_default=sa.text('NOW()')),
         sa.Column('last_login_at', sa.TIMESTAMP(timezone=True)),
