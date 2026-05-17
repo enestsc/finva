@@ -120,6 +120,7 @@ KOBİ ve girişimler için iş finansı yönetimi.
 ### Altyapı
 | Dosya | İçerik |
 |-------|--------|
+| `git/workflow.md` | Branch stratejisi, commit formatı, otomatik push kuralları |
 | `docker/docker-compose.md` | docker-compose.yml, Dockerfile'lar, bağımlılıklar |
 
 ### Geliştirme Fazları

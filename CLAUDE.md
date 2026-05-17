@@ -75,6 +75,8 @@ finva/
 │   │   └── components.md
 │   ├── docker/
 │   │   └── docker-compose.md
+│   ├── git/
+│   │   └── workflow.md   ← Branch ve commit kuralları
 │   └── phases/
 │       ├── phase-0.md
 │       ├── phase-1.md
@@ -174,3 +176,31 @@ docker-compose exec backend python scripts/seed_demo_data.py
 - Memory Bank: `memory-bank/` klasörü
 - Aktif görevler: `memory-bank/activeContext.md`
 - İlerleme: `memory-bank/progress.md`
+
+---
+
+## Git Workflow (Her Commit Öncesi)
+
+> Detay için: `memory-bank/git/workflow.md`
+
+```bash
+# Aktif branch kontrol et (doğru fazda mı?)
+git branch
+
+# Anlamlı her iş birimi tamamlanınca commit at
+git add -A
+git commit -m "feat(auth): JWT RS256 token creation"  # Conventional Commits formatı
+
+# Remote'a push et
+git push origin feat/phase-0-infrastructure
+
+# Faz bitince main'e merge
+git checkout main && git merge feat/phase-0-infrastructure --no-ff
+```
+
+**Branch → Faz eşleşmesi:**
+- `feat/phase-0-infrastructure` → Phase 0
+- `feat/phase-1-bireysel-mvp` → Phase 1
+- `feat/phase-2-sirket-mvp` → Phase 2
+- `feat/phase-3-agent-intelligence` → Phase 3
+- `feat/phase-4-demo-polish` → Phase 4

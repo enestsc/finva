@@ -66,6 +66,8 @@ finva/
 │   ├── security/          ← Auth & güvenlik
 │   ├── ui/                ← Bileşen specs
 │   ├── docker/            ← Docker config
+│   ├── git/
+│   │   └── workflow.md
 │   └── phases/            ← 5 faz
 ├── frontend/              ← Next.js 14 (henüz boş)
 └── backend/               ← FastAPI (henüz boş)
@@ -136,3 +138,18 @@ docker-compose exec backend python scripts/seed_demo_data.py
 | Math hesabı yanlış | `Decimal` kullanıldığından emin ol, `float` değil |
 | CORS hatası | FastAPI CORS middleware'de `localhost:3000` var mı? |
 | HitL çalışmıyor | LangGraph `interrupt_before=["human_approval"]` set edilmiş mi? |
+
+---
+
+## Git Workflow (Her Commit Öncesi)
+
+> Detay için: `memory-bank/git/workflow.md`
+
+**Branch → Faz eşleşmesi:**
+- `feat/phase-0-infrastructure` → Phase 0
+- `feat/phase-1-bireysel-mvp` → Phase 1
+- `feat/phase-2-sirket-mvp` → Phase 2
+- `feat/phase-3-agent-intelligence` → Phase 3
+- `feat/phase-4-demo-polish` → Phase 4
+
+Her tamamlanan checklist maddesi = 1 commit. Faz bitince `main`'e merge.
