@@ -538,7 +538,7 @@ async def create_row(
     result = await db.execute(
         text("""
             INSERT INTO user_rows (table_id, workspace_id, user_id, data, created_by)
-            VALUES (:tid, :ws_id, :uid, :data::jsonb, :uid)
+            VALUES (:tid, :ws_id, :uid, cast(:data as jsonb), :uid)
             RETURNING id, data, created_at, updated_at
         """),
         {
@@ -574,7 +574,7 @@ async def update_row(
     result = await db.execute(
         text("""
             UPDATE user_rows
-            SET data = data || :patch::jsonb, updated_at = NOW()
+            SET data = data || cast(:patch as jsonb), updated_at = NOW()
             WHERE id = :rid AND table_id = :tid AND user_id = :uid AND is_deleted = FALSE
             RETURNING id, data, created_at, updated_at
         """),

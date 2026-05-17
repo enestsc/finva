@@ -263,6 +263,7 @@ async def setup_onboarding(
 
             # user_columns kayıtları
             for col in table_config.get("columns", []):
+                options_json = json.dumps(col["options"], ensure_ascii=False) if "options" in col and col["options"] else None
                 await db.execute(
                     text("""
                         INSERT INTO user_columns
@@ -270,7 +271,7 @@ async def setup_onboarding(
                          is_required, is_primary, options, position)
                         VALUES
                         (:table_id, :ws_id, :user_id, :name, :display_name, :data_type,
-                         :is_required, :is_primary, :options::jsonb, :position)
+                         :is_required, :is_primary, cast(:options as jsonb), :position)
                     """),
                     {
                         "table_id": str(table_id),
@@ -281,7 +282,7 @@ async def setup_onboarding(
                         "data_type": col["data_type"],
                         "is_required": col.get("is_required", False),
                         "is_primary": col.get("is_primary", False),
-                        "options": json.dumps(col["options"], ensure_ascii=False) if "options" in col else None,
+                        "options": options_json,
                         "position": col.get("position", 0),
                     }
                 )
@@ -362,7 +363,7 @@ async def setup_onboarding(
                 await db.execute(
                     text("""
                         INSERT INTO user_rows (table_id, workspace_id, user_id, data, created_by)
-                        VALUES (:tid, :ws_id, :uid, :data::jsonb, :uid)
+                        VALUES (:tid, :ws_id, :uid, cast(:data as jsonb), :uid)
                     """),
                     {
                         "tid": tid,
