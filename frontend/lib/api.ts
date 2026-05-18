@@ -1,18 +1,8 @@
-/**
- * TanStack Query API client ve hooks
- * Tüm backend iletişimi buradan yapılır.
- */
-
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-// ─── Temel fetch wrapper ──────────────────────────────────────────────────────
-
-async function apiFetch<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    credentials: "include",  // Cookie'leri otomatik gönder
+async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...options?.headers,
@@ -20,30 +10,19 @@ async function apiFetch<T>(
     ...options,
   });
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({ detail: "Sunucu hatası" }));
-    let errorMessage = "İstek başarısız";
-    
-    if (error.detail) {
-      if (typeof error.detail === "string") {
-        errorMessage = error.detail;
-      } else if (Array.isArray(error.detail)) {
-        errorMessage = error.detail.map((e: any) => e.msg).join(", ");
-      } else if (typeof error.detail === "object" && error.detail.message) {
-        errorMessage = error.detail.message;
-        if (error.detail.errors && Array.isArray(error.detail.errors)) {
-          errorMessage += " " + error.detail.errors.join(" ");
-        }
-      }
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ detail: "Sunucu hatasi" }));
+    let message = "Istek basarisiz";
+    if (typeof error?.detail === "string") {
+      message = error.detail;
+    } else if (Array.isArray(error?.detail)) {
+      message = error.detail.map((item: { msg?: string }) => item.msg || "Hata").join(", ");
     }
-    
-    throw new Error(errorMessage);
+    throw new Error(message);
   }
 
-  return res.json();
+  return response.json();
 }
-
-// ─── Auth API ─────────────────────────────────────────────────────────────────
 
 export interface RegisterData {
   email: string;
@@ -56,25 +35,6 @@ export interface LoginData {
   password: string;
 }
 
-export const authApi = {
-  register: (data: RegisterData) =>
-    apiFetch("/api/auth/register", { method: "POST", body: JSON.stringify(data) }),
-
-  login: (data: LoginData) =>
-    apiFetch("/api/auth/login", { method: "POST", body: JSON.stringify(data) }),
-
-  logout: () =>
-    apiFetch("/api/auth/logout", { method: "POST" }),
-
-  refresh: () =>
-    apiFetch("/api/auth/refresh", { method: "POST" }),
-
-  me: () =>
-    apiFetch("/api/auth/me"),
-};
-
-// ─── Onboarding API ───────────────────────────────────────────────────────────
-
 export interface OnboardingSetupData {
   category: "bireysel" | "sirket";
   modules: string[];
@@ -82,89 +42,247 @@ export interface OnboardingSetupData {
   load_demo_data?: boolean;
 }
 
+export interface TableColumn {
+  id: string;
+  name: string;
+  display_name: string;
+  data_type: string;
+  is_required: boolean;
+  is_primary: boolean;
+  position: number;
+  options?: string[] | null;
+  is_hidden: boolean;
+}
+
+export interface WorkspaceTable {
+  id: string;
+  name: string;
+  display_name: string;
+  icon: string;
+  color: string;
+  row_count: number;
+  is_system: boolean;
+  columns: TableColumn[];
+}
+
+export interface RowData {
+  id: string;
+  data: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RowsResponse {
+  rows: RowData[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+export interface CompanyDashboardAlert {
+  musteri: string;
+  tutar: number;
+  vade_tarihi: string;
+  gecikme_gunu: number;
+  risk: "orta" | "yuksek" | "kritik";
+}
+
+export interface CompanyPaymentItem {
+  gider_adi: string;
+  tutar: number;
+  odeme_gunu: number;
+  kategori?: string;
+}
+
+export interface CompanyCashflowMonth {
+  ay: string;
+  tahsilat: number;
+  gider: number;
+  net: number;
+}
+
+export interface CompanyDashboardResponse {
+  bekleyen_tahsilat: number;
+  bekleyen_fatura_sayisi: number;
+  gecikmis_tahsilat: number;
+  gecikmis_fatura_sayisi: number;
+  aylik_gider_toplami: number;
+  kasa_bakiyesi: number;
+  nakit_acigi_riski: boolean;
+  gecikme_uyarilari: CompanyDashboardAlert[];
+  aylik_cashflow: CompanyCashflowMonth[];
+  bu_hafta_odemeler: CompanyPaymentItem[];
+}
+
+export interface CashflowProjectionDay {
+  tarih: string;
+  giris: number;
+  cikis: number;
+  net: number;
+  kumulatif: number;
+}
+
+export interface CashflowProjectionListItem {
+  tutar: number;
+  aciklama: string;
+  beklenen_tarih?: string;
+  odeme_tarihi?: string;
+}
+
+export interface CashflowProjectionResponse {
+  gunluk_bakiye: CashflowProjectionDay[];
+  nakit_acigi_var_mi: boolean;
+  acik_gunler: string[];
+  min_bakiye: CashflowProjectionDay | null;
+  max_bakiye: CashflowProjectionDay | null;
+  oneri: string;
+  beklenen_tahsilatlar: CashflowProjectionListItem[];
+  planlanan_odemeler: CashflowProjectionListItem[];
+}
+
+export interface ApprovalRecord {
+  id: string;
+  action: "UPDATE" | "DELETE";
+  table_id: string | null;
+  row_id: string | null;
+  change_data: Record<string, any>;
+  explanation: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  responded_at?: string | null;
+  table_display_name?: string | null;
+}
+
+export interface ApprovalCreateResponse {
+  approval_id: string;
+  status: "pending";
+  created_at: string;
+  row_preview: Record<string, any>;
+  change_data: Record<string, any>;
+  table_display_name: string;
+  explanation: string;
+}
+
+export interface DelayAnalysisItem {
+  musteri: string;
+  fatura_sayisi: number;
+  gecikmis_fatura_sayisi: number;
+  toplam_tutar: number;
+  gecikmis_tutar: number;
+  ortalama_gecikme_gunu: number;
+  risk: "dusuk" | "orta" | "yuksek";
+  faturalar: Array<{
+    fatura_no: string;
+    durum: string;
+    vade_tarihi: string;
+    tutar: number;
+    gecikme_gunu: number;
+  }>;
+}
+
+export const authApi = {
+  register: (data: RegisterData) =>
+    apiFetch("/api/auth/register", { method: "POST", body: JSON.stringify(data) }),
+  login: (data: LoginData) =>
+    apiFetch("/api/auth/login", { method: "POST", body: JSON.stringify(data) }),
+  logout: () => apiFetch("/api/auth/logout", { method: "POST" }),
+  refresh: () => apiFetch("/api/auth/refresh", { method: "POST" }),
+  me: () => apiFetch("/api/auth/me"),
+};
+
 export const onboardingApi = {
   setup: (data: OnboardingSetupData) =>
     apiFetch("/api/onboarding/setup", { method: "POST", body: JSON.stringify(data) }),
 };
 
-// ─── Tables API ───────────────────────────────────────────────────────────────
-
 export const tablesApi = {
-  list: () => apiFetch<{ tables: any[] }>("/api/tables"),
-
-  create: (data: { name: string; display_name: string; icon?: string; color?: string }) =>
-    apiFetch("/api/tables", { method: "POST", body: JSON.stringify(data) }),
-
-  update: (id: string, data: Partial<{ display_name: string; icon: string; color: string }>) =>
-    apiFetch(`/api/tables/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
-
-  delete: (id: string) =>
-    apiFetch(`/api/tables/${id}`, { method: "DELETE" }),
-
-  // Kolonlar
-  addColumn: (tableId: string, data: {
-    name: string; display_name: string; data_type: string;
-    is_required?: boolean; options?: string[];
-  }) => apiFetch(`/api/tables/${tableId}/columns`, { method: "POST", body: JSON.stringify(data) }),
-
-  updateColumn: (tableId: string, colId: string, data: Partial<{
-    display_name: string; position: number; is_required: boolean; is_hidden: boolean;
-  }>) => apiFetch(`/api/tables/${tableId}/columns/${colId}`, { method: "PATCH", body: JSON.stringify(data) }),
-
-  deleteColumn: (tableId: string, colId: string) =>
-    apiFetch(`/api/tables/${tableId}/columns/${colId}`, { method: "DELETE" }),
-
-  // Satırlar
-  getRows: (tableId: string, params?: {
-    page?: number; limit?: number; sort?: string; order?: string; search?: string;
-  }) => {
-    const qs = new URLSearchParams();
-    if (params?.page) qs.set("page", String(params.page));
-    if (params?.limit) qs.set("limit", String(params.limit));
-    if (params?.sort) qs.set("sort", params.sort);
-    if (params?.order) qs.set("order", params.order);
-    if (params?.search) qs.set("search", params.search);
-    return apiFetch<{ rows: any[]; total: number; page: number; pages: number }>(
-      `/api/tables/${tableId}/rows?${qs}`
-    );
+  list: () => apiFetch<{ tables: WorkspaceTable[] }>("/api/tables"),
+  getRows: (
+    tableId: string,
+    params?: { page?: number; limit?: number; sort?: string; order?: string; search?: string },
+  ) => {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.sort) query.set("sort", params.sort);
+    if (params?.order) query.set("order", params.order);
+    if (params?.search) query.set("search", params.search);
+    return apiFetch<RowsResponse>(`/api/tables/${tableId}/rows?${query.toString()}`);
   },
-
+  getRowsByName: (
+    tableName: string,
+    params?: { page?: number; limit?: number; sort?: string; order?: string; search?: string },
+  ) => {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.sort) query.set("sort", params.sort);
+    if (params?.order) query.set("order", params.order);
+    if (params?.search) query.set("search", params.search);
+    return apiFetch<RowsResponse>(`/api/tables/by-name/${tableName}/rows?${query.toString()}`);
+  },
   addRow: (tableId: string, data: Record<string, any>) =>
-    apiFetch(`/api/tables/${tableId}/rows`, { method: "POST", body: JSON.stringify({ data }) }),
-
+    apiFetch<RowData>(`/api/tables/${tableId}/rows`, {
+      method: "POST",
+      body: JSON.stringify({ data }),
+    }),
   updateRow: (tableId: string, rowId: string, data: Record<string, any>) =>
-    apiFetch(`/api/tables/${tableId}/rows/${rowId}`, { method: "PATCH", body: JSON.stringify({ data }) }),
-
+    apiFetch<RowData>(`/api/tables/${tableId}/rows/${rowId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ data }),
+    }),
   deleteRow: (tableId: string, rowId: string) =>
     apiFetch(`/api/tables/${tableId}/rows/${rowId}`, { method: "DELETE" }),
 };
 
-// ─── Dashboard API ────────────────────────────────────────────────────────────
-
 export const dashboardApi = {
   bireysel: () => apiFetch<any>("/api/dashboard/bireysel"),
-  sirket: () => apiFetch<any>("/api/dashboard/sirket"),
+  sirket: () => apiFetch<CompanyDashboardResponse>("/api/dashboard/sirket"),
 };
-
-// ─── Tools API ────────────────────────────────────────────────────────────────
 
 export const toolsApi = {
   amortization: (data: { anapara: number; aylik_faiz_orani: number; vade_ay: number; baslangic_tarihi?: string }) =>
-    apiFetch<any>("/api/tools/amortization", { method: "POST", body: JSON.stringify(data) }),
-
+    apiFetch("/api/tools/amortization", { method: "POST", body: JSON.stringify(data) }),
   payoffStrategy: (data: { ekstra_odeme: number; strateji: "avalanche" | "snowball" }) =>
-    apiFetch<any>("/api/tools/payoff-strategy", { method: "POST", body: JSON.stringify(data) }),
-
-  earlyPayoff: (data: { erken_odeme: number; kredi_id?: string; kalan_bakiye?: number; aylik_faiz_orani?: number; kalan_taksit?: number }) =>
-    apiFetch<any>("/api/tools/early-payoff", { method: "POST", body: JSON.stringify(data) }),
-
-  portfolioReturn: () =>
-    apiFetch<any>("/api/tools/portfolio-return", { method: "POST" }),
-
+    apiFetch("/api/tools/payoff-strategy", { method: "POST", body: JSON.stringify(data) }),
+  earlyPayoff: (data: {
+    erken_odeme: number;
+    kredi_id?: string;
+    kalan_bakiye?: number;
+    aylik_faiz_orani?: number;
+    kalan_taksit?: number;
+  }) => apiFetch("/api/tools/early-payoff", { method: "POST", body: JSON.stringify(data) }),
+  portfolioReturn: () => apiFetch("/api/tools/portfolio-return", { method: "POST" }),
   scenario: (data: { varlik_sembol: string; degisim_yuzdesi: number }) =>
-    apiFetch<any>("/api/tools/scenario", { method: "POST", body: JSON.stringify(data) }),
-
+    apiFetch("/api/tools/scenario", { method: "POST", body: JSON.stringify(data) }),
   maasHesapla: (data: { brut_maas: number }) =>
     apiFetch<any>("/api/tools/maas-hesapla", { method: "POST", body: JSON.stringify(data) }),
+  cashflowProjection: (data: { baslangic_kasasi: number; gun_sayisi?: number }) =>
+    apiFetch<CashflowProjectionResponse>("/api/tools/cashflow-projection", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 };
 
+export const approvalsApi = {
+  list: (statusFilter?: string) =>
+    apiFetch<{ approvals: ApprovalRecord[] }>(
+      `/api/approvals${statusFilter ? `?status_filter=${encodeURIComponent(statusFilter)}` : ""}`,
+    ),
+  create: (data: {
+    action: "UPDATE" | "DELETE";
+    table_id: string;
+    row_id: string;
+    change_data: Record<string, any>;
+    explanation: string;
+  }) => apiFetch<ApprovalCreateResponse>("/api/approvals", { method: "POST", body: JSON.stringify(data) }),
+  respond: (approvalId: string, approved: boolean) =>
+    apiFetch<{ approval_id: string; approved: boolean; status: string; message: string }>(
+      `/api/approvals/${approvalId}/respond`,
+      { method: "POST", body: JSON.stringify({ approved }) },
+    ),
+};
+
+export const companyApi = {
+  gecikmeAnalizi: () => apiFetch<{ analiz: DelayAnalysisItem[] }>("/api/company/faturalar/gecikme-analizi"),
+};

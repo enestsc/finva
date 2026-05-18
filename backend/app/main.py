@@ -9,8 +9,8 @@ from app.middleware.security_headers import SecurityHeadersMiddleware
 # Router'lar — Phase 0
 from app.api import auth, onboarding
 
-# Router'lar — Phase 1
-from app.api import tables, dashboard, tools_api
+# Router'lar — Phase 1 / 2
+from app.api import approvals, company, dashboard, tables, tools_api
 
 
 @asynccontextmanager
@@ -51,6 +51,8 @@ app.include_router(onboarding.router, prefix="/api/onboarding", tags=["onboardin
 app.include_router(tables.router, prefix="/api/tables", tags=["tables"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"])
 app.include_router(tools_api.router, prefix="/api/tools", tags=["tools"])
+app.include_router(company.router, prefix="/api/company", tags=["company"])
+app.include_router(approvals.router, prefix="/api/approvals", tags=["approvals"])
 
 # Sonraki fazlarda eklenecekler (Phase 3):
 # app.include_router(agent.router, prefix="/ws", tags=["agent"])
