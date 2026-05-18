@@ -6,11 +6,11 @@
 
 | Alan | Deger |
 |------|-------|
-| Aktif Faz | Phase 4 hazirligi |
-| Durum | Phase 3 tamamlandi, sonraki adim deploy ve polish |
+| Aktif Faz | Phase 4 |
+| Durum | Phase 3 tamamlandi, aktif calisma deploy, demo ve polish |
 | Son Guncelleme | 19 Mayis 2026 |
-| Aktif Branch | `feat/phase-3-agent-intelligence` |
-| Sonraki Adim | Phase 4 deploy, demo ve polish backlog'una gecmek |
+| Aktif Branch | `feat/phase-4-demo-polish` |
+| Sonraki Adim | Deploy guvenilirligi, demo akisi ve UI polish checklist'ini kapatmak |
 
 ---
 
@@ -60,3 +60,11 @@
 
 - LangGraph orkestrasyonu aktif olsa da tool sayisi henuz borc, portfoy, nakit akisi, fatura ve onay akislarina odakli
 - Bildirim UI hala sidebar mini panel seviyesinde; daha zengin header/dropdown deneyimi sonraki fazda polish edilebilir
+
+---
+
+## Phase 4 Ilk Odak
+
+- Railway/Vercel deploy smoke testleri ve environment temizligi
+- Demo senaryosu icin kritik ekranlarda UX ve loading polish'i
+- Chat, approval ve notification akislari icin final smoke test turu
