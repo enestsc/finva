@@ -189,6 +189,7 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 "content": result.content,
                 "tool_name": result.tool_name,
                 "sources": result.sources,
+                "metadata": result.metadata,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
             SESSION_HISTORY[session_id].append(assistant_event)
@@ -199,7 +200,7 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 "assistant",
                 result.content,
                 result.tool_name,
-                {"sources": result.sources},
+                {"sources": result.sources, "metadata": result.metadata},
             )
             sent = await safe_send_json(websocket, {"type": "assistant_message", **assistant_event})
             if not sent:

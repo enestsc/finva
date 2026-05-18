@@ -24,6 +24,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.agents.schema_cache import update_schema_cache
 from app.middleware.rls import get_current_user_id, set_rls_context
 
 router = APIRouter()
@@ -323,6 +324,7 @@ async def create_table(
     )
     row = result.fetchone()
     await db.commit()
+    await update_schema_cache(workspace_id, user_id, db)
     return {
         "id": str(row[0]),
         "name": row[1],
@@ -363,6 +365,7 @@ async def update_table(
             params,
         )
         await db.commit()
+        await update_schema_cache((await verify_table_ownership(table_id, user_id, db))["workspace_id"], user_id, db)
 
     return {"message": "Tablo guncellendi."}
 
@@ -391,6 +394,7 @@ async def delete_table(
         {"tid": table_id, "uid": user_id},
     )
     await db.commit()
+    await update_schema_cache(table["workspace_id"], user_id, db)
     return {"message": "Tablo silindi.", "deleted_rows": deleted_rows}
 
 
@@ -436,6 +440,7 @@ async def add_column(
     )
     row = result.fetchone()
     await db.commit()
+    await update_schema_cache(table["workspace_id"], user_id, db)
     return {
         "id": str(row[0]),
         "name": row[1],
@@ -481,6 +486,7 @@ async def update_column(
             params,
         )
         await db.commit()
+        await update_schema_cache((await verify_table_ownership(table_id, user_id, db))["workspace_id"], user_id, db)
 
     return {"message": "Kolon guncellendi."}
 
@@ -512,6 +518,7 @@ async def delete_column(
         {"cid": col_id, "uid": user_id},
     )
     await db.commit()
+    await update_schema_cache((await verify_table_ownership(table_id, user_id, db))["workspace_id"], user_id, db)
     return {"message": "Kolon silindi."}
 
 

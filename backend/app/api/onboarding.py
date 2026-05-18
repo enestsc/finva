@@ -13,6 +13,7 @@ import uuid
 import json
 
 from app.core.database import get_db
+from app.agents.schema_cache import update_schema_cache
 from app.middleware.rls import get_current_user_id
 from app.models.workspace import Workspace
 
@@ -427,6 +428,7 @@ async def setup_onboarding(
                 )
 
     await db.commit()
+    await update_schema_cache(str(workspace.id), user_id, db)
 
     redirect_path = f"/{req.category}"
     return OnboardingSetupResponse(
