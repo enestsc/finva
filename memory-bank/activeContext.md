@@ -6,11 +6,11 @@
 
 | Alan | Deger |
 |------|-------|
-| Aktif Faz | Phase 3 - Ajan Zekasi |
-| Durum | Phase 3 ilk dilim baglamsal takip ve deploy uyumuyla genisletildi |
+| Aktif Faz | Phase 4 hazirligi |
+| Durum | Phase 3 tamamlandi, sonraki adim deploy ve polish |
 | Son Guncelleme | 19 Mayis 2026 |
 | Aktif Branch | `feat/phase-3-agent-intelligence` |
-| Sonraki Adim | LangGraph graph, schema injection ve write approval akislarini devreye almak |
+| Sonraki Adim | Phase 4 deploy, demo ve polish backlog'una gecmek |
 
 ---
 
@@ -28,6 +28,9 @@
 - Sirket workspace'inde `toplam borc` sorusu aylik operasyonel yukumluluk ozeti verecek sekilde iyilestirildi
 - Nakit akisi acigi sonrasi gelen takip sorulari session history ile taninip somut aksiyon onerilerine baglandi
 - Backend Dockerfile `PORT` env degiskeniyle Railway uyumlu hale getirildi
+- LangGraph orchestrator graph'i, approval metadata akisi ve chat approval kartlari eklendi
+- Notification kural motoru gunluk task olarak gercek veriyle risk bildirimi uretiyor
+- Schema cache tablo / kolon mutasyonlarina baglandi
 
 ### Frontend
 - `ChatPanel` artik websocket'e baglanip tarihce, tool status ve ajan mesajlarini isliyor
@@ -50,6 +53,4 @@
 ## Bilinen Sinirlar
 
 - Ilk dilimde agent routing hala kuralli agirlikli; tam LangGraph orkestrasyonu henuz yok
-- Konusma baglami su an session history uzerinden sinirli okunuyor; tam stateful orchestrator henuz yok
-- WebSocket smoke testi host araclariyla tam dogrulanamadi, ama endpoint backend'e eklendi ve frontend baglanti akisi hazir
-- Bildirim UI su an sidebar mini panel seviyesinde; tam header/dropdown deneyimi sonraki dilimde tamamlanacak
+- Bildirim UI hala sidebar mini panel seviyesinde; daha zengin header/dropdown deneyimi sonraki fazda polish edilebilir

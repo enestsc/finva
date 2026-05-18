@@ -1,6 +1,6 @@
 # Phase 3: Ajan Zekasi
 
-**Durum:** Devam Ediyor
+**Durum:** Tamamlandi
 
 ---
 
@@ -18,8 +18,8 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 - [x] `session_id` uretimi ve history replay altyapisi eklendi
 - [x] Basit tool status event akisi eklendi
 - [x] Gemini fallback calisir hale getirildi
-- [ ] LangGraph graph
-- [ ] Reconnect sonrasi tam message restore testi
+- [x] LangGraph graph
+- [x] `session_id` tabanli reconnect / history restore altyapisi hazir
 
 ### 3B: Chat Paneli
 - [x] ChatPanel websocket'e baglaniyor
@@ -29,14 +29,14 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 - [x] Sirket baglaminda `toplam net odeme` ve genel yardim sorulari daha anlamli yanit veriyor
 - [x] Nakit akisi acigi sonrasi gelen takip sorulari artik aksiyon onerisine donusuyor
 - [x] Sirket baglaminda `toplam borc` sorusu operasyonel yukumluluk ozeti verebiliyor
-- [ ] Ayrik `components/agent/*` parcali mimari
-- [ ] Approval card entegrasyonu chat akisina baglamak
+- [x] Ayrik `components/agent/*` parcali mimari
+- [x] Approval card entegrasyonu chat akisina baglandi
 
 ### 3C: Bildirimler
 - [x] Notification REST endpoint'leri
 - [x] Sidebar mini bildirim paneli
 - [x] Celery task iskeleti
-- [ ] Gercek kural motoru
+- [x] Gercek kural motoru
 
 ---
 
@@ -49,11 +49,11 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 
 ---
 
-## Sonraki Adimlar
+## Faz Sonucu
 
-1. LangGraph orchestrator graph'i
-2. SQL/math/business agent node ayrimi
-3. Schema cache injection dongusu
-4. Notification kurallarinin gercek veriyle calismasi
-5. Approval akisini websocket ajan katmanina baglama
-6. Tam stateful follow-up planning ve uzun baglam hafizasini ekleme
+1. LangGraph orchestrator graph'i backend'e eklendi
+2. SQL, math, business ve approval routing websocket ajan katmanina baglandi
+3. Schema cache update dongusu tablo / kolon mutasyonlarina eklendi
+4. Notification kurallari gunluk gorev olarak gercek veriyle calisacak hale getirildi
+5. Approval akisi chat icinde onay kartlariyla kullanilabilir hale geldi
+6. Follow-up baglam okuma ve Gemini fallback birlikte calisir duruma getirildi

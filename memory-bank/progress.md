@@ -9,7 +9,7 @@
 | Phase 0 | Temel Altyapi | Tamamlandi |
 | Phase 1 | Bireysel MVP | Tamamlandi |
 | Phase 2 | Sirket MVP | Tamamlandi |
-| Phase 3 | Ajan Zekasi | Devam Ediyor |
+| Phase 3 | Ajan Zekasi | Tamamlandi |
 | Phase 4 | Demo, Polish, Deploy | Planlandi |
 
 ---
@@ -32,10 +32,14 @@
 
 ---
 
-## Siradaki Phase 3 Isleri
+## Phase 3 Kapanis Notlari
 
-1. LangGraph tabanli gercek orchestrator graph'i eklemek
-2. SQL agent, math agent ve approval routing'ini runtime'dan ayristirmak
-3. Schema cache / injection dongusunu eklemek
-4. WebSocket yanitlarini daha zengin agent UI bilesenlerine ayirmak
-5. Notification kurallarini gercek veriyle calistirmak
+- LangGraph orchestrator graph'i eklendi
+- SQL / math / business / approval routing websocket ajan katmanina baglandi
+- Approval kartlari chat akisi icinde calisir hale geldi
+- Notification kural motoru gunluk gorev olarak gercek veriyle calismaya basladi
+- Schema cache mutasyon noktalarina eklendi
+
+## Sonraki Faz
+
+1. Phase 4 deploy, polish ve demo akislarina gec
