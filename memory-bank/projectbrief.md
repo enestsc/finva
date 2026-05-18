@@ -15,7 +15,7 @@
 | **Versiyon** | v1.0 (Hackathon MVP) |
 | **Yarışma** | BTK Akademi × Google × Girişimcilik Vakfı — Hackathon 2026 |
 | **Kategori** | Finans |
-| **Durum** | Planlama tamamlandı — Phase 0 bekliyor |
+| **Durum** | Phase 0-4 repo kapsaminda tamamlandi |
 
 ---
 
