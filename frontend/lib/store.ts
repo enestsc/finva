@@ -19,7 +19,7 @@ interface Workspace {
   company_name: string | null;
 }
 
-interface Notification {
+export interface AppNotification {
   id: string;
   type: string;
   title: string;
@@ -27,6 +27,9 @@ interface Notification {
   priority: string;
   is_read: boolean;
   created_at: string;
+  action_url?: string | null;
+  metadata?: Record<string, unknown>;
+  read_at?: string | null;
 }
 
 // ─── Auth Store ───────────────────────────────────────────────────────────────
@@ -69,12 +72,12 @@ export const useAuthStore = create<AuthState>()(
 // ─── Notification Store ───────────────────────────────────────────────────────
 
 interface NotificationState {
-  notifications: Notification[];
+  notifications: AppNotification[];
   unreadCount: number;
-  addNotification: (n: Notification) => void;
+  addNotification: (n: AppNotification) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
-  setNotifications: (notifications: Notification[]) => void;
+  setNotifications: (notifications: AppNotification[]) => void;
 }
 
 export const useNotificationStore = create<NotificationState>((set) => ({
