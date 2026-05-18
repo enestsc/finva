@@ -10,7 +10,7 @@
 | Phase 1 | Bireysel MVP | Tamamlandi |
 | Phase 2 | Sirket MVP | Tamamlandi |
 | Phase 3 | Ajan Zekasi | Tamamlandi |
-| Phase 4 | Demo, Polish, Deploy | Planlandi |
+| Phase 4 | Demo, Polish, Deploy | Tamamlandi |
 
 ---
 
@@ -61,6 +61,7 @@
 - Favicon ve metadata branding eklendi
 - WebSocket reconnect store'u stale timer birikmesini ve manuel disconnect tekrarlarini engelleyecek sekilde sertlestirildi
 - Phase 4 deploy fallback plani, juri Q&A ve mimari diyagram memory-bank icinde tamamlandi
+- Vercel `vercel.json` icindeki olmayan secret referanslari kaldirildi; frontend env degerleri dashboard uzerinden set edilecek sekle getirildi
 
 ## Phase 4 Kapanis Notu
 

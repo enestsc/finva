@@ -130,6 +130,7 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 ### Frontend
 
 - Vercel veya benzeri platformda `NEXT_PUBLIC_API_URL` ve `NEXT_PUBLIC_WS_URL` production degerleriyle set edilir.
+- `vercel.json` icinde olmayan secret referanslari tutulmaz; bu env degerleri Vercel dashboard uzerinden tanimlanir.
 - Login, onboarding ve dashboard acilis akislari deploy sonrasi ilk smoke test adimlaridir.
 
 ### Fallback Plani
