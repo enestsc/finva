@@ -78,3 +78,6 @@
 - Chat panel websocket error ve notification event'leri toast ile gorunur hale getirildi
 - `npm exec tsc -- --noEmit` ile frontend typecheck dogrulandi
 - Dashboard layout mobil/tablet icin drawer tabanli sidebar ve ajan paneliyle responsive hale getirildi
+- Bireysel ve sirket modullerinde ortak bos durum kartlari eklendi
+- Chat typing indicator ve approval/modal kartlari yumusak animasyonlarla polish edildi
+- Favicon ve metadata branding guncellendi

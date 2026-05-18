@@ -15,6 +15,7 @@ import {
   Clock,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 // ─── Formatlayıcılar ──────────────────────────────────────────────────────────
 
@@ -237,14 +238,15 @@ function TableCard({ table }: { table: any }) {
             {isLoading ? (
               <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
-              <div className="py-8 text-center">
-                <p className="text-gray-500 text-sm mb-3">Henüz kayıt yok</p>
-                <button
-                  onClick={() => setShowModal(true)}
-                  className="text-blue-400 text-sm hover:text-blue-300"
-                >
-                  + İlk kaydı ekle
-                </button>
+              <div className="p-4">
+                <EmptyState
+                  actionLabel="Ilk kaydi ekle"
+                  className="border-gray-800 bg-transparent py-8"
+                  description="Bu tabloda henuz veri yok. Ilk kredi veya kart kaydini ekleyerek takibi baslatabilirsiniz."
+                  icon={CreditCard}
+                  onAction={() => setShowModal(true)}
+                  title="Kayit bulunamadi"
+                />
               </div>
             ) : (
               <table className="w-full text-sm">
@@ -348,14 +350,12 @@ export default function BorclarPage() {
       </div>
 
       {borcTablolari.length === 0 ? (
-        <div className="p-8 rounded-xl bg-gray-900/40 border border-dashed border-gray-700 text-center">
-          <TrendingDown className="w-10 h-10 text-gray-600 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-white mb-2">Borç tablosu bulunamadı</h3>
-          <p className="text-sm text-gray-400">
-            Onboarding sırasında "Borç & Kredi Takibi" modülünü seçmediyseniz,
-            sol menüden tekrar yapılandırabilirsiniz.
-          </p>
-        </div>
+        <EmptyState
+          className="bg-gray-900/40"
+          description='Onboarding sirasinda "Borc ve Kredi Takibi" modulunu secmediyseniz, bu alan bos gelir.'
+          icon={TrendingDown}
+          title="Borc tablosu bulunamadi"
+        />
       ) : (
         borcTablolari.map((table: any) => (
           <TableCard key={table.id} table={table} />

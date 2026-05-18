@@ -56,3 +56,6 @@
 - Notification mini paneli "okundu" ve "tumunu oku" aksiyonlariyla iyilestirildi
 - Chat panel websocket notification/error event'leri toast ile gorunur hale getirildi
 - Dashboard layout mobil/tablet icin responsive drawer yapisina alindi
+- Ortak empty state komponenti kritik dashboard sayfalarina baglandi
+- Typing indicator, approval kartlari ve modal akislari animasyonlarla polish edildi
+- Favicon ve metadata branding eklendi

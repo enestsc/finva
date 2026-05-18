@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock3, X } from "lucide-react";
 
@@ -103,7 +104,12 @@ export function CompanyRowModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-6 shadow-2xl">
+      <motion.div
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-6 shadow-2xl"
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        transition={{ duration: 0.2 }}
+      >
         <div className="mb-5 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-white">{title}</h3>
           <button className="text-gray-400 transition-colors hover:text-white" onClick={onClose} type="button">
@@ -186,7 +192,7 @@ export function CompanyRowModal({
             </button>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -212,7 +218,12 @@ export function ApprovalModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl rounded-2xl border border-blue-500/20 bg-slate-950 p-6 shadow-2xl">
+      <motion.div
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="w-full max-w-xl rounded-2xl border border-blue-500/20 bg-slate-950 p-6 shadow-2xl"
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        transition={{ duration: 0.2 }}
+      >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs text-blue-200">
@@ -274,7 +285,7 @@ export function ApprovalModal({
             Onayla ve uygula
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

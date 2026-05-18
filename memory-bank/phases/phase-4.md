@@ -63,13 +63,13 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 ## 4B: UI Polish Listesi
 
 - [x] Yukleme skeleton'lari
-- [ ] Bos durum gorselleri
+- [x] Bos durum gorselleri
 - [x] Basari/hata toast bildirimleri
-- [ ] Ajan "dusunuyor" animasyonu
-- [ ] Onay karti animasyonu
+- [x] Ajan "dusunuyor" animasyonu
+- [x] Onay karti animasyonu
 - [x] Dashboard responsive iyilestirmeleri
 - [ ] Dark mode (opsiyonel)
-- [ ] Finva logo ve favicon
+- [x] Finva logo ve favicon
 
 ---
 
@@ -91,6 +91,9 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 - Sidebar bildirim paneli okunmus isaretleme ve tumunu okuma aksiyonlariyla iyilestirildi
 - Chat panel websocket kaynakli error ve notification olaylarini gorunur toast mesajlarina tasidi
 - Dashboard layout mobil/tablet icin drawer tabanli responsive yapida guclendirildi
+- Kritik dashboard ekranlarinda ortak bos durum kartlari eklendi
+- Typing indicator ve approval/modal akislarinda hafif animasyon polish'i tamamlandi
+- Uygulamaya favicon ve metadata branding eklendi
 
 ---
 

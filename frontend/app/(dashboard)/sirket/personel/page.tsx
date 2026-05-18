@@ -5,6 +5,7 @@ import { AlertCircle, CalendarClock, FilePenLine, Plus, Trash2, Users } from "lu
 import { useMemo, useState } from "react";
 
 import { ApprovalModal, CompanyRowModal, formatCurrency, formatShortDate } from "@/components/sirket/shared";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { approvalsApi, tablesApi, toolsApi, type RowData } from "@/lib/api";
 
 type PendingApproval = {
@@ -127,7 +128,15 @@ export default function PersonelPage() {
   }
 
   if (!personelTable) {
-    return <div className="p-6 text-sm text-gray-400">Bu workspace icin personel tablosu bulunamadi.</div>;
+    return (
+      <div className="p-6">
+        <EmptyState
+          description="Bu workspace icin personel tablosu kurulmamisti. Sirket modullerini yeniden yapilandirarak bu alani acabilirsiniz."
+          icon={Users}
+          title="Personel tablosu bulunamadi"
+        />
+      </div>
+    );
   }
 
   return (
@@ -245,7 +254,16 @@ export default function PersonelPage() {
               </tbody>
             </table>
           ) : (
-            <div className="p-8 text-center text-sm text-gray-500">Henuz personel kaydi yok.</div>
+            <div className="p-4">
+              <EmptyState
+                actionLabel="Personel ekle"
+                className="border-gray-800 bg-transparent py-8"
+                description="Personel listeniz henuz bos. Ilk calisani ekleyerek net maas ve isveren maliyeti ozetlerini gorebilirsiniz."
+                icon={Users}
+                onAction={() => setShowCreateModal(true)}
+                title="Personel kaydi bulunamadi"
+              />
+            </div>
           )}
         </div>
       </div>
