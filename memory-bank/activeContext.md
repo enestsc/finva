@@ -33,6 +33,7 @@
 - Schema cache tablo / kolon mutasyonlarina baglandi
 - JWT auth katmani PEM disi base64 DER anahtarlari da normalize edecek sekilde sertlestirildi; login yeniden dogrulandi
 - Notification rule engine workspace bazli duplicate kontrolu ile duzeltildi; gunluk task `created` sayisi gercek insert sonucunu yansitiyor
+- Memory-bank icinde 10 agent dokumaninin kod karsiligi ve Phase 3 kapsam siniri not edildi
 
 ### Frontend
 - `ChatPanel` artik websocket'e baglanip tarihce, tool status ve ajan mesajlarini isliyor

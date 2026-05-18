@@ -42,6 +42,7 @@
 - JWT auth anahtarlari base64 DER veya PEM formatinda calisacak sekilde sertlestirildi
 - Auth login sorunu Docker icinde `register -> login -> me` akisiyla yeniden dogrulandi
 - Notification rule engine workspace bazli duplicate kontrolu ile duzeltildi
+- Memory-bank'teki 10 agent dokumaninin hangisinin birebir modul, hangisinin LangGraph role'u oldugu not edildi
 
 ## Sonraki Faz
 
