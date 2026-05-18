@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Loader2, Send, Sparkles, Wrench } from "lucide-react";
+import { Bot, Send, Sparkles } from "lucide-react";
 
+import { AgentMessage } from "@/components/agent/AgentMessage";
+import { TypingIndicator } from "@/components/agent/TypingIndicator";
 import { cn } from "@/lib/utils";
 import { useAuthStore, useNotificationStore } from "@/lib/store";
 import { useSocketStore } from "@/lib/socket";
@@ -18,6 +20,15 @@ interface Message {
   tool_name?: string;
   sources?: string[];
   timestamp: string;
+  metadata?: {
+    approval?: {
+      approval_id: string;
+      explanation: string;
+      table_display_name: string;
+      change_data: Record<string, unknown>;
+      row_preview: Record<string, unknown>;
+    };
+  };
 }
 
 const SUGGESTED_QUESTIONS = [
@@ -35,6 +46,10 @@ function mapHistoryMessage(item: Record<string, unknown>): Message {
     tool_name: typeof item.tool_name === "string" ? item.tool_name : undefined,
     sources: Array.isArray(item.sources) ? (item.sources as string[]) : undefined,
     timestamp: String(item.timestamp || new Date().toISOString()),
+    metadata:
+      item.metadata && typeof item.metadata === "object"
+        ? (item.metadata as Message["metadata"])
+        : undefined,
   };
 }
 
@@ -127,6 +142,18 @@ export function ChatPanel({ className }: ChatPanelProps) {
     return isConnected ? "Bagli" : "Baglaniyor...";
   }, [canConnect, isConnected]);
 
+  const appendAssistantMessage = (content: string) => {
+    setMessages((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+  };
+
   return (
     <aside className={cn("flex flex-col border-l border-surface-border bg-surface-card", className)}>
       <div className="border-b border-surface-border px-4 py-4">
@@ -167,47 +194,10 @@ export function ChatPanel({ className }: ChatPanelProps) {
         ) : null}
 
         {messages.map((message) => (
-          <div key={message.id} className={cn("flex gap-2", message.role === "user" ? "flex-row-reverse" : "flex-row")}>
-            {message.role !== "user" ? (
-              <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-purple-500/30 bg-purple-600/20">
-                {message.role === "tool" ? <Wrench className="h-3 w-3 text-purple-400" /> : <Sparkles className="h-3 w-3 text-purple-400" />}
-              </div>
-            ) : null}
-
-            <div
-              className={cn(
-                "max-w-[85%] rounded-xl px-3 py-2 text-sm",
-                message.role === "user"
-                  ? "rounded-tr-sm bg-finva-600 text-white"
-                  : "rounded-tl-sm border border-surface-border bg-white/5 text-white",
-              )}
-            >
-              {message.tool_name ? (
-                <div className="mb-1 flex items-center gap-1 text-xs text-surface-muted">
-                  <span className="rounded bg-surface-border px-1.5 py-0.5 font-mono text-finva-400">{message.tool_name}</span>
-                </div>
-              ) : null}
-              <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
-              {message.sources?.length ? (
-                <p className="mt-2 text-xs text-surface-muted">Kaynak: {message.sources.join(", ")}</p>
-              ) : null}
-            </div>
-          </div>
+          <AgentMessage key={message.id} message={message} onApprovalResolved={appendAssistantMessage} />
         ))}
 
-        {typingTool ? (
-          <div className="flex gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-purple-500/30 bg-purple-600/20">
-              <Sparkles className="h-3 w-3 text-purple-400" />
-            </div>
-            <div className="rounded-xl rounded-tl-sm border border-surface-border bg-white/5 px-4 py-3">
-              <div className="flex items-center gap-2 text-sm text-surface-muted">
-                <Loader2 className="h-4 w-4 animate-spin text-finva-400" />
-                <span>{typingTool} calisiyor...</span>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        {typingTool ? <TypingIndicator toolName={typingTool} /> : null}
 
         <div ref={messagesEndRef} />
       </div>
