@@ -31,6 +31,8 @@
 - LangGraph orchestrator graph'i, approval metadata akisi ve chat approval kartlari eklendi
 - Notification kural motoru gunluk task olarak gercek veriyle risk bildirimi uretiyor
 - Schema cache tablo / kolon mutasyonlarina baglandi
+- JWT auth katmani PEM disi base64 DER anahtarlari da normalize edecek sekilde sertlestirildi; login yeniden dogrulandi
+- Notification rule engine workspace bazli duplicate kontrolu ile duzeltildi; gunluk task `created` sayisi gercek insert sonucunu yansitiyor
 
 ### Frontend
 - `ChatPanel` artik websocket'e baglanip tarihce, tool status ve ajan mesajlarini isliyor
@@ -45,8 +47,11 @@
 - `npm exec tsc -- --noEmit` temiz
 - Docker rebuild basarili
 - Backend `/health` ayakta
+- `register -> login -> /api/auth/me` auth akisi 200 ile dogrulandi
 - Docker icinde runtime testleriyle `toplam borc`, `toplam net odeme` ve Gemini fallback dogrulandi
 - Docker icinde `nakit akisimi iyilestirmek icin oneriler` ve follow-up `ne yapmaliyim` akisi dogrulandi
+- Docker icinde approval olusturma, pending approval listeleme ve reject akisi dogrulandi
+- Notification listeleme ve `daily_notification_check` task'i dogrulandi
 
 ---
 

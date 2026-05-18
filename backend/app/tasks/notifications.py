@@ -54,7 +54,7 @@ async def get_table_rows(workspace_id: str, user_id: str, table_name: str) -> Li
         return [row[0] if isinstance(row[0], dict) else {} for row in result.fetchall()]
 
 
-async def notification_exists(user_id: str, title: str) -> bool:
+async def notification_exists(user_id: str, workspace_id: str, title: str) -> bool:
     async with AsyncSessionLocal() as db:
         await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
         result = await db.execute(
@@ -63,19 +63,27 @@ async def notification_exists(user_id: str, title: str) -> bool:
                 SELECT id
                 FROM notifications
                 WHERE user_id = :user_id
+                  AND workspace_id = :workspace_id
                   AND title = :title
                   AND created_at::date = CURRENT_DATE
                 LIMIT 1
                 """
             ),
-            {"user_id": user_id, "title": title},
+            {"user_id": user_id, "workspace_id": workspace_id, "title": title},
         )
         return result.fetchone() is not None
 
 
-async def insert_notification(user_id: str, workspace_id: str, title: str, body: str, priority: str, metadata: Dict[str, Any]) -> None:
-    if await notification_exists(user_id, title):
-        return
+async def insert_notification(
+    user_id: str,
+    workspace_id: str,
+    title: str,
+    body: str,
+    priority: str,
+    metadata: Dict[str, Any],
+) -> bool:
+    if await notification_exists(user_id, workspace_id, title):
+        return False
     async with AsyncSessionLocal() as db:
         await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
         await db.execute(
@@ -95,6 +103,7 @@ async def insert_notification(user_id: str, workspace_id: str, title: str, body:
             },
         )
         await db.commit()
+    return True
 
 
 async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: str) -> List[str]:
@@ -164,14 +173,22 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
     if overdue_total > 0:
         title = "Gecikmis tahsilat riski"
         body = f"Gecikmis fatura toplami {overdue_total:,.0f} TL seviyesine ulasti."
-        await insert_notification(user_id, workspace_id, title, body, "high", {"rule": "overdue_invoices", "amount": overdue_total})
-        created.append(title)
+        inserted = await insert_notification(
+            user_id,
+            workspace_id,
+            title,
+            body,
+            "high",
+            {"rule": "overdue_invoices", "amount": overdue_total},
+        )
+        if inserted:
+            created.append(title)
 
     if projection["nakit_acigi_var_mi"] and projection["min_bakiye"]:
         min_point = projection["min_bakiye"]
         title = "30 gun icinde nakit acigi riski"
         body = f"En dusuk bakiye {min_point['tarih']} tarihinde {min_point['kumulatif']:,.0f} TL gorunuyor."
-        await insert_notification(
+        inserted = await insert_notification(
             user_id,
             workspace_id,
             title,
@@ -179,7 +196,8 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
             "high",
             {"rule": "cashflow_risk", "date": min_point["tarih"], "balance": min_point["kumulatif"]},
         )
-        created.append(title)
+        if inserted:
+            created.append(title)
 
     return created
 

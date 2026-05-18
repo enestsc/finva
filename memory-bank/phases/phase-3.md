@@ -57,3 +57,5 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 4. Notification kurallari gunluk gorev olarak gercek veriyle calisacak hale getirildi
 5. Approval akisi chat icinde onay kartlariyla kullanilabilir hale geldi
 6. Follow-up baglam okuma ve Gemini fallback birlikte calisir duruma getirildi
+7. JWT auth anahtar normalize katmani DER/PEM uyumlu hale getirildi ve login akisi tekrar dogrulandi
+8. Notification task duplicate kontrolu workspace kapsaminda duzeltildi

@@ -39,6 +39,9 @@
 - Approval kartlari chat akisi icinde calisir hale geldi
 - Notification kural motoru gunluk gorev olarak gercek veriyle calismaya basladi
 - Schema cache mutasyon noktalarina eklendi
+- JWT auth anahtarlari base64 DER veya PEM formatinda calisacak sekilde sertlestirildi
+- Auth login sorunu Docker icinde `register -> login -> me` akisiyla yeniden dogrulandi
+- Notification rule engine workspace bazli duplicate kontrolu ile duzeltildi
 
 ## Sonraki Faz
 
