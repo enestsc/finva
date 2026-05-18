@@ -1,110 +1,71 @@
-# Finva — Aktif Bağlam (Active Context)
+# Finva - Aktif Baglam (Active Context)
 
-> Bu dosya her ajan oturumunda projectbrief'ten sonra okunur. Şu an neyin yapıldığını içerir.
-> **Her phase tamamlandığında bu dosya güncellenir.**
+> Bu dosya her ajan oturumunda `projectbrief.md` sonrasinda okunur.
+> Her phase tamamlandiginda veya anlamli ilerleme kaydedildiginde guncellenir.
 
 ---
 
-## Şu Anki Durum
+## Su Anki Durum
 
-| Alan | Değer |
+| Alan | Deger |
 |------|-------|
-| **Aktif Faz** | Phase 1 — Bireysel MVP |
-| **Durum** | Phase 1 büyük ölçüde tamamlandı ✅ — test edildi |
-| **Son Güncelleme** | 17 Mayıs 2026 |
-| **Son Commit** | `281d9a9` — fix: user_rows created_by kolonu kaldırıldı |
-| **Remote** | `origin/main` 4 commit gerisinde — push gerekebilir |
-| **Sonraki Adım** | Phase 2 (Şirket MVP) başlatma |
+| **Aktif Faz** | Phase 2 - Sirket MVP |
+| **Durum** | Phase 2 ilk calisan dilimi tamamlandi - dashboard ve temel sirket sayfalari aktif |
+| **Son Guncelleme** | 18 Mayis 2026 |
+| **Son Commit** | `31372ca` - `feat(onboarding): seed company phase 2 demo data` |
+| **Aktif Branch** | `feat/phase-2-ve-deploy` |
+| **Sonraki Adim** | Sirket modullerinde satir aksiyonlari, durum guncelleme akislari ve deploy/dogrulama |
 
 ---
 
-## Phase 1 — Tamamlanan İşler
+## Bu Oturumda Tamamlanan Isler
 
 ### Backend
-- ✅ `backend/app/api/tables.py` — dinamik tablo/kolon/satır tam CRUD (11 endpoint)
-- ✅ `backend/app/api/dashboard.py` — bireysel + şirket özet metrikleri
-- ✅ `backend/app/tools/amortization.py` — Decimal hassasiyetli amortisman, avalanche/snowball, erken ödeme
-- ✅ `backend/app/tools/portfolio_math.py` — portföy getiri, what-if senaryo, maaş hesabı
-- ✅ `backend/app/api/tools_api.py` — 6 math araç endpoint'i
-- ✅ `backend/app/middleware/rls.py` — `set_rls_context` bağımsız async fonksiyon
-- ✅ `backend/app/main.py` — Phase 1 router'ları aktif
+- `backend/app/api/dashboard.py` sirket workspace'i icin ozet kartlari ve dagilim hesaplariyla guncellendi
+- `backend/app/api/tools_api.py` icine `POST /api/tools/cashflow-projection` eklendi
+- `backend/app/tools/portfolio_math.py` icine `calculate_cashflow_projection` araci eklendi
+- `backend/app/api/onboarding.py` sirket onboarding demo verisi uretecek sekilde genisletildi
 
 ### Frontend
-- ✅ `frontend/lib/api.ts` — tablesApi, dashboardApi, toolsApi
-- ✅ `frontend/app/(dashboard)/bireysel/page.tsx` — genel bakış dashboard
-- ✅ `frontend/app/(dashboard)/bireysel/borclar/page.tsx` — kredi takibi
-- ✅ `frontend/app/(dashboard)/bireysel/yatirim/page.tsx` — portföy
-- ✅ `frontend/app/(dashboard)/bireysel/butce/page.tsx` — bütçe yönetimi
-- ✅ `frontend/app/(dashboard)/ayarlar/page.tsx` — profil ve ayarlar
+- `frontend/app/(dashboard)/sirket/page.tsx` genel bakis sayfasi eklendi
+- `frontend/app/(dashboard)/sirket/faturalar/page.tsx` eklendi
+- `frontend/app/(dashboard)/sirket/nakit-akisi/page.tsx` eklendi
+- `frontend/app/(dashboard)/sirket/personel/page.tsx` eklendi
+- `frontend/app/(dashboard)/sirket/sabit-giderler/page.tsx` eklendi
+- `frontend/components/sirket/shared.tsx` ortak KPI, tablo ve badge bilesenleri icin eklendi
+- `frontend/lib/api.ts` sirket dashboard ve cashflow projection istemcileriyle guncellendi
 
-### Bug Fix'ler (Bu Oturumda Çözülen)
-- ✅ `onboarding.py` — `scalar_one_or_none()` → `.scalars().first()` (MultipleResultsFound)
-- ✅ `setup/page.tsx` — redirect `/dashboard/bireysel` → `/bireysel` (404)
-- ✅ `onboarding.py` — `load_demo_data` implement edildi (14 demo satır)
-- ✅ `tables.py` + `onboarding.py` — `::jsonb` cast → `cast(... as jsonb)` (syntax error)
-- ✅ `tables.py` + `onboarding.py` — `created_by` kolonu INSERT'ten kaldırıldı (UndefinedColumnError)
-
----
-
-## Kritik Teknik Notlar (Sonraki Agent İçin)
-
-### DB Bağlantısı
-- **Backend Supabase'e bağlanıyor** (`DATABASE_URL` → Supabase PgBouncer pool)
-- Local `db` Docker container'ı boş/kullanılmıyor
-- PgBouncer `transaction` pool mode → `statement_cache_size=0` zorunlu (database.py'de zaten var)
-
-### SQLAlchemy + asyncpg Gotcha'lar
-- `text()` içinde **asla** `::jsonb`, `::text` gibi PostgreSQL cast kullanma
-  - ❌ `:param::jsonb` → syntax error (named param ile çakışır)
-  - ✅ `cast(:param as jsonb)` → çalışır
-- asyncpg JSONB kolonları **otomatik** Python `list`/`dict`'e çevirir
-  - ❌ `json.loads(c[7])` → TypeError (zaten list)
-  - ✅ `c[7] if isinstance(c[7], (list, dict)) else json.loads(c[7])`
-
-### Gerçek DB Şeması (Supabase'deki)
-```
-user_rows:    id, table_id, workspace_id, user_id, data, created_at, updated_at, is_deleted
-user_tables:  id, workspace_id, user_id, name, display_name, description, icon, color, category, is_system, row_count, created_at, updated_at
-user_columns: id, table_id, workspace_id, user_id, name, display_name, data_type, is_required, is_primary, default_value, options, relation_table, position, is_hidden, format_options, created_at
-workspaces:   id, user_id, name, category, active_modules, company_name, company_sector, settings, created_at, updated_at
-notifications: id, user_id, workspace_id, type, title, body, priority, is_read, action_url, metadata, created_at, read_at
-```
-
-> ⚠️ **Önemli:** `user_rows`'da `created_by` kolonu **yok**. Kodu yazarken şemayla karşılaştır.
-
-### CORS Aldatmacası
-- Frontend `http://localhost:3000`, backend `http://localhost:8000`
-- CORS ayarı doğru: `allow_origins=["http://localhost:3000"]`
-- **Tarayıcı "CORS hatası" gösteriyorsa → asıl sorun backend 500 error'dır**
-  - 500 hatalarında Starlette CORS header'ı eklemiyor → tarayıcı CORS hatası olarak gösteriyor
-  - İlk kontrol: backend Docker logları
-
-### Demo Veri (Onboarding)
-- `load_demo_data=True` gönderilince onboarding.py bireysel için şunları ekler:
-  - 2 kredi (Akbank Konut, Garanti Taşıt)
-  - 2 kredi kartı (Axess, Bonus)
-  - 5 portföy varlığı (THYAO, BIST100 ETF, Gram Altın, USD, BTC)
-  - 7 gelir/gider kaydı
+### Dogrulananlar
+- `python -m py_compile` ile Phase 2 backend dosyalari derleme seviyesinde dogrulandi
+- `npm exec tsc -- --noEmit` ile frontend TypeScript strict kontrolu gecti
+- `next lint` henuz interaktif ESLint kurulumu istedigi icin otomatik calistirilamadi
 
 ---
 
-## Son Alınan Kararlar
+## Onemli Teknik Notlar
 
-| Karar | Gerekçe |
-|-------|---------|
-| 2 ana kategori: Bireysel (borç+yatırım) + Şirket | UX basitleştirildi |
-| Gemini 2.0 Flash ana LLM | Türkçe, tool calling, hackathon sponsoru |
-| Sub-agent'lar OpenRouter | Maliyet optimizasyonu, fallback |
-| Math agent saf Python | Hallucination riski sıfır |
-| JSONB satır verisi | Dinamik şema desteği |
-| Railway + Supabase + Vercel + Upstash | ~₺200/ay hackathon maliyeti |
-| `cast(:x as jsonb)` yerine `::jsonb` | asyncpg/SQLAlchemy uyumluluk |
+### Migration Durumu
+- Bu oturumdaki degisiklikler tablo semasini degistirmedi
+- Bu nedenle yeni Alembic migration uretilmedi
+- Yine de deployment/test oncesi `alembic upgrade head` ile mevcut migration zincirinin guncel oldugu dogrulanmali
+
+### Sirket Demo Verisi
+- `load_demo_data=True` ve `category == "sirket"` oldugunda onboarding artik su sistem tablolarina ornek veri atiyor:
+  - `faturalar`
+  - `nakit_akisi`
+  - `personel`
+  - `sabit_giderler`
+- Boylesiyle yeni bir sirket workspace'i bos acilmiyor
+
+### Cashflow Projection
+- Hesap saf Python araciyla yapiliyor, LLM hesap yapmiyor
+- Giris olarak beklenen tahsilatlar, planli odemeler ve baslangic kasa bakiyesi kullaniliyor
+- Cikti gunluk bakiye serisi, net degisimler ve negatif gun uyari listesi iceriyor
 
 ---
 
-## Sonraki Phase İçin Görevler (Phase 2)
+## Sonraki Mantikli Isler
 
-1. `frontend/app/(dashboard)/sirket/` sayfaları
-2. `backend/app/api/` şirket-spesifik endpoint'ler (fatura, nakit akışı, personel)
-3. Phase 2 memory-bank dosyasını güncelle
-4. `feat/phase-2-sirket-mvp` branch'i aç
+1. Faturalar ekranina "Odendi isaretle" ve duzenleme aksiyonlarini eklemek
+2. Gecikme gunu ve tahsilat durumlari icin backend destekli hesaplamalari genisletmek
+3. Docker uzerinde tam smoke test ve deploy hazirliklarini tamamlamak
