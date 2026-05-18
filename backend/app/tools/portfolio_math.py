@@ -8,7 +8,8 @@ Saf Python + Decimal — LLM kullanılmaz.
 """
 
 from decimal import Decimal, ROUND_HALF_UP, getcontext
-from typing import Any, Dict, List, Optional
+from datetime import date, timedelta
+from typing import Any, Dict, List
 
 getcontext().prec = 28
 
@@ -235,4 +236,75 @@ def calculate_maas(brut_maas: float) -> Dict[str, Any]:
         "sgk_isveren": float(sgk_isveren),
         "issizlik_isveren": float(issizlik_isveren),
         "toplam_isveren_maliyeti": float(toplam_isveren.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+    }
+
+
+def calculate_cashflow_projection(
+    bekleyen_tahsilatlar: List[Dict[str, Any]],
+    planlanan_odemeler: List[Dict[str, Any]],
+    baslangic_kasasi: float,
+    gun_sayisi: int = 30,
+) -> Dict[str, Any]:
+    """Gun bazinda nakit akisi projeksiyonu uretir."""
+    if gun_sayisi <= 0:
+        raise ValueError("gun_sayisi sifirdan buyuk olmalidir.")
+
+    timeline: Dict[str, Dict[str, Decimal]] = {}
+
+    def ensure_day(day_key: str) -> Dict[str, Decimal]:
+        if day_key not in timeline:
+            timeline[day_key] = {"giris": Decimal("0"), "cikis": Decimal("0")}
+        return timeline[day_key]
+
+    for tahsilat in bekleyen_tahsilatlar:
+        tarih = tahsilat.get("beklenen_tarih")
+        if not tarih:
+            continue
+        day = ensure_day(str(tarih))
+        day["giris"] += Decimal(str(tahsilat.get("tutar", 0) or 0))
+
+    for odeme in planlanan_odemeler:
+        tarih = odeme.get("odeme_tarihi")
+        if not tarih:
+            continue
+        day = ensure_day(str(tarih))
+        day["cikis"] += Decimal(str(odeme.get("tutar", 0) or 0))
+
+    bakiye = Decimal(str(baslangic_kasasi or 0))
+    min_bakiye: Dict[str, Any] | None = None
+    max_bakiye: Dict[str, Any] | None = None
+    acik_gunler: List[str] = []
+    gunluk_bakiye: List[Dict[str, Any]] = []
+    baslangic = date.today()
+
+    for offset in range(gun_sayisi):
+        current_date = baslangic + timedelta(days=offset)
+        tarih = current_date.isoformat()
+        day_data = timeline.get(tarih, {"giris": Decimal("0"), "cikis": Decimal("0")})
+        giris = day_data["giris"]
+        cikis = day_data["cikis"]
+        bakiye = bakiye + giris - cikis
+
+        row = {
+            "tarih": tarih,
+            "giris": float(giris.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "cikis": float(cikis.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "net": float((giris - cikis).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "kumulatif": float(bakiye.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        }
+        gunluk_bakiye.append(row)
+
+        if bakiye < 0:
+            acik_gunler.append(tarih)
+        if min_bakiye is None or row["kumulatif"] < min_bakiye["kumulatif"]:
+            min_bakiye = row
+        if max_bakiye is None or row["kumulatif"] > max_bakiye["kumulatif"]:
+            max_bakiye = row
+
+    return {
+        "gunluk_bakiye": gunluk_bakiye,
+        "nakit_acigi_var_mi": len(acik_gunler) > 0,
+        "acik_gunler": acik_gunler,
+        "min_bakiye": min_bakiye,
+        "max_bakiye": max_bakiye,
     }

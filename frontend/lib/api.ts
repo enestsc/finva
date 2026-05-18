@@ -143,8 +143,43 @@ export const tablesApi = {
 
 export const dashboardApi = {
   bireysel: () => apiFetch<any>("/api/dashboard/bireysel"),
-  sirket: () => apiFetch<any>("/api/dashboard/sirket"),
+  sirket: () => apiFetch<CompanyDashboardResponse>("/api/dashboard/sirket"),
 };
+
+export interface CompanyDashboardAlert {
+  musteri: string;
+  tutar: number;
+  vade_tarihi: string;
+  gecikme_gunu: number;
+  risk: "orta" | "yuksek" | "kritik";
+}
+
+export interface CompanyPaymentItem {
+  gider_adi: string;
+  tutar: number;
+  odeme_gunu: number;
+  kategori?: string;
+}
+
+export interface CompanyCashflowMonth {
+  ay: string;
+  tahsilat: number;
+  gider: number;
+  net: number;
+}
+
+export interface CompanyDashboardResponse {
+  bekleyen_tahsilat: number;
+  bekleyen_fatura_sayisi: number;
+  gecikmis_tahsilat: number;
+  gecikmis_fatura_sayisi: number;
+  aylik_gider_toplami: number;
+  kasa_bakiyesi: number;
+  nakit_acigi_riski: boolean;
+  gecikme_uyarilari: CompanyDashboardAlert[];
+  aylik_cashflow: CompanyCashflowMonth[];
+  bu_hafta_odemeler: CompanyPaymentItem[];
+}
 
 // ─── Tools API ────────────────────────────────────────────────────────────────
 
@@ -166,5 +201,24 @@ export const toolsApi = {
 
   maasHesapla: (data: { brut_maas: number }) =>
     apiFetch<any>("/api/tools/maas-hesapla", { method: "POST", body: JSON.stringify(data) }),
+
+  cashflowProjection: (data: { baslangic_kasasi: number; gun_sayisi?: number }) =>
+    apiFetch<CashflowProjectionResponse>("/api/tools/cashflow-projection", { method: "POST", body: JSON.stringify(data) }),
 };
+
+export interface CashflowProjectionDay {
+  tarih: string;
+  giris: number;
+  cikis: number;
+  net: number;
+  kumulatif: number;
+}
+
+export interface CashflowProjectionResponse {
+  gunluk_bakiye: CashflowProjectionDay[];
+  nakit_acigi_var_mi: boolean;
+  acik_gunler: string[];
+  min_bakiye: CashflowProjectionDay | null;
+  max_bakiye: CashflowProjectionDay | null;
+}
 

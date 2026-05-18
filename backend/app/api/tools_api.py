@@ -13,7 +13,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 from pydantic import BaseModel, Field
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
+from datetime import date
+from decimal import Decimal
 
 from app.core.database import get_db
 from app.middleware.rls import get_current_user_id, set_rls_context
@@ -23,6 +25,7 @@ from app.tools.amortization import (
     calculate_early_payoff,
 )
 from app.tools.portfolio_math import (
+    calculate_cashflow_projection,
     calculate_portfolio_return,
     calculate_position_scenario,
     calculate_maas,
@@ -62,6 +65,11 @@ class MaasRequest(BaseModel):
     brut_maas: float = Field(gt=0, description="Brüt maaş (₺)")
 
 
+class CashflowProjectionRequest(BaseModel):
+    baslangic_kasasi: float = Field(description="Mevcut kasa bakiyesi (₺)")
+    gun_sayisi: int = Field(default=30, ge=1, le=365, description="Projeksiyon süresi (gün)")
+
+
 # ─── Yardımcı ─────────────────────────────────────────────────────────────────
 
 async def get_workspace_id(user_id: str, db: AsyncSession) -> str:
@@ -89,6 +97,16 @@ async def get_table_rows(workspace_id: str, table_name: str, db: AsyncSession) -
     )
     rows = result.fetchall()
     return [row[0] if isinstance(row[0], dict) else {} for row in rows]
+
+
+def parse_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "1", "evet", "yes"}
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return False
 
 
 # ─── Endpoint'ler ─────────────────────────────────────────────────────────────
@@ -271,3 +289,95 @@ async def maas_hesapla(
 ):
     """2026 yılı Türkiye brüt maaş → net maaş hesabı."""
     return calculate_maas(req.brut_maas)
+
+
+@router.post("/cashflow-projection")
+async def cashflow_projection(
+    req: CashflowProjectionRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fatura, sabit gider ve personel verileriyle günlük nakit projeksiyonu üretir."""
+    await set_rls_context(user_id, db)
+    ws_id = await get_workspace_id(user_id, db)
+
+    faturalar = await get_table_rows(ws_id, "faturalar", db)
+    sabit_giderler = await get_table_rows(ws_id, "sabit_giderler", db)
+    personel = await get_table_rows(ws_id, "personel", db)
+    nakit_akisi = await get_table_rows(ws_id, "nakit_akisi", db)
+
+    bekleyen_tahsilatlar: List[Dict[str, object]] = []
+    for fatura in faturalar:
+        durum = str(fatura.get("durum", "") or "")
+        if durum in {"Ödendi", "İptal", "Iptal"}:
+            continue
+        bekleyen_tahsilatlar.append(
+            {
+                "tutar": float(fatura.get("tutar", 0) or 0),
+                "beklenen_tarih": fatura.get("vade_tarihi"),
+                "aciklama": fatura.get("musteri_adi") or fatura.get("fatura_no") or "Tahsilat",
+            }
+        )
+
+    today = date.today()
+    planlanan_odemeler: List[Dict[str, object]] = []
+
+    for gider in sabit_giderler:
+        if str(gider.get("durum", "Aktif") or "Aktif") != "Aktif":
+            continue
+        odeme_gunu = min(max(int(gider.get("odeme_gunu", 1) or 1), 1), 28)
+        odeme_tarihi = date(today.year, today.month, odeme_gunu)
+        if odeme_tarihi < today:
+            if today.month == 12:
+                odeme_tarihi = date(today.year + 1, 1, odeme_gunu)
+            else:
+                odeme_tarihi = date(today.year, today.month + 1, odeme_gunu)
+        planlanan_odemeler.append(
+            {
+                "tutar": float(gider.get("aylik_tutar", 0) or 0),
+                "odeme_tarihi": odeme_tarihi.isoformat(),
+                "aciklama": gider.get("gider_adi") or "Sabit gider",
+            }
+        )
+
+    maas_odeme_tarihi = date(today.year, today.month, 1)
+    if maas_odeme_tarihi < today:
+        if today.month == 12:
+            maas_odeme_tarihi = date(today.year + 1, 1, 1)
+        else:
+            maas_odeme_tarihi = date(today.year, today.month + 1, 1)
+
+    for calisan in personel:
+        if str(calisan.get("durum", "Aktif") or "Aktif") == "Ayrıldı":
+            continue
+        maas = calculate_maas(float(calisan.get("brut_maas", 0) or 0))
+        planlanan_odemeler.append(
+            {
+                "tutar": maas["net_maas"],
+                "odeme_tarihi": maas_odeme_tarihi.isoformat(),
+                "aciklama": f"Maaş - {calisan.get('ad_soyad') or 'Çalışan'}",
+            }
+        )
+
+    gerceklesen_giris = Decimal("0")
+    gerceklesen_cikis = Decimal("0")
+    for kayit in nakit_akisi:
+        if not parse_bool(kayit.get("gerceklesti")):
+            continue
+        tutar = Decimal(str(kayit.get("tutar", 0) or 0))
+        if str(kayit.get("tur", "") or "") == "Giriş":
+            gerceklesen_giris += tutar
+        else:
+            gerceklesen_cikis += tutar
+
+    varsayilan_kasa = gerceklesen_giris - gerceklesen_cikis
+    baslangic_kasasi = float(
+        Decimal(str(req.baslangic_kasasi)) if req.baslangic_kasasi else varsayilan_kasa
+    )
+
+    return calculate_cashflow_projection(
+        bekleyen_tahsilatlar=bekleyen_tahsilatlar,
+        planlanan_odemeler=planlanan_odemeler,
+        baslangic_kasasi=baslangic_kasasi,
+        gun_sayisi=req.gun_sayisi,
+    )
