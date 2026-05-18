@@ -1,41 +1,44 @@
 # Finva - Aktif Baglam
 
-> Bu dosya her ajan oturumunda `projectbrief.md` sonrasinda okunur.
-
 ---
 
 ## Su Anki Durum
 
 | Alan | Deger |
 |------|-------|
-| Aktif Faz | Phase 2 - Sirket MVP |
-| Durum | Phase 2 tamamlandi, deploy ve sonraki fazlar icin hazir |
-| Son Guncelleme | 18 Mayis 2026 |
-| Aktif Branch | `feat/phase-2-ve-deploy` |
-| Sonraki Adim | Phase 3 veya deploy/polish icin yeni branch acmak |
+| Aktif Faz | Phase 4 hazirligi |
+| Durum | Phase 3 tamamlandi, sonraki adim deploy ve polish |
+| Son Guncelleme | 19 Mayis 2026 |
+| Aktif Branch | `feat/phase-3-agent-intelligence` |
+| Sonraki Adim | Phase 4 deploy, demo ve polish backlog'una gecmek |
 
 ---
 
-## Tamamlanan Son Isler
+## Bu Oturumda Tamamlananlar
 
 ### Backend
-- Sirket dashboard hesaplari tamamlandi
-- `POST /api/tools/cashflow-projection` genisletildi
-- `GET /api/company/faturalar/gecikme-analizi` eklendi
-- `POST /api/approvals` ve `POST /api/approvals/{id}/respond` ile HitL write akisi eklendi
-- `GET /api/tables/by-name/{table_name}/rows` eklendi
+- `app/api/agent.py` ile `/ws/agent/{workspace_id}` websocket endpoint'i eklendi
+- `app/agents/runtime.py` ile ilk hafif orchestrator/routing katmani eklendi
+- `app/api/notifications.py` ile bildirim listeleme ve okundu endpoint'leri eklendi
+- `app/tasks/notifications.py` ile Phase 3 bildirim gorev iskeleti eklendi
+- `app/main.py` Phase 3 router'lariyla guncellendi
+- Runtime sirket/bireysel baglamini okuyup soru routing'ini daha durust hale getirdi
+- `toplam net odemem ne kadar` sorusu personel verisinden net maas toplamina baglandi
+- Desteklenmeyen veya genel sorular icin calisan Gemini fallback'i eklendi
+- Sirket workspace'inde `toplam borc` sorusu aylik operasyonel yukumluluk ozeti verecek sekilde iyilestirildi
+- Nakit akisi acigi sonrasi gelen takip sorulari session history ile taninip somut aksiyon onerilerine baglandi
+- Backend Dockerfile `PORT` env degiskeniyle Railway uyumlu hale getirildi
+- LangGraph orchestrator graph'i, approval metadata akisi ve chat approval kartlari eklendi
+- Notification kural motoru gunluk task olarak gercek veriyle risk bildirimi uretiyor
+- Schema cache tablo / kolon mutasyonlarina baglandi
+- JWT auth katmani PEM disi base64 DER anahtarlari da normalize edecek sekilde sertlestirildi; login yeniden dogrulandi
+- Notification rule engine workspace bazli duplicate kontrolu ile duzeltildi; gunluk task `created` sayisi gercek insert sonucunu yansitiyor
+- Memory-bank icinde 10 agent dokumaninin kod karsiligi ve Phase 3 kapsam siniri not edildi
 
 ### Frontend
-- `sirket/faturalar` sayfasina detay, duzenleme, odendi isaretle ve sil onay akisleri eklendi
-- `sirket/nakit-akisi` sayfasina 30/60/90 gun projeksiyon, beklenen tahsilatlar, planlanan odemeler ve ozet onerisi eklendi
-- `sirket/personel` sayfasina duzenleme, kontrollu silme ve yasal odeme uyari bannerlari eklendi
-- `sirket/sabit-giderler` sayfasina duzenleme, kontrollu silme ve bu hafta odenecekler paneli eklendi
-- Ortak modal ve approval bilesenleri tek yerde toplandi
-
-### Performans Notu
-- Sirket sayfalari artik tablo ID'sini beklemeden `by-name` endpoint'i ile satir verisini tek istekte cekiyor
-- `tables` sorgusu React Query cache'inde daha uzun tutuluyor
-- Hala ilk veri cekiminde ag gecikmesi olabilir; backend uzak veritabanina baglaniyorsa bu normaldir
+- `ChatPanel` artik websocket'e baglanip tarihce, tool status ve ajan mesajlarini isliyor
+- `Sidebar` icine okunmamis sayili bildirim alani eklendi
+- `socket` store session_id ve reconnect mantigiyla iyilestirildi
 
 ---
 
@@ -43,15 +46,17 @@
 
 - `python -m py_compile` temiz
 - `npm exec tsc -- --noEmit` temiz
-- `docker-compose up -d --build backend frontend` basarili
-- `docker-compose exec -T backend alembic upgrade head` temiz
-- `GET /health` -> `{"status":"ok","environment":"development"}`
-- `http://localhost:3000` HTTP 200 donuyor
+- Docker rebuild basarili
+- Backend `/health` ayakta
+- `register -> login -> /api/auth/me` auth akisi 200 ile dogrulandi
+- Docker icinde runtime testleriyle `toplam borc`, `toplam net odeme` ve Gemini fallback dogrulandi
+- Docker icinde `nakit akisimi iyilestirmek icin oneriler` ve follow-up `ne yapmaliyim` akisi dogrulandi
+- Docker icinde approval olusturma, pending approval listeleme ve reject akisi dogrulandi
+- Notification listeleme ve `daily_notification_check` task'i dogrulandi
 
 ---
 
-## Teknik Notlar
+## Bilinen Sinirlar
 
-- Phase 2 kapanisinda veritabani semasi degismedi, bu nedenle yeni migration yok
-- `next lint` hala interaktif ESLint kurulumu bekliyor
-- Onboarding demo verisi ile sirket workspace'i artik bos acilmiyor
+- LangGraph orkestrasyonu aktif olsa da tool sayisi henuz borc, portfoy, nakit akisi, fatura ve onay akislarina odakli
+- Bildirim UI hala sidebar mini panel seviyesinde; daha zengin header/dropdown deneyimi sonraki fazda polish edilebilir

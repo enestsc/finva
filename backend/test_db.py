@@ -1,6 +1,5 @@
 import asyncio
 import asyncpg
-import os
 from app.core.config import settings
 
 async def test():

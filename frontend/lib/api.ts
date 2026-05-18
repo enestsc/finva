@@ -153,6 +153,19 @@ export interface ApprovalRecord {
   table_display_name?: string | null;
 }
 
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  priority: string;
+  is_read: boolean;
+  action_url?: string | null;
+  metadata?: Record<string, any>;
+  created_at: string;
+  read_at?: string | null;
+}
+
 export interface ApprovalCreateResponse {
   approval_id: string;
   status: "pending";
@@ -285,4 +298,12 @@ export const approvalsApi = {
 
 export const companyApi = {
   gecikmeAnalizi: () => apiFetch<{ analiz: DelayAnalysisItem[] }>("/api/company/faturalar/gecikme-analizi"),
+};
+
+export const notificationsApi = {
+  list: () => apiFetch<{ notifications: AppNotification[] }>("/api/notifications"),
+  markAsRead: (notificationId: string) =>
+    apiFetch<{ message: string }>(`/api/notifications/${notificationId}/read`, { method: "PATCH" }),
+  markAllAsRead: () =>
+    apiFetch<{ message: string }>("/api/notifications/read-all", { method: "PATCH" }),
 };

@@ -1,16 +1,19 @@
 """
-JWT RS256 Token Yönetimi
------------------------
-- create_access_token: 15 dakikalık access token
-- create_refresh_token: 7 günlük refresh token (JTI ile revoke edilebilir)
-- verify_token: token doğrulama ve payload döndürme
+JWT RS256 token utilities.
 """
 
-from jose import jwt, JWTError
+import base64
 from datetime import datetime, timedelta, timezone
-from uuid import uuid4
 from typing import Optional
+from uuid import uuid4
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.serialization import (
+    load_der_private_key,
+    load_der_public_key,
+)
 from fastapi import HTTPException, status
+from jose import JWTError, jwt
 
 from app.core.config import settings
 
@@ -19,20 +22,44 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 7
 
 
+def _normalize_key(key: str, header: str, footer: str) -> str:
+    normalized = key.strip().replace("\\n", "\n")
+    if "BEGIN " in normalized:
+        return normalized
+
+    compact = "".join(normalized.split())
+    padding = "=" * (-len(compact) % 4)
+    der_bytes = base64.b64decode(compact + padding)
+
+    if "PRIVATE" in header:
+        key_obj = load_der_private_key(der_bytes, password=None)
+        pem_bytes = key_obj.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+    else:
+        key_obj = load_der_public_key(der_bytes)
+        pem_bytes = key_obj.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+
+    return pem_bytes.decode("utf-8")
+
+
 def _get_private_key() -> str:
     key = settings.JWT_SECRET_KEY
     if not key:
-        # Development fallback — PRODUCTION'DA KULLANMA
-        raise ValueError("JWT_SECRET_KEY ayarlanmamış!")
-    # Satır sonları düzelt (env değişkenlerinden gelen \\n)
-    return key.replace("\\n", "\n")
+        raise ValueError("JWT_SECRET_KEY ayarlanmamis!")
+    return _normalize_key(key, "-----BEGIN PRIVATE KEY-----", "-----END PRIVATE KEY-----")
 
 
 def _get_public_key() -> str:
     key = settings.JWT_PUBLIC_KEY
     if not key:
-        raise ValueError("JWT_PUBLIC_KEY ayarlanmamış!")
-    return key.replace("\\n", "\n")
+        raise ValueError("JWT_PUBLIC_KEY ayarlanmamis!")
+    return _normalize_key(key, "-----BEGIN PUBLIC KEY-----", "-----END PUBLIC KEY-----")
 
 
 def create_access_token(
@@ -42,10 +69,6 @@ def create_access_token(
     category: Optional[str] = None,
     active_modules: Optional[list] = None,
 ) -> str:
-    """
-    RS256 imzalı access token oluşturur.
-    Payload: sub (user_id), email, workspace_id, category, active_modules, exp, iat, type
-    """
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
@@ -61,29 +84,21 @@ def create_access_token(
 
 
 def create_refresh_token(user_id: str) -> str:
-    """
-    RS256 imzalı refresh token oluşturur.
-    JTI (JWT ID) içerir — Redis'te revoke edilebilir.
-    """
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
         "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         "iat": now,
         "type": "refresh",
-        "jti": str(uuid4()),  # Benzersiz ID — revokasyon için
+        "jti": str(uuid4()),
     }
     return jwt.encode(payload, _get_private_key(), algorithm=ALGORITHM)
 
 
 def verify_token(token: str, expected_type: str = "access") -> dict:
-    """
-    Token'ı doğrular ve payload döner.
-    Geçersiz veya süresi dolmuş token → 401 HTTP hatası.
-    """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Geçersiz veya süresi dolmuş oturum. Lütfen tekrar giriş yapın.",
+        detail="Gecersiz veya suresi dolmus oturum. Lutfen tekrar giris yapin.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:

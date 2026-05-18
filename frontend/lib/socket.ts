@@ -1,7 +1,6 @@
 import { create } from "zustand";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
-const RECONNECT_INTERVAL = 5000;
 
 type MessageHandler = (data: Record<string, unknown>) => void;
 
@@ -9,11 +8,13 @@ interface SocketState {
   socket: WebSocket | null;
   isConnected: boolean;
   workspaceId: string | null;
+  sessionId: string | null;
+  reconnectAttempt: number;
   connect: (workspaceId: string) => void;
   disconnect: () => void;
   send: (data: Record<string, unknown>) => void;
-  onMessage: MessageHandler | null;
-  setOnMessage: (handler: MessageHandler) => void;
+  onMessageHandlers: MessageHandler[];
+  setOnMessage: (handler: MessageHandler) => () => void;
 }
 
 /**
@@ -24,18 +25,21 @@ export const useSocketStore = create<SocketState>((set, get) => ({
   socket: null,
   isConnected: false,
   workspaceId: null,
-  onMessage: null,
+  sessionId: null,
+  reconnectAttempt: 0,
+  onMessageHandlers: [],
 
   connect: (workspaceId: string) => {
-    const { socket } = get();
+    const { socket, sessionId, reconnectAttempt } = get();
 
-    // Zaten bağlıysa tekrar bağlama
-    if (socket?.readyState === WebSocket.OPEN) return;
+    if (socket?.readyState === WebSocket.OPEN && get().workspaceId === workspaceId) return;
+    if (socket?.readyState === WebSocket.CONNECTING) return;
 
-    const ws = new WebSocket(`${WS_URL}/ws/agent/${workspaceId}`);
+    const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
+    const ws = new WebSocket(`${WS_URL}/ws/agent/${workspaceId}${query}`);
 
     ws.onopen = () => {
-      set({ isConnected: true });
+      set({ isConnected: true, reconnectAttempt: 0 });
       console.log("[WebSocket] Bağlandı:", workspaceId);
     };
 
@@ -43,11 +47,13 @@ export const useSocketStore = create<SocketState>((set, get) => ({
       set({ isConnected: false, socket: null });
       console.log("[WebSocket] Bağlantı kesildi, yeniden bağlanıyor...");
 
-      // Exponential backoff yerine sabit 5sn (Phase 0 için yeterli)
+      const nextAttempt = reconnectAttempt + 1;
+      const waitMs = [3000, 5000, 10000, 30000][Math.min(nextAttempt - 1, 3)];
+      set({ reconnectAttempt: nextAttempt });
       setTimeout(() => {
         const { workspaceId: wsId } = get();
         if (wsId) get().connect(wsId);
-      }, RECONNECT_INTERVAL);
+      }, waitMs);
     };
 
     ws.onerror = (err) => {
@@ -57,7 +63,10 @@ export const useSocketStore = create<SocketState>((set, get) => ({
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        get().onMessage?.(data);
+        if (data.type === "connected" && typeof data.session_id === "string") {
+          set({ sessionId: data.session_id });
+        }
+        get().onMessageHandlers.forEach((handler) => handler(data));
       } catch (e) {
         console.error("[WebSocket] Mesaj parse hatası:", e);
       }
@@ -82,6 +91,10 @@ export const useSocketStore = create<SocketState>((set, get) => ({
   },
 
   setOnMessage: (handler: MessageHandler) => {
-    set({ onMessage: handler });
+    set((state) => ({ onMessageHandlers: [...state.onMessageHandlers, handler] }));
+    return () =>
+      set((state) => ({
+        onMessageHandlers: state.onMessageHandlers.filter((item) => item !== handler),
+      }));
   },
 }));

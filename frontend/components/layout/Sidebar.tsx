@@ -2,130 +2,168 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import {
-  LayoutDashboard,
-  CreditCard,
-  TrendingUp,
-  Wallet,
-  Receipt,
   BarChart3,
-  Users,
-  Package,
-  Settings,
-  LogOut,
+  Bell,
   ChevronRight,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  Receipt,
+  Settings,
   Sparkles,
+  TrendingUp,
+  Users,
+  Wallet,
 } from "lucide-react";
-import { useAuthStore } from "@/lib/store";
+import { useEffect, useMemo, useState } from "react";
+
+import { notificationsApi } from "@/lib/api";
+import { useAuthStore, useNotificationStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 interface SidebarProps {
   className?: string;
 }
 
 const BIREYSEL_NAV = [
-  { href: "/bireysel", icon: LayoutDashboard, label: "Genel Bakış" },
-  { href: "/bireysel/borclar", icon: CreditCard, label: "Borçlarım" },
-  { href: "/bireysel/yatirim", icon: TrendingUp, label: "Yatırımlar" },
-  { href: "/bireysel/butce", icon: Wallet, label: "Bütçe" },
+  { href: "/bireysel", icon: LayoutDashboard, label: "Genel Bakis" },
+  { href: "/bireysel/borclar", icon: CreditCard, label: "Borclarim" },
+  { href: "/bireysel/yatirim", icon: TrendingUp, label: "Yatirimlar" },
+  { href: "/bireysel/butce", icon: Wallet, label: "Butce" },
 ];
 
 const SIRKET_NAV = [
-  { href: "/sirket", icon: LayoutDashboard, label: "Genel Bakış" },
+  { href: "/sirket", icon: LayoutDashboard, label: "Genel Bakis" },
   { href: "/sirket/faturalar", icon: Receipt, label: "Faturalar" },
-  { href: "/sirket/nakit-akisi", icon: BarChart3, label: "Nakit Akışı" },
+  { href: "/sirket/nakit-akisi", icon: BarChart3, label: "Nakit Akisi" },
   { href: "/sirket/personel", icon: Users, label: "Personel" },
   { href: "/sirket/sabit-giderler", icon: Package, label: "Sabit Giderler" },
 ];
 
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
-  const { user, workspace } = useAuthStore();
+  const { user, workspace, logout } = useAuthStore();
+  const { notifications, unreadCount, setNotifications } = useNotificationStore();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  const notificationsQuery = useQuery({
+    queryKey: ["notifications"],
+    queryFn: notificationsApi.list,
+    staleTime: 60 * 1000,
+    enabled: Boolean(user),
+  });
+
+  useEffect(() => {
+    if (notificationsQuery.data?.notifications) {
+      setNotifications(notificationsQuery.data.notifications);
+    }
+  }, [notificationsQuery.data, setNotifications]);
 
   const navItems = workspace?.category === "sirket" ? SIRKET_NAV : BIREYSEL_NAV;
-  const categoryLabel = workspace?.category === "sirket" ? "Şirket" : "Bireysel";
+  const categoryLabel = workspace?.category === "sirket" ? "Sirket" : "Bireysel";
   const categoryColor = workspace?.category === "sirket" ? "text-purple-400" : "text-blue-400";
+  const latestNotifications = useMemo(() => notifications.slice(0, 5), [notifications]);
 
   return (
-    <aside
-      className={cn(
-        "flex flex-col bg-surface-card border-r border-surface-border",
-        className
-      )}
-    >
-      {/* Logo */}
-      <div className="px-5 py-6 border-b border-surface-border">
+    <aside className={cn("flex flex-col border-r border-surface-border bg-surface-card", className)}>
+      <div className="border-b border-surface-border px-5 py-6">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-finva-600 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-finva-600">
+            <Sparkles className="h-4 w-4 text-white" />
           </div>
           <span className="text-lg font-semibold text-white">Finva</span>
         </div>
-        {workspace && (
+        {workspace ? (
           <div className="mt-3">
-            <p className="text-xs text-surface-muted">Çalışma Alanı</p>
-            <p className="text-sm font-medium text-white truncate">
-              {workspace.company_name || user?.full_name || "Kişisel"}
-            </p>
-            <span className={cn("text-xs font-medium", categoryColor)}>
-              {categoryLabel}
-            </span>
+            <p className="text-xs text-surface-muted">Calisma Alani</p>
+            <p className="truncate text-sm font-medium text-white">{workspace.company_name || user?.full_name || "Kisisel"}</p>
+            <span className={cn("text-xs font-medium", categoryColor)}>{categoryLabel}</span>
           </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Navigasyon */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 scrollbar-thin">
         {navItems.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           return (
             <Link
               key={item.href}
-              href={item.href}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150",
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150",
                 isActive
-                  ? "bg-finva-600/20 text-finva-400 border border-finva-600/30"
-                  : "text-surface-muted hover:text-white hover:bg-white/5"
+                  ? "border border-finva-600/30 bg-finva-600/20 text-finva-400"
+                  : "text-surface-muted hover:bg-white/5 hover:text-white",
               )}
+              href={item.href}
             >
-              <item.icon className="w-4 h-4 shrink-0" />
+              <item.icon className="h-4 w-4 shrink-0" />
               <span className="flex-1">{item.label}</span>
-              {isActive && <ChevronRight className="w-3 h-3" />}
+              {isActive ? <ChevronRight className="h-3 w-3" /> : null}
             </Link>
           );
         })}
       </nav>
 
-      {/* Alt kısım — kullanıcı ve ayarlar */}
-      <div className="px-3 py-4 border-t border-surface-border space-y-1">
+      <div className="space-y-2 border-t border-surface-border px-3 py-4">
+        <div className="rounded-lg border border-surface-border bg-black/10">
+          <button
+            className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-surface-muted transition-all hover:bg-white/5 hover:text-white"
+            onClick={() => setNotificationsOpen((current) => !current)}
+            type="button"
+          >
+            <Bell className="h-4 w-4" />
+            <span className="flex-1 text-left">Bildirimler</span>
+            {unreadCount > 0 ? (
+              <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">{unreadCount}</span>
+            ) : null}
+          </button>
+          {notificationsOpen ? (
+            <div className="space-y-2 border-t border-surface-border px-3 py-3">
+              {latestNotifications.length > 0 ? (
+                latestNotifications.map((item) => (
+                  <div className="rounded-lg bg-white/5 p-2" key={item.id}>
+                    <p className="text-xs font-medium text-white">{item.title}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-surface-muted">{item.body}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-surface-muted">Gosterilecek bildirim yok.</p>
+              )}
+            </div>
+          ) : null}
+        </div>
+
         <Link
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-surface-muted transition-all hover:bg-white/5 hover:text-white"
           href="/ayarlar"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-muted hover:text-white hover:bg-white/5 transition-all"
         >
-          <Settings className="w-4 h-4" />
+          <Settings className="h-4 w-4" />
           <span>Ayarlar</span>
         </Link>
+
         <button
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-muted hover:text-red-400 hover:bg-red-500/10 transition-all"
-          onClick={() => {/* logout */}}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-surface-muted transition-all hover:bg-red-500/10 hover:text-red-400"
+          onClick={() => logout()}
+          type="button"
         >
-          <LogOut className="w-4 h-4" />
-          <span>Çıkış Yap</span>
+          <LogOut className="h-4 w-4" />
+          <span>Cikis Yap</span>
         </button>
 
-        {/* Kullanıcı bilgisi */}
-        {user && (
-          <div className="flex items-center gap-3 px-3 pt-2 mt-2 border-t border-surface-border">
-            <div className="w-8 h-8 rounded-full bg-finva-600/30 flex items-center justify-center text-sm font-medium text-finva-400">
+        {user ? (
+          <div className="mt-2 flex items-center gap-3 border-t border-surface-border px-3 pt-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-finva-600/30 text-sm font-medium text-finva-400">
               {user.full_name?.charAt(0).toUpperCase() || "?"}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white truncate">{user.full_name}</p>
-              <p className="text-xs text-surface-muted truncate">{user.email}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-white">{user.full_name}</p>
+              <p className="truncate text-xs text-surface-muted">{user.email}</p>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </aside>
   );

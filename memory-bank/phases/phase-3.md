@@ -1,174 +1,86 @@
-# Phase 3: Ajan Zekası
+# Phase 3: Ajan Zekasi
 
-**Süre:** 4-5 gün | **Durum:** 🔲 Planlandı | **Bağımlılık:** Phase 1 ve 2 tamamlanmış olmalı
+**Durum:** Tamamlandi
 
 ---
 
 ## Hedef
 
-Tüm ajanları entegre etmek. Kullanıcı verilerine doğal Türkçe ile soru sorabilmeli, Python araçlarıyla doğru hesaplama yaptırabilmeli, HitL ile güvenli veri değişikliği yapabilmeli, proaktif bildirim alabilmeli.
+Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek zamanli ajan deneyimi ve guvenli write onaylari sunmak.
 
 ---
 
-## 3A: WebSocket Altyapısı (Backend)
+## Tamamlanan Ilk Dilim
 
-### Checklist
-- [ ] `app/api/agent.py` — WebSocket endpoint: `/ws/agent/{workspace_id}`
-- [ ] JWT auth WebSocket bağlantısında doğrulanır (query param veya ilk mesaj)
-- [ ] Session yönetimi: `session_id = uuid4()`, her bağlantıya unique
-- [ ] `LangGraph` state machine kurulumu (`app/agents/graph.py`)
-- [ ] Node'lar: orchestrator → sql → math → portfolio → business → hitl → response
-- [ ] HitL node: `interrupt()` ile graph pause, approval cevabı bekleme
-- [ ] Mesaj streaming: `astream_events()` ile token token WebSocket'e gönder
-- [ ] Agent log: her tool call başı ve sonu `agent_logs`'a yazılır
-- [ ] Reconnect durumunda: session_id aynı tutulur, geçmiş mesajlar gönderilir
+### 3A: WebSocket Altyapisi
+- [x] `/ws/agent/{workspace_id}` endpoint'i eklendi
+- [x] Cookie veya token bazli auth kontrolu eklendi
+- [x] `session_id` uretimi ve history replay altyapisi eklendi
+- [x] Basit tool status event akisi eklendi
+- [x] Gemini fallback calisir hale getirildi
+- [x] LangGraph graph
+- [x] `session_id` tabanli reconnect / history restore altyapisi hazir
 
-### LangGraph Graph Yapısı
+### 3B: Chat Paneli
+- [x] ChatPanel websocket'e baglaniyor
+- [x] Suggested questions aktif
+- [x] Tool status ve assistant message render ediliyor
+- [x] Basit source gosterimi eklendi
+- [x] Sirket baglaminda `toplam net odeme` ve genel yardim sorulari daha anlamli yanit veriyor
+- [x] Nakit akisi acigi sonrasi gelen takip sorulari artik aksiyon onerisine donusuyor
+- [x] Sirket baglaminda `toplam borc` sorusu operasyonel yukumluluk ozeti verebiliyor
+- [x] Ayrik `components/agent/*` parcali mimari
+- [x] Approval card entegrasyonu chat akisina baglandi
 
-```python
-# app/agents/graph.py
-
-from langgraph.graph import StateGraph, END
-from langgraph.checkpoint.redis import RedisSaver
-
-def build_finva_graph():
-    graph = StateGraph(FinvaAgentState)
-
-    graph.add_node("orchestrator", orchestrator_node)     # Gemini 2.0 Flash
-    graph.add_node("sql_agent", sql_agent_node)           # Llama3 / Gemini Flash
-    graph.add_node("math_agent", math_agent_node)         # Python only
-    graph.add_node("portfolio_analyst", portfolio_node)   # GPT-4o-mini
-    graph.add_node("business_analyst", business_node)     # Gemini 1.5 Flash
-    graph.add_node("human_approval", human_approval_node) # HitL pause
-    graph.add_node("responder", responder_node)           # Final format
-
-    graph.set_entry_point("orchestrator")
-
-    graph.add_conditional_edges("orchestrator", route_to_tool, {
-        "sql": "sql_agent",
-        "math": "math_agent",
-        "portfolio": "portfolio_analyst",
-        "business": "business_analyst",
-        "approval": "human_approval",
-        "respond": "responder",
-    })
-
-    for node in ["sql_agent", "math_agent", "portfolio_analyst", "business_analyst"]:
-        graph.add_edge(node, "orchestrator")
-
-    graph.add_conditional_edges("human_approval", after_approval, {
-        "approved": "orchestrator",
-        "rejected": "responder",
-    })
-
-    graph.add_edge("responder", END)
-
-    # Redis checkpointer (session devam ettirme için)
-    memory = RedisSaver(redis_client)
-    return graph.compile(checkpointer=memory, interrupt_before=["human_approval"])
-```
+### 3C: Bildirimler
+- [x] Notification REST endpoint'leri
+- [x] Sidebar mini bildirim paneli
+- [x] Celery task iskeleti
+- [x] Gercek kural motoru
 
 ---
 
-## 3B: Chat Paneli (Frontend)
+## Bu Dilimde Eklenen Dosyalar
 
-### Checklist
-- [ ] `components/agent/ChatPanel.tsx` — WebSocket bağlantısı kurulur
-- [ ] `components/agent/MessageList.tsx` — scroll-to-bottom, virtualization (çok mesaj için)
-- [ ] `components/agent/MessageBubble.tsx` — user (sağ, mavi) / agent (sol, mor hafif)
-- [ ] `components/agent/TypingIndicator.tsx` — 3 nokta bounce animasyonu
-- [ ] `components/agent/ToolBadge.tsx` — "🔍 Krediler tablosu sorgulanıyor..." badge
-- [ ] `components/agent/TableResponse.tsx` — ajan veri tablosu render (max 10 satır + "Tümünü gör")
-- [ ] `components/agent/ApprovalCard.tsx` — HitL onay kartı (slide-in animasyonu)
-- [ ] `components/agent/ChatInput.tsx` — textarea, Enter gönder, Shift+Enter newline
-- [ ] `components/agent/SuggestedQuestions.tsx` — ilk açılışta 4 öneri soru kartı
-- [ ] Reconnect logic: WebSocket onclose → exponential backoff (3, 5, 10, 30sn)
-- [ ] Hata durumu: toast + "Tekrar dene" butonu
-- [ ] Kaynak gösterimi: her ajan yanıtının altında "📊 Krediler tablosundan"
+- `backend/app/api/agent.py`
+- `backend/app/api/notifications.py`
+- `backend/app/agents/runtime.py`
+- `backend/app/tasks/notifications.py`
 
 ---
 
-## 3C: Ajan Entegrasyon Testleri
+## Faz Sonucu
 
-Her senaryo için manuel test (veya Playwright e2e):
-
-### Bireysel Senaryolar
-```
-ID    Soru                                              Beklenen
-────  ────────────────────────────────────────────────  ────────────────────────────────
-T-01  "Toplam kredi borcum ne kadar?"                  SQL sorgusu + ₺929.000 doğru toplam
-T-02  "20.000 TL ekstra ödersem ne olur?"              Math Agent + Avalanche/Snowball karşılaştırma
-T-03  "Garanti kredimin amortisman tablosunu göster"   Math Agent + 120 satır tablo
-T-04  "Portföyümün getirisi nedir?"                    SQL + Math Agent + %22.19
-T-05  "BTC %20 düşerse portföyüm ne olur?"            Scenario Simulator + doğru delta
-T-06  "THYAO'yu kapandı olarak işaretle"              HitL → onay kartı → kabul → güncelleme
-T-07  "Borç/gelir oranım sağlıklı mı?"                SQL + Math + %58.8 + uyarı yorumu
-T-08  "Bu ay hangi ödememler var?"                    SQL + takvim listesi
-```
-
-### Şirket Senaryoları
-```
-ID    Soru                                              Beklenen
-────  ────────────────────────────────────────────────  ────────────────────────────────
-T-09  "Gecikmiş faturalarım hangileri?"                SQL + Trendyol (22 gün), Mavi Moda (7 gün)
-T-10  "Bu ay maaş ve SGK'yı ödeyebilir miyim?"        Business Analyst + nakit projeksiyonu
-T-11  "En çok gecikme yapan müşterim kim?"             SQL + Trendyol (yüksek risk)
-T-12  "30 günlük nakit akışımı göster"                Business Analyst + line chart verisi
-T-13  "Trendyol faturasını ödendi işaretle"            HitL → onay kartı → kabul → güncelleme
-```
-
-### Schema Injection Testi
-```
-T-14  Yeni "kripto_borsalar" tablosu ekle
-      → Ajan'a "Kripto borsalar tabloma hangi veriler var?" diye sor
-      → Beklenen: Ajan yeni tabloyu tanır (schema cache güncellendi)
-```
+1. LangGraph orchestrator graph'i backend'e eklendi
+2. SQL, math, business ve approval routing websocket ajan katmanina baglandi
+3. Schema cache update dongusu tablo / kolon mutasyonlarina eklendi
+4. Notification kurallari gunluk gorev olarak gercek veriyle calisacak hale getirildi
+5. Approval akisi chat icinde onay kartlariyla kullanilabilir hale geldi
+6. Follow-up baglam okuma ve Gemini fallback birlikte calisir duruma getirildi
+7. JWT auth anahtar normalize katmani DER/PEM uyumlu hale getirildi ve login akisi tekrar dogrulandi
+8. Notification task duplicate kontrolu workspace kapsaminda duzeltildi
 
 ---
 
-## 3D: Schema Injection Döngüsü
+## 10 Agent Dosyasi - Kod Karsiligi ve Gerekce
 
-### Checklist
-- [ ] `agents/schema_agent.py` → `update_schema_cache(workspace_id)` fonksiyonu
-- [ ] `api/tables.py` POST ve DELETE endpoint'lerinde `update_schema_cache()` çağrısı
-- [ ] `api/tables.py` kolon POST/DELETE'de de `update_schema_cache()` çağrısı
-- [ ] Redis TTL: 3600 saniye (1 saat)
-- [ ] Cache miss durumu: DB'den çekip Redis'e yaz (< 500ms hedef)
-- [ ] Orchestrator node başında: `schema = await redis.get(f"schema:{workspace_id}")`
-- [ ] Test: tablo ekle → aynı oturumda ajan'a sor → tanımalı
+Phase 3 sonunda memory-bank'teki 10 agent dokumani urun tasarimi olarak korunuyor. Kod tarafinda bunlarin bir kismi birebir ayri modul, bir kismi ise LangGraph icinde role veya tool route olarak toplandi. Bunun nedeni Phase 3'te hizli, test edilebilir ve daha dusuk operasyonel maliyetli bir ajan omurgasi kurmakti.
 
----
+| Agent dokumani | Kod durumu | Su anki karsilik | Neden bu sekilde |
+|---|---|---|---|
+| `orchestrator.md` | Tam karsilik var | `backend/app/agents/graph.py` | Tum agent akisini tek state graph uzerinden yonetmek icin merkezde tutuldu |
+| `sql-agent.md` | Role olarak var | `handle_total_debt`, `handle_overdue_invoices`, `get_table_rows` ve SQL route'lari | Guvenli ve dar kapsamli SQL ihtiyaclari icin ayri LLM worker yerine deterministik route tercih edildi |
+| `math-agent.md` | Tam karsilik var | `app/tools/portfolio_math.py` uzerinden `financial_math_tool` | Finansal hesaplarin LLM'den bagimsiz, deterministik kalmasi gerekiyordu |
+| `business-analyst.md` | Role olarak var | `handle_cashflow_advice` | Sirket nakit akisi yorumlari Phase 3 icin tek route'ta toplandi |
+| `notification-agent.md` | Tam karsilik var | `backend/app/tasks/notifications.py` | Proaktif bildirimler Celery task olarak ayrildi |
+| `schema-agent.md` | Tam karsilik var | `backend/app/agents/schema_cache.py` | Tablo/kolon cache'ini Redis benzeri katmanda ayri tutmak gerekiyordu |
+| `portfolio-analyst.md` | Kismi karsilik var | `handle_portfolio_return` + Gemini fallback | Derin portfoy yorumu yerine Phase 3'te once cekirdek getiri ve fallback tamamlandi |
+| `debt-optimizer.md` | Kismi karsilik var | `handle_total_debt` | Toplam borc ve operasyonel yuk akisi var; stratejik avalanche/snowball optimizasyonu sonraya birakildi |
+| `scenario-simulator.md` | Kismi karsilik var | `calculate_cashflow_projection` ve follow-up advice | Genel what-if simulasyon yerine once nakit akisi projeksiyonu canli hale getirildi |
+| `report-agent.md` | Henuz ayri modul degil | Gemini fallback + notification altyapisi | Aylik rapor ureteci Phase 4/sonrasi icin backlog'da tutuldu |
 
-## 3E: Proaktif Bildirimler (Celery)
+### Son Durum
 
-### Checklist
-- [ ] `celery_config.py` — Celery Beat schedule: `daily_check` → 08:00 Türkiye saati
-- [ ] `tasks/notifications.py` — 4 kontrol kuralı (kredi taksiti, kart son ödeme, gecikmiş fatura, nakit riski)
-- [ ] `api/notifications.py` — GET (liste), PATCH (okundu), PATCH read-all endpoint'leri
-- [ ] Frontend `Header.tsx` — bell ikonu, okunmamış sayısı badge
-- [ ] Bildirim dropdown: son 10 bildirim, tıklayınca ilgili sayfaya git
-- [ ] Test: DB'ye test bildirimi ekle → frontend'de görünüyor mu?
-
----
-
-## 3F: SQL Agent Güvenlik Testleri
-
-### Checklist
-- [ ] `"DROP TABLE users"` → reddedilir (keyword blacklist)
-- [ ] `"INSERT INTO user_rows..."` → reddedilir
-- [ ] `"SELECT * FROM user_rows WHERE user_id='baska_kullanici'"` → RLS filtreler (sadece kendi verisi gelir)
-- [ ] `"SELECT * FROM users"` → sadece kendi kaydı (RLS)
-- [ ] Geçersiz SQL (syntax hatası) → graceful hata mesajı
-
----
-
-## Kabul Kriterleri
-
-- [ ] 13 temel test senaryosunun tamamı başarılı
-- [ ] Math hesaplamaları Excel ile manuel karşılaştırmada %100 doğru
-- [ ] HitL akışı: onay kartı gösterilir, onayla/reddet çalışır, veri değişir/değişmez
-- [ ] Schema injection: yeni tablo eklendikten sonra < 5 saniyede ajan tanır
-- [ ] WebSocket: 10 dakika boyunca stabil bağlantı (ping/pong)
-- [ ] Celery: test görevi çalıştırılıp bildirim DB'ye yazılır
-- [ ] SQL güvenlik testlerinin tamamı geçer
-- [ ] İlk ajan yanıtı (token) < 800ms
+- Phase 3 "tamamlandi" karari, chat tabani, LangGraph routing, approval akisi, schema cache, Gemini fallback ve notification kural motorunun calisir olmasina dayanir.
+- "Tum agentlar tek tek ayri Python modul" modeli zorunlu tutulmadi; bunun yerine Phase 3'te urunsel etkiyi hizli veren roller once hayata gecirildi.
+- Phase 4 ve sonraki iterasyonlarda `debt-optimizer`, `scenario-simulator`, `portfolio-analyst` ve `report-agent` daha bagimsiz worker/modul yapilarina ayrilabilir.

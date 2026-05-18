@@ -9,30 +9,41 @@
 | Phase 0 | Temel Altyapi | Tamamlandi |
 | Phase 1 | Bireysel MVP | Tamamlandi |
 | Phase 2 | Sirket MVP | Tamamlandi |
-| Phase 3 | Ajan Zekasi | Planlandi |
+| Phase 3 | Ajan Zekasi | Tamamlandi |
 | Phase 4 | Demo, Polish, Deploy | Planlandi |
 
 ---
 
-## Phase 2 Kapanis Ozeti
+## Phase 3 - Ilk Dilim Tamamlandi
 
-- Sirket dashboard sayfasi tamamlandi
-- Faturalar sayfasinda filtre, detay, duzenleme, odendi isaretle ve silme onayi eklendi
-- Nakit akisi sayfasinda 30/60/90 gun projection, negatif gunler, beklenen tahsilatlar ve planlanan odemeler aktif
-- Personel sayfasinda maas maliyeti goruntuleme, duzenleme ve kontrollu silme aktif
-- Sabit giderler sayfasinda kategori filtreleri, haftalik odeme paneli, duzenleme ve kontrollu silme aktif
-- Approval tabanli write akislari backend ve frontend'e eklendi
-- Sirket onboarding demo verisi tamamlandi
-- Docker rebuild, health check ve Alembic dogrulamasi tamamlandi
+- Auth kontrollu websocket agent endpoint'i eklendi
+- Frontend chat panel websocket'e baglandi
+- Session history ve tool status event akisi eklendi
+- Kuralli ilk orchestrator runtime'i eklendi
+- Notification REST endpoint'leri eklendi
+- Sidebar mini bildirim paneli eklendi
+- Celery notification task iskeleti eklendi
+- Runtime sirket workspace'inde veri yoksa `0` demek yerine durumu aciklayacak sekilde sertlestirildi
+- `toplam net odemem ne kadar` sorusu personel net maas toplamiyla cevaplanir hale geldi
+- Genel / desteklenmeyen sorular icin calisan Gemini fallback'i dogrulandi
+- Sirket workspace'inde `toplam borc` sorusu operasyonel yukumluluk ozeti verecek sekilde gelistirildi
+- Nakit acigi sonrasi gelen oneri / yorum follow-up sorulari artik onceki baglamdan anlasilip aksiyon cevabi donuyor
+- Backend Dockerfile Railway icin `PORT` env degiskeni destekler hale getirildi
 
 ---
 
-## Son Commit Dizisi
+## Phase 3 Kapanis Notlari
 
-```text
-c582bd9 docs(memory-bank): update phase 2 status and context
-31372ca feat(onboarding): seed company phase 2 demo data
-0132f10 feat(dashboard): add company phase 2 workspace views
-```
+- LangGraph orchestrator graph'i eklendi
+- SQL / math / business / approval routing websocket ajan katmanina baglandi
+- Approval kartlari chat akisi icinde calisir hale geldi
+- Notification kural motoru gunluk gorev olarak gercek veriyle calismaya basladi
+- Schema cache mutasyon noktalarina eklendi
+- JWT auth anahtarlari base64 DER veya PEM formatinda calisacak sekilde sertlestirildi
+- Auth login sorunu Docker icinde `register -> login -> me` akisiyla yeniden dogrulandi
+- Notification rule engine workspace bazli duplicate kontrolu ile duzeltildi
+- Memory-bank'teki 10 agent dokumaninin hangisinin birebir modul, hangisinin LangGraph role'u oldugu not edildi
 
-> Bu dosya bir sonraki Phase 3 veya deploy calismasinda yeni commitlerle guncellenmelidir.
+## Sonraki Faz
+
+1. Phase 4 deploy, polish ve demo akislarina gec

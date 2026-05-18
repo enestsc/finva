@@ -9,9 +9,8 @@ GET  /api/auth/me        → Mevcut kullanıcı bilgisi
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Response, Cookie, status
-from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, text
+from sqlalchemy import select
 from typing import Optional
 from datetime import datetime, timezone
 

@@ -1,106 +1,103 @@
-# Phase 4: Demo Hazırlığı & Final Polish
+# Phase 4: Demo Hazirligi ve Final Polish
 
-**Süre:** 2-3 gün | **Durum:** 🔲 Planlandı
+**Sure:** 2-3 gun | **Durum:** Hazir
+
+## Phase 4 Baslangic Notu
+
+Phase 0-3 tamamlandi. Bu fazda odak deploy guvenilirligi, demo akisi, UI polish ve hackathon sunum hazirligi olacak.
 
 ---
 
 ## Hedef
-Jüri önünde etkileyici bir demo yapmak. Teknik derinliği görsel ve akışkan bir deneyimle sunmak.
+
+Juri onunde etkileyici bir demo yapmak. Teknik derinligi gorsel ve akiskan bir deneyimle sunmak.
 
 ---
 
 ## 4A: Demo Senaryosu Scripti
 
-### Bireysel Kullanıcı Demosu (5 dakika)
+### Bireysel Kullanici Demosu (5 dakika)
 
-```
-SENARYO: Ahmet, yeni maaşına kavuştu ve finansal durumunu değerlendirmek istiyor.
+```text
+SENARYO: Ahmet, yeni maasina kavustu ve finansal durumunu degerlendirmek istiyor.
 
-1. [Giriş] Demo hesabıyla login → Dashboard açılır
-   → "Hoş geldiniz, Ahmet! Bugün 3 kredi taksitiniz var." banner
-   → Özet kartlar: ₺929K borç, ₺2.17M portföy, ₺1.184 tasarruf ⚠️
+1. Demo hesabiyla login -> Dashboard acilir
+   -> "Hos geldiniz, Ahmet! Bugun 3 kredi taksitiniz var." banner
+   -> Ozet kartlar: borc, portfoy, tasarruf gorunur
 
-2. [Borç Analizi] Chat panelini aç
-   → Yaz: "Bu ay 25.000 TL ekstra param var. Hangi krediyi erken kapatsam en iyi?"
-   → Ajan: SQL çeker, Math agent çalışır, Avalanche vs Snowball karşılaştırır
-   → Sonuç tablosu: "Garanti Konut'u seçerseniz ₺47.320 faiz tasarrufu, 18 ay erken kapanır"
+2. Chat panelini ac
+   -> "Bu ay 25.000 TL ekstra param var. Hangi krediyi erken kapatsam en iyi?"
+   -> Ajan SQL + math akisini calistirir
+   -> Sonuc: faiz tasarrufu ve erken kapanis senaryosu
 
-3. [Amortisman] Garanti kredisine tıkla → Detay sayfası
-   → Tam ödeme planı tablosu (120 satır)
-   → Anapara/faiz dağılım grafiği
+3. Kredi detay sayfasina gir
+   -> Tam odeme plani tablosu
+   -> Anapara/faiz dagilim grafigi
 
-4. [Portföy] Yatırım sekmesine geç
-   → Yaz: "BTC %20 düşerse portföyüm ne olur?"
-   → Ajan: "Bitcoin pozisyonunuz ₺855.000 → ₺684.000 düşer. Toplam portföy etkisi: -%7.9"
+4. Yatirim sekmesine gec
+   -> "BTC %20 duserse portfoyum ne olur?"
+   -> Portfoy etkisi gosterilir
 
-5. [Özelleştirme] "+ Yeni Tablo" → "Kripto Borsalar" tablosu ekle
-   → Hemen sonra sor: "Kripto borsalar tabloma veri ekle"
-   → Ajan yeni tabloyu tanır! (Schema injection demosu)
+5. "+ Yeni Tablo" ile bir tablo ekle
+   -> Hemen sonra ajan bu tabloyu taniyabilsin
 
-6. [Onay Mekanizması]
-   → Yaz: "EREGL pozisyonumu kapatıldı olarak işaretle"
-   → Ajan: Kırmızı kart, onay ister
-   → "Onayla" → işlem tamamlanır
+6. "EREGL pozisyonumu kapatildi olarak isaretle"
+   -> Onay karti acilir
+   -> Onay sonrasi islem tamamlanir
 ```
 
-### Şirket Kullanıcı Demosu (3 dakika)
+### Sirket Kullanici Demosu (3 dakika)
 
-```
-SENARYO: Fatma, Haziran'daki nakit durumunu değerlendiriyor.
+```text
+SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 
-1. Şirket dashboard: Gecikmiş ₺216.240 kırmızı kart
-2. Yaz: "Bu ay maaş ve vergileri ödeyebilir miyim?"
-   → Ajan projeksiyon yapar, nakit açığı tespit eder
-   → "15 Haziran'da ₺32.000 açık riski. Trendyol faturanızı takibe alın."
-3. Yaz: "En çok gecikme yapan müşterim kim?"
-   → Trendyol: 22 gün, ₺151.200
+1. Sirket dashboard: gecikmis tahsilat karti
+2. "Bu ay maas ve vergileri odeyebilir miyim?"
+   -> Ajan projeksiyon yapar, nakit acigini tespit eder
+3. "En cok gecikme yapan musterim kim?"
+   -> Musteri ve gecikme ozeti doner
 ```
 
 ---
 
 ## 4B: UI Polish Listesi
 
-- [ ] Yükleme skeleton'ları (tablolar, grafikler için)
-- [ ] Boş durum görselleri (henüz veri yok ekranları)
-- [ ] Başarı/hata toast bildirimleri
-- [ ] Ajan "düşünüyor" animasyonu (3 nokta + spinner)
-- [ ] Onay kartı animasyonu (slide-in)
-- [ ] Dashboard responsive iyileştirmeleri
-- [ ] Dark mode (opsiyonel ama jüriyi etkiler)
+- [ ] Yukleme skeleton'lari
+- [ ] Bos durum gorselleri
+- [ ] Basari/hata toast bildirimleri
+- [ ] Ajan "dusunuyor" animasyonu
+- [ ] Onay karti animasyonu
+- [ ] Dashboard responsive iyilestirmeleri
+- [ ] Dark mode (opsiyonel)
 - [ ] Finva logo ve favicon
 
 ---
 
-## 4C: Performans & Güvenilirlik
+## 4C: Performans ve Guvenilirlik
 
-- [ ] Lighthouse skoru ≥ 90
-- [ ] DB sorguları < 100ms (explain analyze ile kontrol)
+- [ ] Lighthouse skoru >= 90
+- [ ] DB sorgulari < 100ms
 - [ ] Ajan ilk token < 800ms
-- [ ] Hata boundary'ler (sayfa crash etmemeli)
-- [ ] WebSocket reconnect logic (bağlantı kopunca otomatik yeniden bağlan)
+- [ ] Hata boundary'ler
+- [ ] WebSocket reconnect logic son smoke testleri
 
 ---
 
 ## 4D: Hackathon Sunum Materyalleri
 
-- [ ] Finva PRD (bu proje — ✅ tamamlandı)
-- [ ] Mimari diyagram (draw.io veya Excalidraw)
-- [ ] Demo video (3-5 dakika — loom veya ekran kaydı)
-- [ ] Jüri için soru-cevap hazırlığı:
-  - "Güvenlik nasıl sağlanıyor?" → RLS + JWT + HitL cevabı
-  - "Ajan nasıl çalışıyor?" → LangGraph + Gemini tool calling
-  - "Ölçeklenebilir mi?" → PostgreSQL RLS + Redis cache + multi-model
-  - "Para kazanma modeli?" → Freemium: ücretsiz 2 tablo, Pro'da sınırsız
-  - "Rakiplerden farkı?" → Hazır + özelleştirilebilir + ajan entegrasyonu
+- [ ] Mimari diyagram
+- [ ] Demo video
+- [ ] Juri icin soru-cevap hazirligi
+- [ ] Deploy notlari ve fallback plani
 
 ---
 
-## Jüri Değerlendirme Kriterleri (Tahmin)
+## Juri Degerlendirme Kriterleri
 
-| Kriter | Ağırlık | Finva Stratejisi |
-|--------|---------|-----------------|
-| Yenilikçilik | %25 | NocoBase + AI agent birleşimi |
+| Kriter | Agirlik | Finva Stratejisi |
+|--------|---------|------------------|
+| Yenilikcilik | %25 | NocoBase + AI agent birlesimi |
 | Teknik derinlik | %25 | LangGraph + multi-model + RLS |
-| Kullanılabilirlik | %20 | Demo veriler + smooth UX |
-| Pazar potansiyeli | %15 | Türkiye'de 4M+ KOBİ + 25M yatırımcı |
+| Kullanilabilirlik | %20 | Demo veriler + smooth UX |
+| Pazar potansiyeli | %15 | KOBI ve bireysel finans kullanimi |
 | Sunum kalitesi | %15 | Script + demo video |

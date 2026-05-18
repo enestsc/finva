@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bot, Send, Sparkles } from "lucide-react";
+
+import { AgentMessage } from "@/components/agent/AgentMessage";
+import { TypingIndicator } from "@/components/agent/TypingIndicator";
 import { cn } from "@/lib/utils";
-import { Send, Bot, Sparkles, X, Loader2 } from "lucide-react";
+import { useAuthStore, useNotificationStore } from "@/lib/store";
 import { useSocketStore } from "@/lib/socket";
 
 interface ChatPanelProps {
@@ -14,192 +18,212 @@ interface Message {
   role: "user" | "assistant" | "tool";
   content: string;
   tool_name?: string;
-  timestamp: Date;
+  sources?: string[];
+  timestamp: string;
+  metadata?: {
+    approval?: {
+      approval_id: string;
+      explanation: string;
+      table_display_name: string;
+      change_data: Record<string, unknown>;
+      row_preview: Record<string, unknown>;
+    };
+  };
 }
 
 const SUGGESTED_QUESTIONS = [
   "Toplam borcum ne kadar?",
-  "En yüksek faizli kredim hangisi?",
-  "Bu ay ödeme yapacak mıyım?",
-  "Portföyümün getirisi nedir?",
+  "Portfoyumun getirisi nedir?",
+  "Gecikmis faturalarim hangileri?",
+  "30 gunluk nakit akisim nasil?",
 ];
 
+function mapHistoryMessage(item: Record<string, unknown>): Message {
+  return {
+    id: String(item.id || crypto.randomUUID()),
+    role: (item.role as Message["role"]) || "assistant",
+    content: String(item.content || ""),
+    tool_name: typeof item.tool_name === "string" ? item.tool_name : undefined,
+    sources: Array.isArray(item.sources) ? (item.sources as string[]) : undefined,
+    timestamp: String(item.timestamp || new Date().toISOString()),
+    metadata:
+      item.metadata && typeof item.metadata === "object"
+        ? (item.metadata as Message["metadata"])
+        : undefined,
+  };
+}
+
 export function ChatPanel({ className }: ChatPanelProps) {
+  const { workspace } = useAuthStore();
+  const { addNotification } = useNotificationStore();
+  const { connect, disconnect, send, isConnected, setOnMessage } = useSocketStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [typingTool, setTypingTool] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { send, isConnected } = useSocketStore();
 
-  const scrollToBottom = () => {
+  const canConnect = Boolean(workspace?.id);
+
+  useEffect(() => {
+    if (!workspace?.id) return;
+    connect(workspace.id);
+    return () => disconnect();
+  }, [connect, disconnect, workspace?.id]);
+
+  useEffect(() => {
+    const unsubscribe = setOnMessage((payload) => {
+      const type = payload.type;
+      if (type === "connected") {
+        const history = Array.isArray(payload.history)
+          ? payload.history.map((item) => mapHistoryMessage(item as Record<string, unknown>))
+          : [];
+        setMessages(history);
+        setTypingTool(null);
+        return;
+      }
+
+      if (type === "tool_status") {
+        setTypingTool(typeof payload.tool_name === "string" ? payload.tool_name : "orchestrator");
+        return;
+      }
+
+      if (type === "assistant_message") {
+        setTypingTool(null);
+        setIsSending(false);
+        setMessages((current) => [...current, mapHistoryMessage(payload)]);
+        return;
+      }
+
+      if (type === "notification") {
+        addNotification(payload as any);
+        return;
+      }
+
+      if (type === "error") {
+        setTypingTool(null);
+        setIsSending(false);
+        setMessages((current) => [
+          ...current,
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: String(payload.message || "Ajan tarafinda bir hata olustu."),
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      }
+    });
+
+    return unsubscribe;
+  }, [addNotification, setOnMessage]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  }, [messages, typingTool]);
 
-  useEffect(scrollToBottom, [messages]);
+  const sendMessage = (text: string) => {
+    if (!text.trim() || isSending || !isConnected) return;
 
-  const sendMessage = async (text: string) => {
-    if (!text.trim() || isLoading) return;
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
+    const newMessage: Message = {
+      id: crypto.randomUUID(),
       role: "user",
       content: text,
-      timestamp: new Date(),
+      timestamp: new Date().toISOString(),
     };
-
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((current) => [...current, newMessage]);
     setInput("");
-    setIsLoading(true);
+    setIsSending(true);
+    send({ type: "query", content: text });
+  };
 
-    try {
-      send({ type: "query", content: text });
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now().toString(),
-          role: "assistant",
-          content: "Ajanla bağlantı kurulamadı. Lütfen tekrar deneyin.",
-          timestamp: new Date(),
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
-    }
+  const connectionLabel = useMemo(() => {
+    if (!canConnect) return "Workspace bekleniyor...";
+    return isConnected ? "Bagli" : "Baglaniyor...";
+  }, [canConnect, isConnected]);
+
+  const appendAssistantMessage = (content: string) => {
+    setMessages((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
   };
 
   return (
-    <aside
-      className={cn(
-        "flex flex-col bg-surface-card border-l border-surface-border",
-        className
-      )}
-    >
-      {/* Header */}
-      <div className="px-4 py-4 border-b border-surface-border">
+    <aside className={cn("flex flex-col border-l border-surface-border bg-surface-card", className)}>
+      <div className="border-b border-surface-border px-4 py-4">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-purple-600/20 border border-purple-500/30 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-purple-400" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-600/20">
+            <Sparkles className="h-4 w-4 text-purple-400" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Finva Ajanı</h2>
+            <h2 className="text-sm font-semibold text-white">Finva Ajani</h2>
             <div className="flex items-center gap-1.5">
-              <div
-                className={cn(
-                  "w-1.5 h-1.5 rounded-full",
-                  isConnected ? "bg-positive animate-pulse" : "bg-surface-muted"
-                )}
-              />
-              <span className="text-xs text-surface-muted">
-                {isConnected ? "Bağlı" : "Bağlanıyor..."}
-              </span>
+              <div className={cn("h-1.5 w-1.5 rounded-full", isConnected ? "bg-positive animate-pulse" : "bg-surface-muted")} />
+              <span className="text-xs text-surface-muted">{connectionLabel}</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mesajlar */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-4">
-        {messages.length === 0 && (
-          <div className="text-center py-8">
-            <Bot className="w-12 h-12 text-surface-muted mx-auto mb-3" />
-            <p className="text-sm text-surface-muted mb-1">
-              Finansal sorularınızı sormaya başlayın
-            </p>
-            <p className="text-xs text-surface-muted/60">
-              Gemini 2.0 Flash destekli
-            </p>
+      <div className="flex-1 space-y-4 overflow-y-auto p-4 scrollbar-thin">
+        {messages.length === 0 ? (
+          <div className="py-8 text-center">
+            <Bot className="mx-auto mb-3 h-12 w-12 text-surface-muted" />
+            <p className="mb-1 text-sm text-surface-muted">Finans sorularinizi dogal Turkce ile sorabilirsiniz.</p>
+            <p className="text-xs text-surface-muted/60">Phase 3 ilk dilim: websocket ajan akisi aktif</p>
 
-            {/* Öneri soruları */}
             <div className="mt-6 space-y-2">
-              {SUGGESTED_QUESTIONS.map((q) => (
+              {SUGGESTED_QUESTIONS.map((question) => (
                 <button
-                  key={q}
-                  onClick={() => sendMessage(q)}
-                  className="w-full text-left px-3 py-2 rounded-lg text-xs text-surface-muted hover:text-white hover:bg-white/5 border border-surface-border hover:border-finva-600/50 transition-all"
+                  key={question}
+                  className="w-full rounded-lg border border-surface-border px-3 py-2 text-left text-xs text-surface-muted transition-all hover:border-finva-600/50 hover:bg-white/5 hover:text-white"
+                  onClick={() => sendMessage(question)}
+                  type="button"
                 >
-                  {q}
+                  {question}
                 </button>
               ))}
             </div>
           </div>
-        )}
+        ) : null}
 
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={cn(
-              "flex gap-2 animate-fade-in",
-              msg.role === "user" ? "flex-row-reverse" : "flex-row"
-            )}
-          >
-            {/* Avatar */}
-            {msg.role === "assistant" && (
-              <div className="w-7 h-7 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0 mt-1">
-                <Sparkles className="w-3 h-3 text-purple-400" />
-              </div>
-            )}
-
-            {/* Mesaj balonu */}
-            <div
-              className={cn(
-                "max-w-[80%] px-3 py-2 rounded-xl text-sm",
-                msg.role === "user"
-                  ? "bg-finva-600 text-white rounded-tr-sm"
-                  : "bg-white/5 border border-surface-border text-white rounded-tl-sm"
-              )}
-            >
-              {msg.tool_name && (
-                <div className="flex items-center gap-1 text-xs text-surface-muted mb-1">
-                  <span className="font-mono bg-surface-border px-1.5 py-0.5 rounded text-finva-400">
-                    {msg.tool_name}
-                  </span>
-                </div>
-              )}
-              <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-              <p className="text-xs opacity-50 mt-1 text-right">
-                {msg.timestamp.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
-              </p>
-            </div>
-          </div>
+        {messages.map((message) => (
+          <AgentMessage key={message.id} message={message} onApprovalResolved={appendAssistantMessage} />
         ))}
 
-        {isLoading && (
-          <div className="flex gap-2">
-            <div className="w-7 h-7 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
-              <Sparkles className="w-3 h-3 text-purple-400" />
-            </div>
-            <div className="bg-white/5 border border-surface-border rounded-xl rounded-tl-sm px-4 py-3">
-              <Loader2 className="w-4 h-4 text-finva-400 animate-spin" />
-            </div>
-          </div>
-        )}
+        {typingTool ? <TypingIndicator toolName={typingTool} /> : null}
 
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
-      <div className="p-4 border-t border-surface-border">
+      <div className="border-t border-surface-border p-4">
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
             sendMessage(input);
           }}
-          className="flex gap-2"
         >
-          <input
+          <textarea
+            className="min-h-[44px] flex-1 resize-none rounded-lg border border-surface-border bg-white/5 px-3 py-2 text-sm text-white placeholder:text-surface-muted focus:border-finva-600/50 focus:outline-none"
+            disabled={!isConnected || isSending}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder={isConnected ? "Finansal sorunuzu yazin..." : "Ajan baglantisi bekleniyor..."}
+            rows={2}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Finansal sorunuzu yazın..."
-            className="flex-1 bg-white/5 border border-surface-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-surface-muted focus:outline-none focus:border-finva-600/50 transition-colors"
-            disabled={isLoading}
           />
           <button
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-finva-600 transition-colors hover:bg-finva-700 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!input.trim() || !isConnected || isSending}
             type="submit"
-            disabled={!input.trim() || isLoading}
-            className="w-9 h-9 rounded-lg bg-finva-600 hover:bg-finva-700 flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
           >
-            <Send className="w-4 h-4 text-white" />
+            <Send className="h-4 w-4 text-white" />
           </button>
         </form>
       </div>

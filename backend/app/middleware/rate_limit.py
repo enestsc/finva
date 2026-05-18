@@ -1,8 +1,7 @@
-from fastapi import Request, HTTPException, status
+from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 import redis.asyncio as aioredis
-import time
 from app.core.config import settings
 
 # Rate limit storage (Redis kullanılır)

@@ -1,8 +1,7 @@
-from fastapi import Depends, HTTPException, status, Request, Cookie
+from fastapi import HTTPException, status, Request, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 from typing import Optional
-from app.core.database import get_db
 from app.security.auth import verify_token
 
 

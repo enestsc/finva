@@ -3,7 +3,7 @@ SQLAlchemy Workspace modeli
 """
 
 import uuid
-from sqlalchemy import Boolean, Text, Integer, TIMESTAMP, ForeignKey, CheckConstraint
+from sqlalchemy import Text, TIMESTAMP, ForeignKey, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
 from sqlalchemy.sql import text

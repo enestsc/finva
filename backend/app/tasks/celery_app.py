@@ -8,16 +8,13 @@ Phase 3'te ajan görevleri burada tanımlanacak.
 from celery import Celery
 from app.core.config import settings
 
-import os
 
 celery_app = Celery(
     "finva",
     broker=settings.REDIS_URL,
     backend=settings.REDIS_URL,
     include=[
-        # Phase 3'te buraya eklenir:
-        # "app.tasks.agent_tasks",
-        # "app.tasks.notification_tasks",
+        "app.tasks.notifications",
     ],
 )
 
@@ -40,6 +37,12 @@ celery_app.conf.update(
     task_track_started=True,
     worker_prefetch_multiplier=1,
     task_acks_late=True,
+    beat_schedule={
+        "daily-notification-check": {
+            "task": "finva.notifications.daily_check",
+            "schedule": 60 * 60 * 24,
+        }
+    },
     **_ssl_opts,
 )
 
