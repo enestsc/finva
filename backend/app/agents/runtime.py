@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import google.generativeai as genai
 from sqlalchemy import text
@@ -84,6 +84,55 @@ def has_all_keywords(message: str, keywords: List[str]) -> bool:
 def has_any_keyword(message: str, keywords: List[str]) -> bool:
     normalized = normalize_text(message)
     return any(keyword in normalized for keyword in keywords)
+
+
+def format_short_date(value: str) -> str:
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return value
+    months = {
+        1: "Oca",
+        2: "Sub",
+        3: "Mar",
+        4: "Nis",
+        5: "May",
+        6: "Haz",
+        7: "Tem",
+        8: "Agu",
+        9: "Eyl",
+        10: "Eki",
+        11: "Kas",
+        12: "Ara",
+    }
+    return f"{parsed.day} {months[parsed.month]} {parsed.year}"
+
+
+def history_has_cashflow_context(history: Optional[List[Dict[str, Any]]]) -> bool:
+    if not history:
+        return False
+    for event in reversed(history[-6:]):
+        content = normalize_text(str(event.get("content", "")))
+        sources = [normalize_text(str(source)) for source in event.get("sources", [])]
+        if "nakit acigi" in content or "nakit akis" in content:
+            return True
+        if "nakit_akisi" in sources:
+            return True
+    return False
+
+
+def is_advice_request(message: str) -> bool:
+    normalized = normalize_text(message)
+    advice_keywords = [
+        "oner",
+        "tavsiye",
+        "ne yapmaliyim",
+        "yorum",
+        "elestirel",
+        "analiz et",
+        "iyilestir",
+    ]
+    return any(keyword in normalized for keyword in advice_keywords)
 
 
 async def set_rls_context(user_id: str, db: AsyncSession) -> None:
@@ -165,12 +214,34 @@ async def handle_total_debt(
     db: AsyncSession,
 ) -> AgentResult:
     if context.category == "sirket" and "krediler" not in context.tables and "kredi_kartlari" not in context.tables:
+        personnel = await get_table_rows(workspace_id, user_id, "personel", db)
+        expenses = await get_table_rows(workspace_id, user_id, "sabit_giderler", db)
+
+        total_net = 0.0
+        total_fixed = 0.0
+        active_people = 0
+
+        for item in personnel:
+            if normalize_text(str(item.get("durum", ""))) not in {"aktif", "izinde"}:
+                continue
+            salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
+            total_net += float(salary["net_maas"])
+            active_people += 1
+
+        for item in expenses:
+            if normalize_text(str(item.get("durum", ""))) != "aktif":
+                continue
+            total_fixed += float(item.get("aylik_tutar", 0) or 0)
+
+        operational_total = total_net + total_fixed
         return AgentResult(
             content=(
-                "Bu sirket workspace'inde kredi veya kredi karti borcu tablosu gorunmuyor. "
-                "Istersen aylik net maas odemesi, sabit gider yukunuz veya tahsilat riskinizi hesaplayabilirim."
+                "Bu sirket workspace'inde kredi veya kredi karti borcu kaydi gorunmuyor. "
+                f"Ancak aylik operasyonel yukumlulugunuz yaklasik {format_currency(operational_total)}: "
+                f"net maas odemesi {format_currency(total_net)} ve aktif sabit giderler {format_currency(total_fixed)}. "
+                f"Aktif personel sayisi {active_people}."
             ),
-            sources=context.tables,
+            sources=["personel", "sabit_giderler"],
             tool_name="orchestrator",
         )
 
@@ -369,6 +440,122 @@ async def handle_cashflow_projection(workspace_id: str, user_id: str, db: AsyncS
     )
 
 
+async def handle_cashflow_advice(workspace_id: str, user_id: str, db: AsyncSession) -> AgentResult:
+    invoices = await get_table_rows(workspace_id, user_id, "faturalar", db)
+    expenses = await get_table_rows(workspace_id, user_id, "sabit_giderler", db)
+    personnel = await get_table_rows(workspace_id, user_id, "personel", db)
+    cash_rows = await get_table_rows(workspace_id, user_id, "nakit_akisi", db)
+
+    receivables: List[Dict[str, Any]] = []
+    overdue_total = 0.0
+    overdue_items: List[Dict[str, Any]] = []
+    today = date.today()
+
+    for item in invoices:
+        if normalize_text(str(item.get("durum", ""))) == "odendi":
+            continue
+        due_date = str(item.get("vade_tarihi") or "")
+        amount = float(item.get("tutar", 0) or 0)
+        receivables.append(
+            {
+                "tutar": amount,
+                "beklenen_tarih": due_date,
+                "aciklama": item.get("musteri_adi") or item.get("fatura_no") or "Tahsilat",
+            }
+        )
+        try:
+            overdue_days = max(0, (today - date.fromisoformat(due_date)).days)
+        except ValueError:
+            overdue_days = 0
+        row_status = normalize_text(str(item.get("durum", "")))
+        if overdue_days > 0 or row_status == "gecikmis":
+            overdue_total += amount
+            overdue_items.append(
+                {
+                    "musteri": item.get("musteri_adi") or "Musteri",
+                    "tutar": amount,
+                    "gun": overdue_days,
+                }
+            )
+
+    planned_payments: List[Dict[str, Any]] = []
+    fixed_total = 0.0
+    for item in expenses:
+        if normalize_text(str(item.get("durum", ""))) != "aktif":
+            continue
+        fixed_total += float(item.get("aylik_tutar", 0) or 0)
+        day = min(max(int(item.get("odeme_gunu", 1) or 1), 1), 28)
+        payment_date = date(today.year, today.month, day)
+        if payment_date < today:
+            if today.month == 12:
+                payment_date = date(today.year + 1, 1, day)
+            else:
+                payment_date = date(today.year, today.month + 1, day)
+        planned_payments.append(
+            {
+                "tutar": float(item.get("aylik_tutar", 0) or 0),
+                "odeme_tarihi": payment_date.isoformat(),
+                "aciklama": item.get("gider_adi") or "Sabit gider",
+            }
+        )
+
+    payroll_total = 0.0
+    salary_date = date(today.year, today.month, 1)
+    if salary_date < today:
+        salary_date = date(today.year + 1, 1, 1) if today.month == 12 else date(today.year, today.month + 1, 1)
+
+    for item in personnel:
+        if normalize_text(str(item.get("durum", ""))) in {"ayrildi", "ayrildi"}:
+            continue
+        salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
+        payroll_total += float(salary["net_maas"])
+        planned_payments.append(
+            {
+                "tutar": salary["net_maas"],
+                "odeme_tarihi": salary_date.isoformat(),
+                "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}",
+            }
+        )
+
+    current_cash = 0.0
+    for item in cash_rows:
+        if not parse_bool(item.get("gerceklesti")):
+            continue
+        amount = float(item.get("tutar", 0) or 0)
+        if normalize_text(str(item.get("tur", ""))) == "giris":
+            current_cash += amount
+        else:
+            current_cash -= amount
+
+    projection = calculate_cashflow_projection(
+        bekleyen_tahsilatlar=receivables,
+        planlanan_odemeler=planned_payments,
+        baslangic_kasasi=current_cash,
+        gun_sayisi=30,
+    )
+
+    min_point = projection.get("min_bakiye") or {"tarih": today.isoformat(), "kumulatif": current_cash}
+    worst_date = format_short_date(str(min_point["tarih"]))
+    worst_balance = format_currency(float(min_point["kumulatif"]))
+    top_overdues = sorted(overdue_items, key=lambda row: row["tutar"], reverse=True)[:2]
+    overdue_hint = ", ".join(
+        f"{row['musteri']} {format_currency(row['tutar'])}" for row in top_overdues
+    ) or "gecikmis tahsilat bulunmuyor"
+
+    content = (
+        f"Nakit aciginiz kritik esikte; en dusuk nokta {worst_date} tarihinde {worst_balance}. "
+        f"Bu tabloda ilk baski maas odemeleri {format_currency(payroll_total)} ve aktif sabit giderler {format_currency(fixed_total)}. "
+        f"Gecikmis tahsilatlarin toplami {format_currency(overdue_total)}; once {overdue_hint} tahsilatini hizlandirin. "
+        "Ikinci olarak 7-10 gun icinde zorunlu olmayan giderleri erteleyin veya parcali odeyin. "
+        "Ucuncu olarak maas, SGK ve buyuk gider cikislarini tahsilat tarihleriyle yeniden takvimleyin; gerekirse kisa vadeli tahsilat avansi veya limit tamponu olusturun."
+    )
+    return AgentResult(
+        content=content,
+        sources=["faturalar", "sabit_giderler", "personel", "nakit_akisi"],
+        tool_name="financial_math_tool",
+    )
+
+
 async def handle_total_net_payroll(workspace_id: str, user_id: str, db: AsyncSession) -> AgentResult:
     personnel = await get_table_rows(workspace_id, user_id, "personel", db)
     if not personnel:
@@ -447,7 +634,13 @@ def is_greeting(message: str) -> bool:
     return normalized in greetings
 
 
-async def generate_agent_reply(message: str, workspace_id: str, user_id: str, db: AsyncSession) -> AgentResult:
+async def generate_agent_reply(
+    message: str,
+    workspace_id: str,
+    user_id: str,
+    db: AsyncSession,
+    history: Optional[List[Dict[str, Any]]] = None,
+) -> AgentResult:
     await set_rls_context(user_id, db)
     context = await get_workspace_context(workspace_id, user_id, db)
     normalized = normalize_text(message)
@@ -466,8 +659,14 @@ async def generate_agent_reply(message: str, workspace_id: str, user_id: str, db
     if "gecik" in normalized and "fatura" in normalized:
         return await handle_overdue_invoices(workspace_id, user_id, db)
 
+    if "nakit" in normalized and "akis" in normalized and is_advice_request(message):
+        return await handle_cashflow_advice(workspace_id, user_id, db)
+
     if "nakit" in normalized and "akis" in normalized:
         return await handle_cashflow_projection(workspace_id, user_id, db)
+
+    if is_advice_request(message) and history_has_cashflow_context(history):
+        return await handle_cashflow_advice(workspace_id, user_id, db)
 
     if ("net" in normalized and "odeme" in normalized) or ("maas" in normalized and has_any_keyword(message, ["toplam", "aylik", "net"])):
         if context.category == "sirket" and "personel" in context.tables:

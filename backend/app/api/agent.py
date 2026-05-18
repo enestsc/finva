@@ -175,7 +175,13 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 return
 
             async with AsyncSessionLocal() as db:
-                result = await generate_agent_reply(content, workspace_id, user_id, db)
+                result = await generate_agent_reply(
+                    content,
+                    workspace_id,
+                    user_id,
+                    db,
+                    history=SESSION_HISTORY.get(session_id, []),
+                )
 
             assistant_event = {
                 "id": str(uuid.uuid4()),
