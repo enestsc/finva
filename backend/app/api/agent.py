@@ -41,6 +41,14 @@ def extract_query_param(websocket: WebSocket, key: str) -> Optional[str]:
     return values[0] if values else None
 
 
+async def safe_send_json(websocket: WebSocket, payload: Dict[str, Any]) -> bool:
+    try:
+        await websocket.send_json(payload)
+        return True
+    except WebSocketDisconnect:
+        return False
+
+
 async def log_agent_event(
     user_id: str,
     workspace_id: str,
@@ -115,24 +123,31 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
 
     session_id = extract_query_param(websocket, "session_id") or str(uuid.uuid4())
     await websocket.accept()
-    await websocket.send_json(
+    sent = await safe_send_json(
+        websocket,
         {
             "type": "connected",
             "session_id": session_id,
             "history": SESSION_HISTORY.get(session_id, []),
-        }
+        },
     )
+    if not sent:
+        return
 
     try:
         while True:
             payload = await websocket.receive_json()
             message_type = payload.get("type")
             if message_type == "ping":
-                await websocket.send_json({"type": "pong"})
+                sent = await safe_send_json(websocket, {"type": "pong"})
+                if not sent:
+                    return
                 continue
 
             if message_type != "query":
-                await websocket.send_json({"type": "error", "message": "Bilinmeyen mesaj tipi."})
+                sent = await safe_send_json(websocket, {"type": "error", "message": "Bilinmeyen mesaj tipi."})
+                if not sent:
+                    return
                 continue
 
             content = str(payload.get("content", "") or "").strip()
@@ -148,13 +163,16 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
             SESSION_HISTORY[session_id].append(user_event)
             await log_agent_event(user_id, workspace_id, session_id, "user", content)
 
-            await websocket.send_json(
+            sent = await safe_send_json(
+                websocket,
                 {
                     "type": "tool_status",
                     "tool_name": "orchestrator",
                     "message": "Soru analiz ediliyor...",
-                }
+                },
             )
+            if not sent:
+                return
 
             async with AsyncSessionLocal() as db:
                 result = await generate_agent_reply(content, workspace_id, user_id, db)
@@ -177,6 +195,8 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 result.tool_name,
                 {"sources": result.sources},
             )
-            await websocket.send_json({"type": "assistant_message", **assistant_event})
+            sent = await safe_send_json(websocket, {"type": "assistant_message", **assistant_event})
+            if not sent:
+                return
     except WebSocketDisconnect:
         return
