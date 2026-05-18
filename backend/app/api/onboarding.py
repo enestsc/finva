@@ -14,9 +14,7 @@ import json
 
 from app.core.database import get_db
 from app.middleware.rls import get_current_user_id
-from app.models.user import User
 from app.models.workspace import Workspace
-from app.security.auth import create_access_token
 
 router = APIRouter()
 
@@ -356,6 +354,61 @@ async def setup_onboarding(
         }
 
         for table_name, rows in DEMO_ROWS.items():
+            tid = table_map.get(table_name)
+            if not tid:
+                continue
+            for row_data in rows:
+                await db.execute(
+                    text("""
+                        INSERT INTO user_rows (table_id, workspace_id, user_id, data)
+                        VALUES (:tid, :ws_id, :uid, cast(:data as jsonb))
+                    """),
+                    {
+                        "tid": tid,
+                        "ws_id": str(workspace.id),
+                        "uid": user_id,
+                        "data": json.dumps(row_data, ensure_ascii=False),
+                    }
+                )
+
+    if req.load_demo_data and req.category == "sirket":
+        tables_result = await db.execute(
+            text("SELECT id, name FROM user_tables WHERE workspace_id = :ws_id"),
+            {"ws_id": str(workspace.id)}
+        )
+        table_map = {row[1]: str(row[0]) for row in tables_result.fetchall()}
+
+        sirket_demo_rows = {
+            "faturalar": [
+                {"musteri_adi": "Özkan Giyim A.Ş.", "fatura_no": "FTR-2026-0124", "tutar": 105000, "kdv_dahil": True, "vade_tarihi": "2026-05-31", "durum": "Bekliyor"},
+                {"musteri_adi": "Mavi Moda Ltd.", "fatura_no": "FTR-2026-0118", "tutar": 65040, "kdv_dahil": True, "vade_tarihi": "2026-05-10", "durum": "Gecikmiş"},
+                {"musteri_adi": "Trendyol Mağazacılık", "fatura_no": "FTR-2026-0109", "tutar": 151200, "kdv_dahil": True, "vade_tarihi": "2026-04-25", "durum": "Gecikmiş"},
+                {"musteri_adi": "Koton Perakende A.Ş.", "fatura_no": "FTR-2026-0098", "tutar": 258000, "kdv_dahil": True, "vade_tarihi": "2026-06-15", "durum": "Bekliyor"},
+            ],
+            "nakit_akisi": [
+                {"aciklama": "Açılış Kasası", "tur": "Giriş", "tutar": 42000, "tarih": "2026-05-18", "kategori": "Kasa", "gerceklesti": True},
+                {"aciklama": "Elektrik Ödemesi", "tur": "Çıkış", "tutar": 28000, "tarih": "2026-05-20", "kategori": "Fatura", "gerceklesti": False},
+                {"aciklama": "Özkan Giyim Tahsilatı", "tur": "Giriş", "tutar": 105000, "tarih": "2026-05-31", "kategori": "Tahsilat", "gerceklesti": False},
+                {"aciklama": "Koton Tahsilatı", "tur": "Giriş", "tutar": 258000, "tarih": "2026-06-15", "kategori": "Tahsilat", "gerceklesti": False},
+                {"aciklama": "SGK Ödemesi", "tur": "Çıkış", "tutar": 52000, "tarih": "2026-06-23", "kategori": "Yasal", "gerceklesti": False},
+            ],
+            "personel": [
+                {"ad_soyad": "Mehmet Kaya", "pozisyon": "Üretim Şefi", "brut_maas": 35000, "ise_baslama": "2018-03-01", "durum": "Aktif"},
+                {"ad_soyad": "Ayşe Demir", "pozisyon": "Kalite Kontrol", "brut_maas": 28000, "ise_baslama": "2019-06-15", "durum": "Aktif"},
+                {"ad_soyad": "Hasan Yıldız", "pozisyon": "Makine Operatörü", "brut_maas": 22000, "ise_baslama": "2020-09-01", "durum": "Aktif"},
+                {"ad_soyad": "Fatma Şahin", "pozisyon": "Muhasebe", "brut_maas": 32000, "ise_baslama": "2019-01-15", "durum": "Aktif"},
+                {"ad_soyad": "Ali Çelik", "pozisyon": "Satış Müdürü", "brut_maas": 42000, "ise_baslama": "2018-07-01", "durum": "Aktif"},
+            ],
+            "sabit_giderler": [
+                {"gider_adi": "Fabrika Kirası", "kategori": "Kira", "aylik_tutar": 45000, "odeme_gunu": 1, "durum": "Aktif"},
+                {"gider_adi": "Elektrik", "kategori": "Fatura", "aylik_tutar": 28000, "odeme_gunu": 15, "durum": "Aktif"},
+                {"gider_adi": "Doğalgaz", "kategori": "Fatura", "aylik_tutar": 12000, "odeme_gunu": 15, "durum": "Aktif"},
+                {"gider_adi": "Muhasebe Hizmeti", "kategori": "Diğer", "aylik_tutar": 8500, "odeme_gunu": 5, "durum": "Aktif"},
+                {"gider_adi": "SGK İşveren Payı", "kategori": "Sigorta", "aylik_tutar": 52000, "odeme_gunu": 23, "durum": "Aktif"},
+            ],
+        }
+
+        for table_name, rows in sirket_demo_rows.items():
             tid = table_map.get(table_name)
             if not tid:
                 continue
