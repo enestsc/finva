@@ -27,6 +27,8 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 - [x] Tool status ve assistant message render ediliyor
 - [x] Basit source gosterimi eklendi
 - [x] Sirket baglaminda `toplam net odeme` ve genel yardim sorulari daha anlamli yanit veriyor
+- [x] Nakit akisi acigi sonrasi gelen takip sorulari artik aksiyon onerisine donusuyor
+- [x] Sirket baglaminda `toplam borc` sorusu operasyonel yukumluluk ozeti verebiliyor
 - [ ] Ayrik `components/agent/*` parcali mimari
 - [ ] Approval card entegrasyonu chat akisina baglamak
 
@@ -54,3 +56,4 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 3. Schema cache injection dongusu
 4. Notification kurallarinin gercek veriyle calismasi
 5. Approval akisini websocket ajan katmanina baglama
+6. Tam stateful follow-up planning ve uzun baglam hafizasini ekleme

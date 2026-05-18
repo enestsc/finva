@@ -26,6 +26,9 @@
 - Runtime sirket workspace'inde veri yoksa `0` demek yerine durumu aciklayacak sekilde sertlestirildi
 - `toplam net odemem ne kadar` sorusu personel net maas toplamiyla cevaplanir hale geldi
 - Genel / desteklenmeyen sorular icin calisan Gemini fallback'i dogrulandi
+- Sirket workspace'inde `toplam borc` sorusu operasyonel yukumluluk ozeti verecek sekilde gelistirildi
+- Nakit acigi sonrasi gelen oneri / yorum follow-up sorulari artik onceki baglamdan anlasilip aksiyon cevabi donuyor
+- Backend Dockerfile Railway icin `PORT` env degiskeni destekler hale getirildi
 
 ---
 
