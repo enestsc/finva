@@ -52,5 +52,5 @@
 
 ## Bilinen Sinirlar
 
-- Ilk dilimde agent routing hala kuralli agirlikli; tam LangGraph orkestrasyonu henuz yok
+- LangGraph orkestrasyonu aktif olsa da tool sayisi henuz borc, portfoy, nakit akisi, fatura ve onay akislarina odakli
 - Bildirim UI hala sidebar mini panel seviyesinde; daha zengin header/dropdown deneyimi sonraki fazda polish edilebilir
