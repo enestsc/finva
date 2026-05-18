@@ -17,6 +17,7 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 - [x] Cookie veya token bazli auth kontrolu eklendi
 - [x] `session_id` uretimi ve history replay altyapisi eklendi
 - [x] Basit tool status event akisi eklendi
+- [x] Gemini fallback calisir hale getirildi
 - [ ] LangGraph graph
 - [ ] Reconnect sonrasi tam message restore testi
 
@@ -25,6 +26,7 @@ Kullaniciya dogal Turkce soru-cevap, tool routing, websocket uzerinden gercek za
 - [x] Suggested questions aktif
 - [x] Tool status ve assistant message render ediliyor
 - [x] Basit source gosterimi eklendi
+- [x] Sirket baglaminda `toplam net odeme` ve genel yardim sorulari daha anlamli yanit veriyor
 - [ ] Ayrik `components/agent/*` parcali mimari
 - [ ] Approval card entegrasyonu chat akisina baglamak
 

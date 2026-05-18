@@ -23,6 +23,9 @@
 - Notification REST endpoint'leri eklendi
 - Sidebar mini bildirim paneli eklendi
 - Celery notification task iskeleti eklendi
+- Runtime sirket workspace'inde veri yoksa `0` demek yerine durumu aciklayacak sekilde sertlestirildi
+- `toplam net odemem ne kadar` sorusu personel net maas toplamiyla cevaplanir hale geldi
+- Genel / desteklenmeyen sorular icin calisan Gemini fallback'i dogrulandi
 
 ---
 
