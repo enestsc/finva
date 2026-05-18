@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -9,15 +10,20 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Finva — Ajan Destekli Finansal Platform",
+  title: "Finva | Ajan Destekli Finansal Platform",
   description:
-    "Bireysel ve kurumsal finansal verilerinizi yönetin. Gemini AI ile Türkçe doğal dil sorguları, senaryo analizi ve proaktif finansal tavsiye.",
-  keywords: ["finans", "yapay zeka", "bütçe", "yatırım", "borç yönetimi"],
+    "Bireysel ve sirket finansinizi yonetin. Finva ile dogal Turkce sorular, senaryo analizi ve proaktif finansal tavsiye alin.",
+  keywords: ["finans", "yapay zeka", "butce", "yatirim", "borc yonetimi", "nakit akisi"],
   authors: [{ name: "Finva Team" }],
   openGraph: {
-    title: "Finva — Ajan Destekli Finansal Platform",
-    description: "Finansal verilerinizi AI ile yönetin",
+    title: "Finva | Ajan Destekli Finansal Platform",
+    description: "Finansal verilerinizi AI ile yonetin.",
     type: "website",
+  },
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
   },
 };
 
@@ -27,8 +33,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="tr" className="dark">
-      <body className={`${inter.variable} font-sans antialiased bg-surface text-white`}>
+    <html className="dark" lang="tr">
+      <body className={`${inter.variable} bg-surface font-sans text-white antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

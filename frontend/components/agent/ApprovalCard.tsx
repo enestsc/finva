@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 
@@ -39,12 +40,17 @@ export function ApprovalCard({ approval, onResolved }: ApprovalCardProps) {
   const previewItems = Object.entries(approval.row_preview).slice(0, 3);
 
   return (
-    <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+    <motion.div
+      animate={{ opacity: 1, x: 0 }}
+      className="mt-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 shadow-lg shadow-amber-500/5"
+      initial={{ opacity: 0, x: 18 }}
+      transition={{ duration: 0.22 }}
+    >
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Onay Gerekiyor</p>
       <p className="mt-2 text-sm text-white">{approval.explanation}</p>
       <p className="mt-2 text-xs text-surface-muted">Tablo: {approval.table_display_name}</p>
       {previewItems.length ? (
-        <div className="mt-3 space-y-1 rounded-lg border border-surface-border bg-black/10 p-2 text-xs text-surface-muted">
+        <div className="mt-3 space-y-1 rounded-xl border border-surface-border bg-black/10 p-2 text-xs text-surface-muted">
           {previewItems.map(([key, value]) => (
             <div key={key} className="flex items-center justify-between gap-3">
               <span className="font-medium text-white/80">{key}</span>
@@ -80,6 +86,6 @@ export function ApprovalCard({ approval, onResolved }: ApprovalCardProps) {
           Durum: {status === "approved" ? "Onaylandi" : "Reddedildi"}
         </p>
       ) : null}
-    </div>
+    </motion.div>
   );
 }

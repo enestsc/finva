@@ -11,6 +11,7 @@ import {
   ArrowDownRight,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   PieChart,
   Pie,
@@ -180,11 +181,12 @@ export default function YatirimPage() {
   if (!portfoyTable) {
     return (
       <div className="p-6">
-        <div className="p-8 rounded-xl bg-gray-900/40 border border-dashed border-gray-700 text-center">
-          <TrendingUp className="w-10 h-10 text-gray-600 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-white mb-2">Portföy tablosu bulunamadı</h3>
-          <p className="text-sm text-gray-400">Onboarding'de "Yatırım Portföyü" modülünü seçin.</p>
-        </div>
+        <EmptyState
+          className="bg-gray-900/40"
+          description='Onboarding asamasinda "Yatirim Portfoyu" modulunu secerek bu bolumu etkinlestirebilirsiniz.'
+          icon={TrendingUp}
+          title="Portfoy tablosu bulunamadi"
+        />
       </div>
     );
   }
@@ -285,11 +287,15 @@ export default function YatirimPage() {
             {rowsLoading ? (
               <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
-              <div className="py-8 text-center">
-                <p className="text-gray-500 text-sm">Henüz varlık yok</p>
-                <button onClick={() => setShowModal(true)} className="text-emerald-400 text-sm hover:text-emerald-300 mt-2">
-                  + Varlık ekle
-                </button>
+              <div className="p-4">
+                <EmptyState
+                  actionLabel="Varlik ekle"
+                  className="border-gray-800 bg-transparent py-8"
+                  description="Portfoyunuz henuz bos. Ilk varligi eklediginizde dagilim ve getiri kartlari canlanir."
+                  icon={TrendingUp}
+                  onAction={() => setShowModal(true)}
+                  title="Portfoyde varlik yok"
+                />
               </div>
             ) : (
               <table className="w-full text-sm">

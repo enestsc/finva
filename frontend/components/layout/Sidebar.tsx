@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   Bell,
+  CheckCheck,
   ChevronRight,
   CreditCard,
   LayoutDashboard,
@@ -22,6 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { notificationsApi } from "@/lib/api";
 import { useAuthStore, useNotificationStore } from "@/lib/store";
+import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 interface SidebarProps {
@@ -46,8 +48,11 @@ const SIRKET_NAV = [
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
   const { user, workspace, logout } = useAuthStore();
-  const { notifications, unreadCount, setNotifications } = useNotificationStore();
+  const { notifications, unreadCount, setNotifications, markAsRead, markAllAsRead } = useNotificationStore();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [activeNotificationId, setActiveNotificationId] = useState<string | null>(null);
+  const toast = useToast();
 
   const notificationsQuery = useQuery({
     queryKey: ["notifications"],
@@ -66,6 +71,33 @@ export function Sidebar({ className }: SidebarProps) {
   const categoryLabel = workspace?.category === "sirket" ? "Sirket" : "Bireysel";
   const categoryColor = workspace?.category === "sirket" ? "text-purple-400" : "text-blue-400";
   const latestNotifications = useMemo(() => notifications.slice(0, 5), [notifications]);
+
+  const handleMarkAsRead = async (notificationId: string) => {
+    if (activeNotificationId) return;
+    setActiveNotificationId(notificationId);
+    try {
+      await notificationsApi.markAsRead(notificationId);
+      markAsRead(notificationId);
+    } catch (error) {
+      toast.error("Bildirim guncellenemedi", error instanceof Error ? error.message : "Lutfen tekrar deneyin.");
+    } finally {
+      setActiveNotificationId(null);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    if (!unreadCount || markingAll) return;
+    setMarkingAll(true);
+    try {
+      await notificationsApi.markAllAsRead();
+      markAllAsRead();
+      toast.success("Bildirimler temizlendi", "Tum bildirimler okundu olarak isaretlendi.");
+    } catch (error) {
+      toast.error("Bildirimler guncellenemedi", error instanceof Error ? error.message : "Lutfen tekrar deneyin.");
+    } finally {
+      setMarkingAll(false);
+    }
+  };
 
   return (
     <aside className={cn("flex flex-col border-r border-surface-border bg-surface-card", className)}>
@@ -122,13 +154,49 @@ export function Sidebar({ className }: SidebarProps) {
           </button>
           {notificationsOpen ? (
             <div className="space-y-2 border-t border-surface-border px-3 py-3">
-              {latestNotifications.length > 0 ? (
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-surface-muted">Son bildirimler</p>
+                <button
+                  className="inline-flex items-center gap-1 text-[11px] text-finva-400 transition-colors hover:text-finva-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={!unreadCount || markingAll}
+                  onClick={handleMarkAllAsRead}
+                  type="button"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  {markingAll ? "Isleniyor" : "Tumunu oku"}
+                </button>
+              </div>
+              {notificationsQuery.isLoading ? (
+                <div className="space-y-2">
+                  <div className="h-14 animate-pulse rounded-lg bg-white/5" />
+                  <div className="h-14 animate-pulse rounded-lg bg-white/5" />
+                  <div className="h-14 animate-pulse rounded-lg bg-white/5" />
+                </div>
+              ) : latestNotifications.length > 0 ? (
                 latestNotifications.map((item) => (
-                  <div className="rounded-lg bg-white/5 p-2" key={item.id}>
-                    <p className="text-xs font-medium text-white">{item.title}</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-surface-muted">{item.body}</p>
-                  </div>
+                  <button
+                    className={cn(
+                      "block w-full rounded-lg border p-2 text-left transition-colors",
+                      item.is_read
+                        ? "border-white/5 bg-white/5"
+                        : "border-finva-600/20 bg-finva-600/10 hover:border-finva-600/40",
+                    )}
+                    disabled={activeNotificationId === item.id}
+                    key={item.id}
+                    onClick={() => handleMarkAsRead(item.id)}
+                    type="button"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium text-white">{item.title}</p>
+                        <p className="mt-1 line-clamp-2 text-xs text-surface-muted">{item.body}</p>
+                      </div>
+                      {!item.is_read ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-finva-400" /> : null}
+                    </div>
+                  </button>
                 ))
+              ) : notificationsQuery.isError ? (
+                <p className="text-xs text-red-300">Bildirimler yuklenemedi.</p>
               ) : (
                 <p className="text-xs text-surface-muted">Gosterilecek bildirim yok.</p>
               )}

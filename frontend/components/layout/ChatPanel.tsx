@@ -8,6 +8,7 @@ import { TypingIndicator } from "@/components/agent/TypingIndicator";
 import { cn } from "@/lib/utils";
 import { useAuthStore, useNotificationStore } from "@/lib/store";
 import { useSocketStore } from "@/lib/socket";
+import { useToast } from "@/lib/toast";
 
 interface ChatPanelProps {
   className?: string;
@@ -57,6 +58,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
   const { workspace } = useAuthStore();
   const { addNotification } = useNotificationStore();
   const { connect, disconnect, send, isConnected, setOnMessage } = useSocketStore();
+  const toast = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -97,18 +99,24 @@ export function ChatPanel({ className }: ChatPanelProps) {
 
       if (type === "notification") {
         addNotification(payload as any);
+        toast.show({
+          title: String(payload.title || "Yeni bildirim"),
+          description: String(payload.body || "Finva yeni bir durum paylasti."),
+        });
         return;
       }
 
       if (type === "error") {
         setTypingTool(null);
         setIsSending(false);
+        const message = String(payload.message || "Ajan tarafinda bir hata olustu.");
+        toast.error("Ajan yanit veremedi", message);
         setMessages((current) => [
           ...current,
           {
             id: crypto.randomUUID(),
             role: "assistant",
-            content: String(payload.message || "Ajan tarafinda bir hata olustu."),
+            content: message,
             timestamp: new Date().toISOString(),
           },
         ]);
@@ -116,7 +124,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
     });
 
     return unsubscribe;
-  }, [addNotification, setOnMessage]);
+  }, [addNotification, setOnMessage, toast]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
