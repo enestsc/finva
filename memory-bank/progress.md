@@ -47,3 +47,11 @@
 ## Sonraki Faz
 
 1. Phase 4 deploy, polish ve demo akislarina gec
+
+## Phase 4 - Ilk Polish Dilimi
+
+- Global toast sistemi eklendi
+- Dashboard loading skeleton'i eklendi
+- Uygulama geneli error ve global-error ekranlari eklendi
+- Notification mini paneli "okundu" ve "tumunu oku" aksiyonlariyla iyilestirildi
+- Chat panel websocket notification/error event'leri toast ile gorunur hale getirildi

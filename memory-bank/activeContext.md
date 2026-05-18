@@ -68,3 +68,12 @@
 - Railway/Vercel deploy smoke testleri ve environment temizligi
 - Demo senaryosu icin kritik ekranlarda UX ve loading polish'i
 - Chat, approval ve notification akislari icin final smoke test turu
+
+## Phase 4 Bu Oturumda Baslananlar
+
+- Global toast altyapisi eklendi
+- Dashboard route grubu icin loading skeleton eklendi
+- `app/error.tsx` ve `app/global-error.tsx` ile hata boundary ekranlari eklendi
+- Sidebar bildirim paneli okunmus isaretleme ve "tumunu oku" aksiyonlariyla iyilestirildi
+- Chat panel websocket error ve notification event'leri toast ile gorunur hale getirildi
+- `npm exec tsc -- --noEmit` ile frontend typecheck dogrulandi

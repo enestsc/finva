@@ -62,9 +62,9 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 
 ## 4B: UI Polish Listesi
 
-- [ ] Yukleme skeleton'lari
+- [x] Yukleme skeleton'lari
 - [ ] Bos durum gorselleri
-- [ ] Basari/hata toast bildirimleri
+- [x] Basari/hata toast bildirimleri
 - [ ] Ajan "dusunuyor" animasyonu
 - [ ] Onay karti animasyonu
 - [ ] Dashboard responsive iyilestirmeleri
@@ -78,8 +78,18 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 - [ ] Lighthouse skoru >= 90
 - [ ] DB sorgulari < 100ms
 - [ ] Ajan ilk token < 800ms
-- [ ] Hata boundary'ler
+- [x] Hata boundary'ler
 - [ ] WebSocket reconnect logic son smoke testleri
+
+---
+
+## Ilk Tamamlanan Dilim
+
+- Global toast altyapisi `Providers` uzerinden uygulamaya eklendi
+- Dashboard route grubu icin yukleme skeleton ekranlari eklendi
+- `app/error.tsx` ve `app/global-error.tsx` ile uygulama geneli hata fallback ekranlari eklendi
+- Sidebar bildirim paneli okunmus isaretleme ve tumunu okuma aksiyonlariyla iyilestirildi
+- Chat panel websocket kaynakli error ve notification olaylarini gorunur toast mesajlarina tasidi
 
 ---
 
