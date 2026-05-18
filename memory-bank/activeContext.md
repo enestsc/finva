@@ -77,3 +77,4 @@
 - Sidebar bildirim paneli okunmus isaretleme ve "tumunu oku" aksiyonlariyla iyilestirildi
 - Chat panel websocket error ve notification event'leri toast ile gorunur hale getirildi
 - `npm exec tsc -- --noEmit` ile frontend typecheck dogrulandi
+- Dashboard layout mobil/tablet icin drawer tabanli sidebar ve ajan paneliyle responsive hale getirildi

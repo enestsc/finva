@@ -67,7 +67,7 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 - [x] Basari/hata toast bildirimleri
 - [ ] Ajan "dusunuyor" animasyonu
 - [ ] Onay karti animasyonu
-- [ ] Dashboard responsive iyilestirmeleri
+- [x] Dashboard responsive iyilestirmeleri
 - [ ] Dark mode (opsiyonel)
 - [ ] Finva logo ve favicon
 
@@ -90,6 +90,7 @@ SENARYO: Fatma, Haziran ayindaki nakit durumunu degerlendiriyor.
 - `app/error.tsx` ve `app/global-error.tsx` ile uygulama geneli hata fallback ekranlari eklendi
 - Sidebar bildirim paneli okunmus isaretleme ve tumunu okuma aksiyonlariyla iyilestirildi
 - Chat panel websocket kaynakli error ve notification olaylarini gorunur toast mesajlarina tasidi
+- Dashboard layout mobil/tablet icin drawer tabanli responsive yapida guclendirildi
 
 ---
 

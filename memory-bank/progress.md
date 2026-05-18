@@ -55,3 +55,4 @@
 - Uygulama geneli error ve global-error ekranlari eklendi
 - Notification mini paneli "okundu" ve "tumunu oku" aksiyonlariyla iyilestirildi
 - Chat panel websocket notification/error event'leri toast ile gorunur hale getirildi
+- Dashboard layout mobil/tablet icin responsive drawer yapisina alindi
