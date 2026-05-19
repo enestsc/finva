@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, CheckCircle2, Loader2 } from "lucide-react";
@@ -27,7 +27,7 @@ const DEMO_STEP: SetupStep = {
   duration: 1200,
 };
 
-export default function OnboardingSetupPage() {
+function OnboardingSetupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setWorkspace } = useAuthStore();
@@ -177,5 +177,13 @@ export default function OnboardingSetupPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function OnboardingSetupPage() {
+  return (
+    <Suspense>
+      <OnboardingSetupContent />
+    </Suspense>
   );
 }
