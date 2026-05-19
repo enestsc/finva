@@ -24,13 +24,14 @@ from app.schemas.auth import (
     UserResponse, WorkspaceResponse, MeResponse, RefreshResponse
 )
 from app.middleware.rls import get_current_user_id
+from app.core.config import settings
 
 router = APIRouter()
 
-# Cookie ayarları
+# Cookie ayarları — cross-origin (Vercel → Railway) için production'da SameSite=None; Secure=True zorunlu
 COOKIE_HTTPONLY = True
-COOKIE_SECURE = False  # Production'da True (HTTPS)
-COOKIE_SAMESITE = "lax"
+COOKIE_SECURE = settings.is_production
+COOKIE_SAMESITE = "none" if settings.is_production else "lax"
 ACCESS_COOKIE_MAX_AGE = 60 * 15       # 15 dakika
 REFRESH_COOKIE_MAX_AGE = 60 * 60 * 24 * 7  # 7 gün
 
