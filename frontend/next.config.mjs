@@ -3,12 +3,18 @@ const nextConfig = {
   // Strict mode açık — React double-render uyarıları
   reactStrictMode: true,
 
-  // API proxy (development'ta CORS sorununu önler)
+  // API proxy — tüm /api/* isteklerini backend'e yönlendirir
+  // BACKEND_URL: server-only (Vercel dashboard'da ekle, NEXT_PUBLIC_ prefix yok)
+  // NEXT_PUBLIC_API_URL: fallback (zaten Vercel'de varsa yeterli)
   async rewrites() {
+    const backendUrl =
+      process.env.BACKEND_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:8000';
     return [
       {
         source: "/api/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/:path*`,
+        destination: `${backendUrl}/api/:path*`,
       },
     ];
   },
