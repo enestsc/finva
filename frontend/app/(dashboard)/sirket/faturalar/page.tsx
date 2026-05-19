@@ -169,8 +169,8 @@ export default function FaturalarPage() {
       <div className="p-6">
         <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-950/60 p-8 text-center">
           <Receipt className="mx-auto mb-3 h-10 w-10 text-gray-600" />
-          <h2 className="text-lg font-semibold text-white">Fatura tablosu bulunamadi</h2>
-          <p className="mt-2 text-sm text-gray-400">Onboarding sirasinda bu modulu secince burada kayitlar gorunecek.</p>
+          <h2 className="text-lg font-semibold text-white">Fatura tablosu bulunamadı</h2>
+          <p className="mt-2 text-sm text-gray-400">Onboarding sırasında bu modülü seçince burada kayıtlar görünecek.</p>
         </div>
       </div>
     );
@@ -184,7 +184,7 @@ export default function FaturalarPage() {
             <Receipt className="h-6 w-6 text-blue-300" />
             Faturalar
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Tahsilat, gecikme ve musteri riskini tek ekranda yonetin.</p>
+          <p className="mt-1 text-sm text-gray-400">Tahsilat, gecikme ve müşteri riskini tek ekranda yönetin.</p>
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500"
@@ -217,7 +217,7 @@ export default function FaturalarPage() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
               <input
                 className="w-full rounded-lg border border-gray-700 bg-gray-900 py-2 pl-10 pr-3 text-sm text-white focus:border-blue-500 focus:outline-none lg:w-72"
-                placeholder="Musteri veya fatura ara..."
+                placeholder="Müşteri veya fatura ara..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -228,7 +228,7 @@ export default function FaturalarPage() {
               Toplam bekleyen: <strong className="text-white">{formatCurrency(totals.pending)}</strong>
             </span>
             <span className="text-gray-300">
-              Gecikmis: <strong className="text-red-300">{formatCurrency(totals.overdue)}</strong>
+              Gecikmiş: <strong className="text-red-300">{formatCurrency(totals.overdue)}</strong>
             </span>
           </div>
         </div>
@@ -236,7 +236,7 @@ export default function FaturalarPage() {
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-orange-300" />
-            <h2 className="text-sm font-semibold text-white">Musteri risk analizi</h2>
+            <h2 className="text-sm font-semibold text-white">Müşteri risk analizi</h2>
           </div>
           {highRiskCustomers.length > 0 ? (
             <div className="space-y-3">
@@ -246,7 +246,7 @@ export default function FaturalarPage() {
                     <div>
                       <p className="font-medium text-white">{item.musteri}</p>
                       <p className="mt-1 text-xs text-gray-400">
-                        {item.gecikmis_fatura_sayisi} gecikmis fatura · ort. {item.ortalama_gecikme_gunu} gun
+                        {item.gecikmis_fatura_sayisi} gecikmiş fatura · ort. {item.ortalama_gecikme_gunu} gün
                       </p>
                     </div>
                     <span className={`rounded-full border px-2 py-1 text-xs ${getRiskClasses(item.risk)}`}>
@@ -258,26 +258,26 @@ export default function FaturalarPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Riskli musteri kaydi gorunmuyor.</div>
+            <div className="text-sm text-gray-500">Riskli müşteri kaydı görünmüyor.</div>
           )}
         </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[520px] overflow-y-auto scrollbar-thin">
           {rowsQuery.isLoading ? (
-            <div className="p-8 text-center text-sm text-gray-500">Faturalar yukleniyor...</div>
+            <div className="p-8 text-center text-sm text-gray-500">Faturalar yükleniyor...</div>
           ) : filteredRows.length > 0 ? (
             <table className="w-full min-w-[980px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
                 <tr>
                   <th className="px-4 py-3">Fatura No</th>
-                  <th className="px-4 py-3">Musteri</th>
+                  <th className="px-4 py-3">Müşteri</th>
                   <th className="px-4 py-3">Tutar</th>
                   <th className="px-4 py-3">Vade</th>
                   <th className="px-4 py-3">Gecikme</th>
                   <th className="px-4 py-3">Durum</th>
-                  <th className="px-4 py-3 text-right">Islem</th>
+                  <th className="px-4 py-3 text-right">İşlem</th>
                 </tr>
               </thead>
               <tbody>
@@ -288,7 +288,7 @@ export default function FaturalarPage() {
                     <td className="px-4 py-3 text-white">{formatCurrency(row.amount)}</td>
                     <td className="px-4 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
                     <td className={`px-4 py-3 ${getOverdueClasses(row.overdueDays)}`}>
-                      {row.overdueDays > 0 ? `${row.overdueDays} gun` : "0 gun"}
+                      {row.overdueDays > 0 ? `${row.overdueDays} gün` : "0 gün"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full border px-2 py-1 text-xs ${getStatusClasses(row.derivedStatus)}`}>
@@ -311,8 +311,8 @@ export default function FaturalarPage() {
                                 action: "UPDATE",
                                 row,
                                 changeData: { durum: "Ödendi" },
-                                explanation: `${row.data.musteri_adi || "Bu fatura"} kaydi "Ödendi" olarak isaretlenecek.`,
-                                title: "Faturayi odendi olarak isaretle",
+                                explanation: `${row.data.musteri_adi || "Bu fatura"} kaydı "Ödendi" olarak işaretlenecek.`,
+                                title: "Faturayı ödendi olarak işaretle",
                               })
                             }
                             type="button"
@@ -327,8 +327,8 @@ export default function FaturalarPage() {
                               action: "DELETE",
                               row,
                               changeData: {},
-                              explanation: `${row.data.fatura_no || "Secilen kayit"} kalici olarak listeden gizlenecek.`,
-                              title: "Fatura kaydini sil",
+                              explanation: `${row.data.fatura_no || "Seçilen kayıt"} kalıcı olarak listeden gizlenecek.`,
+                              title: "Fatura kaydını sil",
                             })
                           }
                           type="button"
@@ -342,7 +342,7 @@ export default function FaturalarPage() {
               </tbody>
             </table>
           ) : (
-            <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun fatura bulunamadi.</div>
+            <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun fatura bulunamadı.</div>
           )}
         </div>
       </div>
@@ -350,7 +350,7 @@ export default function FaturalarPage() {
       {showCreateModal ? (
         <CompanyRowModal
           table={faturalarTable}
-          title="Yeni fatura olustur"
+          title="Yeni fatura oluştur"
           onClose={() => setShowCreateModal(false)}
           onSave={(payload) => addMutation.mutate(payload)}
         />
@@ -359,11 +359,11 @@ export default function FaturalarPage() {
       {editingRow ? (
         <CompanyRowModal
           table={faturalarTable}
-          title="Fatura kaydini duzenle"
+          title="Fatura kaydını düzenle"
           initialData={editingRow.data}
           onClose={() => setEditingRow(null)}
           onSave={(payload) => editMutation.mutate({ rowId: editingRow.id, data: payload })}
-          submitLabel="Guncelle"
+          submitLabel="Güncelle"
         />
       ) : null}
 
@@ -371,7 +371,7 @@ export default function FaturalarPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
           <div className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-6 shadow-2xl">
             <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Fatura detayi</h3>
+              <h3 className="text-lg font-semibold text-white">Fatura detayı</h3>
               <button className="text-gray-400 hover:text-white" onClick={() => setDetailRow(null)} type="button">
                 Kapat
               </button>

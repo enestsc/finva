@@ -83,6 +83,12 @@ def has_any_keyword(message: str, keywords: List[str]) -> bool:
     return any(keyword in normalized for keyword in keywords)
 
 
+def has_any_keyword_word(message: str, keywords: List[str]) -> bool:
+    """Exact whole-word match to avoid substring collisions (e.g. 'sil' inside 'karsilastir')."""
+    words = set(normalize_text(message).split())
+    return bool(words.intersection(keywords))
+
+
 def format_short_date(value: str) -> str:
     try:
         parsed = date.fromisoformat(value)
@@ -130,7 +136,59 @@ def is_greeting(message: str) -> bool:
     return normalized in greetings
 
 
-def build_gemini_prompt(message: str, context: WorkspaceContext, schema: Dict[str, Any]) -> str:
+_CONTINUATION_WORDS = frozenset({
+    "bul", "listele", "goster", "yap", "tamam", "evet", "devam",
+    "hesapla", "getir", "ara", "bak", "hepsini", "hepsi", "peki", "lutfen",
+})
+
+
+def is_continuation_command(message: str) -> bool:
+    """True when the message is a short generic command with no domain-specific content."""
+    words = set(normalize_text(message).split())
+    return bool(words) and len(words) <= 2 and words.issubset(_CONTINUATION_WORDS)
+
+
+def infer_route_from_history(history: List[Dict[str, Any]]) -> str:
+    """Look at recent assistant messages to determine the most relevant route for a follow-up command."""
+    for event in reversed(history[-6:]):
+        if event.get("role") != "assistant":
+            continue
+        sources = event.get("sources", [])
+        content = normalize_text(str(event.get("content", "")))
+        if "personel" in sources or "personel" in content or "calisan" in content or "maas" in content:
+            return "personnel_lookup"
+        if "portfoy" in sources or "portfoy" in content:
+            return "portfolio_advice"
+        if "faturalar" in sources and "nakit" not in content:
+            return "overdue"
+        if "nakit_akisi" in sources or "nakit acig" in content or "nakit akis" in content:
+            return "cashflow_projection"
+        if "sabit_giderler" in sources or "gider kategoris" in content:
+            return "expense_breakdown"
+        if "krediler" in sources or "kredi_kartlari" in sources or "toplam borc" in content:
+            return "debt"
+    return "fallback"
+
+
+def get_effective_intent(message: str, history: Optional[List[Dict[str, Any]]]) -> str:
+    """For a short follow-up command, return the last substantive user message to restore context."""
+    if not is_continuation_command(message) or not history:
+        return message
+    for event in reversed(history[-10:]):
+        if event.get("role") == "user":
+            prev = str(event.get("content", ""))
+            if prev and not is_continuation_command(prev) and len(prev.split()) > 2:
+                return prev
+    return message
+
+
+def build_gemini_prompt(
+    message: str,
+    context: WorkspaceContext,
+    schema: Dict[str, Any],
+    history: Optional[List[Dict[str, Any]]] = None,
+    data_context: str = "",
+) -> str:
     tables = ", ".join(context.tables) if context.tables else "tablo bulunamadi"
     modules = ", ".join(context.active_modules) if context.active_modules else "modul bulunamadi"
     schema_lines = []
@@ -138,23 +196,47 @@ def build_gemini_prompt(message: str, context: WorkspaceContext, schema: Dict[st
         cols = ", ".join(col["name"] for col in info.get("columns", []))
         schema_lines.append(f"- {table_name}: {cols}")
     schema_text = "\n".join(schema_lines) if schema_lines else "- tablo yok"
+    history_text = ""
+    if history:
+        recent = history[-6:]
+        lines = []
+        for h in recent:
+            role = "Kullanici" if h.get("role") == "user" else "Asistan"
+            lines.append(f"{role}: {str(h.get('content', ''))[:200]}")
+        history_text = "Onceki konusma:\n" + "\n".join(lines) + "\n\n"
+    data_section = ""
+    if data_context:
+        data_section = f"Gercek veriler (asagidaki veriyi kullanarak dogrudan yanıtla):\n{data_context}\n\n"
     return (
-        "Sen Finva'nin finansal asistanisin. Turkce, kisa ve yardimci cevap ver. "
-        "Veritabanindan cekmedigin hicbir sayisal bilgiyi uydurma. Sayisal sonuc gerekiyorsa kullaniciyi uygun soruya yonlendir. "
-        "Belirli hisse al/sat tavsiyesi verme.\n\n"
-        f"Workspace kategorisi: {context.category}\n"
-        f"Aktif moduller: {modules}\n"
-        f"Erisilebilir tablolar: {tables}\n"
+        "Sen Finva'nin finansal asistanisin. Su kurallara KESINLIKLE uy:\n"
+        "KURAL 1: DOGRUDAN YANIT VER. 'Bakabilirim', 'Bulabilirim', 'Kontrol edebilirim', "
+        "'Tabloyu inceleyerek bulabilirim' gibi ne yapabilecegini anlatan META YORUMLAR KESINLIKLE YASAKTIR.\n"
+        "KURAL 2: [Calisan Adi], [Tutar], [Deger] gibi PLACEHOLDER METIN KULLANMA. "
+        "Gercek veri verilmisse onu kullan; yoksa 'veri bulunamadi' de.\n"
+        "KURAL 3: Veri yoksa veya soruyu cevaplayamazsan kisa ve net soyle: 'Bu konuda yeterli veri bulunamadi.' "
+        "Tahmin etme, uydurma, template yazma.\n"
+        "KURAL 4: Turkce, kisa ve net yanit ver. Para: ₺ semboluyle. Yuzde: % ile.\n"
+        "KURAL 5: Belirli hisse al/sat tavsiyesi verme.\n\n"
+        f"Workspace: {context.category} | Moduller: {modules}\n"
+        f"Tablolar: {tables}\n"
         f"Schema:\n{schema_text}\n\n"
-        f"Kullanici mesaji: {message}"
+        + data_section
+        + history_text
+        + f"Kullanici sorusu: {message}"
     )
 
 
-def try_gemini_fallback(message: str, context: WorkspaceContext, schema: Dict[str, Any]) -> str | None:
+def try_gemini_fallback(
+    message: str,
+    context: WorkspaceContext,
+    schema: Dict[str, Any],
+    history: Optional[List[Dict[str, Any]]] = None,
+    data_context: str = "",
+) -> str | None:
     if not settings.GEMINI_API_KEY:
         return None
     genai.configure(api_key=settings.GEMINI_API_KEY)
-    prompt = build_gemini_prompt(message, context, schema)
+    prompt = build_gemini_prompt(message, context, schema, history, data_context)
     model_names = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"]
     for model_name in model_names:
         try:
@@ -166,6 +248,84 @@ def try_gemini_fallback(message: str, context: WorkspaceContext, schema: Dict[st
         except Exception:
             continue
     return None
+
+
+async def build_fallback_data_context(state: OrchestratorState) -> str:
+    """Fetch actual table rows for the Gemini fallback so it can answer instead of describe."""
+    context = state["context"]
+    workspace_id = state["workspace_id"]
+    user_id = state["user_id"]
+    db = state["db"]
+    message = get_effective_intent(state["message"], state.get("history"))
+    history = state.get("history") or []
+
+    candidate_tables: List[str] = []
+    if has_any_keyword(message, ["personel", "calisan", "calisanlar", "maas", "kadro", "unvan", "pozisyon"]):
+        candidate_tables.append("personel")
+    if has_any_keyword(message, ["fatura", "musteri", "tahsilat", "alacak"]):
+        candidate_tables.append("faturalar")
+    if has_any_keyword(message, ["gider", "masraf", "harcama", "sabit"]):
+        candidate_tables.append("sabit_giderler")
+    if has_any_keyword(message, ["kredi", "borc", "taksit", "banka"]):
+        candidate_tables.append("krediler")
+    if has_any_keyword(message, ["portfoy", "hisse", "varlik", "borsa", "yatirim"]):
+        candidate_tables.append("portfoy")
+    if has_any_keyword(message, ["nakit", "kasa", "akis"]):
+        candidate_tables.append("nakit_akisi")
+
+    for event in reversed(history[-4:]):
+        for src in event.get("sources", []):
+            if src not in candidate_tables:
+                candidate_tables.append(src)
+
+    available = set(context.tables)
+    seen: dict[str, None] = {}
+    for t in candidate_tables:
+        seen[t] = None
+    relevant = [t for t in seen if t in available][:3]
+
+    if not relevant:
+        return ""
+
+    lines: List[str] = []
+    for table_name in relevant:
+        rows = await _get_table_rows_raw(workspace_id, user_id, table_name, db)
+        if not rows:
+            lines.append(f"\n{table_name}: kayit yok")
+            continue
+        lines.append(f"\n{table_name} ({len(rows)} kayit):")
+        for row in rows[:15]:
+            data = {k: v for k, v in row.items() if k != "id" and v is not None}
+            lines.append("  " + " | ".join(f"{k}: {v}" for k, v in list(data.items())[:8]))
+    return "\n".join(lines)
+
+
+async def _get_table_rows_raw(workspace_id: str, user_id: str, table_name: str, db: AsyncSession) -> List[Dict[str, Any]]:
+    """Internal row fetcher used by build_fallback_data_context (avoids forward-reference issues)."""
+    result = await db.execute(
+        text(
+            """
+            SELECT ur.id, ur.data
+            FROM user_rows ur
+            JOIN user_tables ut ON ut.id = ur.table_id
+            WHERE ut.workspace_id = :workspace_id
+              AND ut.user_id = :user_id
+              AND ur.workspace_id = :workspace_id
+              AND ur.user_id = :user_id
+              AND ut.name = :table_name
+              AND ur.is_deleted = FALSE
+            ORDER BY ur.created_at ASC
+            """
+        ),
+        {"workspace_id": workspace_id, "user_id": user_id, "table_name": table_name},
+    )
+    return [
+        {
+            "id": str(row[0]),
+            **(row[1] if isinstance(row[1], dict) else {}),
+        }
+        for row in result.fetchall()
+    ]
 
 
 async def get_table_rows(workspace_id: str, user_id: str, table_name: str, db: AsyncSession) -> List[Dict[str, Any]]:
@@ -462,6 +622,160 @@ async def handle_portfolio_return(state: OrchestratorState) -> AgentResult:
     )
 
 
+async def handle_portfolio_advice(state: OrchestratorState) -> AgentResult:
+    rows = await get_table_rows(state["workspace_id"], state["user_id"], "portfoy", state["db"])
+    if not rows:
+        return AgentResult(
+            content="Portfoy tablonuzda analiz yapacak aktif pozisyon bulamadim.",
+            sources=["portfoy"],
+            tool_name="financial_math_tool",
+        )
+    mapped = [
+        {
+            "varlik_adi": row.get("varlik_adi", ""),
+            "varlik_turu": row.get("varlik_turu", ""),
+            "miktar": float(row.get("miktar", 0) or 0),
+            "alis_fiyati": float(row.get("alis_fiyati", 0) or 0),
+            "guncel_fiyat": float(row.get("guncel_fiyat", 0) or 0),
+        }
+        for row in rows
+    ]
+    result = calculate_portfolio_return(mapped)
+    data_lines = [f"Portfoy verileri (toplam deger: {format_currency(result['toplam_deger'])}, getiri: %{result['getiri_yuzdesi']}):"]
+    for pos in result.get("pozisyonlar", []):
+        data_lines.append(
+            f"- {pos['varlik_adi']} ({pos['varlik_turu']}): {format_currency(pos['guncel_deger'])} | getiri %{pos['getiri_yuzdesi']} | agirlik %{pos['agirlik']}"
+        )
+    portfolio_summary = "\n".join(data_lines)
+    gemini_prompt = (
+        "Asagida kullanicinin portfoy verileri bulunuyor. Kullanicinin sorusunu bu verilere dayanarak yanıtla. "
+        "Turkce, net ve eyleme donusturulebilir degerl bir cevap ver. Sayisal degerlerde ₺ ve % formatini kullan. "
+        "Belirli hisse al/sat tavsiyesi verme; genel degerlendirme ve portfoy cozumleri oner.\n\n"
+        f"{portfolio_summary}\n\n"
+        f"Kullanici sorusu: {state['message']}"
+    )
+    advice: Optional[str] = None
+    if settings.GEMINI_API_KEY:
+        genai.configure(api_key=settings.GEMINI_API_KEY)
+        for model_name in ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"]:
+            try:
+                model = genai.GenerativeModel(model_name=model_name)
+                response = model.generate_content(gemini_prompt)
+                text_value = (response.text or "").strip()
+                if text_value:
+                    advice = text_value
+                    break
+            except Exception:
+                continue
+    return AgentResult(
+        content=advice or (
+            f"Portfoyde {len(mapped)} pozisyon bulunuyor. Toplam getiri %{result['getiri_yuzdesi']}. "
+            "Getirisi dusuk pozisyonlari detayli degerlendirmenizi onerim."
+        ),
+        sources=["portfoy"],
+        tool_name="financial_math_tool",
+    )
+
+
+async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
+    workspace_id = state["workspace_id"]
+    user_id = state["user_id"]
+    db = state["db"]
+    expenses = await get_table_rows(workspace_id, user_id, "sabit_giderler", db)
+    personnel = await get_table_rows(workspace_id, user_id, "personel", db)
+    invoices = await get_table_rows(workspace_id, user_id, "faturalar", db)
+    categories: Dict[str, float] = {}
+    fixed_total = sum(
+        float(item.get("aylik_tutar", 0) or 0)
+        for item in expenses
+        if normalize_text(str(item.get("durum", ""))) == "aktif"
+    )
+    if fixed_total > 0:
+        categories["Sabit Giderler"] = fixed_total
+    payroll_total = 0.0
+    active_count = 0
+    for item in personnel:
+        if normalize_text(str(item.get("durum", ""))) not in {"aktif", "izinde"}:
+            continue
+        salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
+        payroll_total += float(salary["net_maas"])
+        active_count += 1
+    if payroll_total > 0:
+        categories[f"Personel Maaslari ({active_count} kisi)"] = payroll_total
+    unpaid_total = sum(
+        float(item.get("tutar", 0) or 0)
+        for item in invoices
+        if normalize_text(str(item.get("durum", ""))) not in {"odendi", "iptal"}
+    )
+    if unpaid_total > 0:
+        categories["Bekleyen Faturalar"] = unpaid_total
+    if not categories:
+        return AgentResult(
+            content="Gider kategorilerini hesaplamak icin sabit gider, personel veya fatura verisi bulamadim.",
+            sources=["sabit_giderler", "personel", "faturalar"],
+            tool_name="sql_query_tool",
+        )
+    sorted_cats = sorted(categories.items(), key=lambda x: x[1], reverse=True)
+    grand_total = sum(categories.values())
+    lines = ["Gider kategorileri buyukten kucuge:"]
+    for i, (cat, amount) in enumerate(sorted_cats, 1):
+        pct = (amount / grand_total * 100) if grand_total else 0
+        lines.append(f"{i}. {cat}: {format_currency(amount)} (%{pct:.1f})")
+    lines.append(f"\nToplam aylik yukumluluk: {format_currency(grand_total)}")
+    lines.append(f"En buyuk gider kategorisi: {sorted_cats[0][0]} — {format_currency(sorted_cats[0][1])}")
+    return AgentResult(
+        content="\n".join(lines),
+        sources=["sabit_giderler", "personel", "faturalar"],
+        tool_name="sql_query_tool",
+    )
+
+
+async def handle_personnel_lookup(state: OrchestratorState) -> AgentResult:
+    personnel = await get_table_rows(state["workspace_id"], state["user_id"], "personel", state["db"])
+    if not personnel:
+        return AgentResult(content="Personel tablosunda kayit bulunamadi.", sources=["personel"], tool_name="sql_query_tool")
+
+    effective = get_effective_intent(state["message"], state.get("history"))
+    want_lowest = has_any_keyword(effective, ["en dusuk", "en az", "dusuk maas", "min"])
+    want_list = has_any_keyword(effective, ["listele", "tum", "hepsi", "goster", "liste", "kac kisi", "kac calisan"]) or \
+        normalize_text(state["message"]) in {"listele", "goster", "liste"}
+
+    active = [p for p in personnel if normalize_text(str(p.get("durum", ""))) not in {"ayrildi"}]
+    if not active:
+        active = personnel
+
+    sorted_personnel = sorted(active, key=lambda p: float(p.get("brut_maas", 0) or 0), reverse=not want_lowest)
+
+    if want_list:
+        lines = [f"Aktif {len(active)} calisan (maasa gore sirali):"]
+        for p in sorted_personnel:
+            salary = calculate_maas(float(p.get("brut_maas", 0) or 0))
+            pos = p.get("pozisyon") or p.get("unvan") or ""
+            lines.append(
+                f"- {p.get('ad_soyad', '?')}{(' (' + pos + ')') if pos else ''}: "
+                f"Brut {format_currency(float(p.get('brut_maas', 0) or 0))}, "
+                f"Net {format_currency(float(salary['net_maas']))}"
+            )
+        return AgentResult(content="\n".join(lines), sources=["personel"], tool_name="sql_query_tool")
+
+    top = sorted_personnel[0] if sorted_personnel else None
+    if not top:
+        return AgentResult(content="Aktif personel kaydi bulunamadi.", sources=["personel"], tool_name="sql_query_tool")
+
+    salary = calculate_maas(float(top.get("brut_maas", 0) or 0))
+    label = "En dusuk" if want_lowest else "En yuksek"
+    pos = top.get("pozisyon") or top.get("unvan") or "Belirtilmemis"
+    return AgentResult(
+        content=(
+            f"{label} maas alan calisan: {top.get('ad_soyad', 'Bilinmiyor')} ({pos}). "
+            f"Brut maas: {format_currency(float(top.get('brut_maas', 0) or 0))}. "
+            f"Net maas: {format_currency(float(salary['net_maas']))}."
+        ),
+        sources=["personel"],
+        tool_name="sql_query_tool",
+    )
+
+
 async def handle_overdue_invoices(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "faturalar", state["db"])
     if not rows:
@@ -655,10 +969,14 @@ async def load_context_node(state: OrchestratorState) -> OrchestratorState:
 async def route_intent_node(state: OrchestratorState) -> OrchestratorState:
     message = state["message"]
     normalized = normalize_text(message)
+    history = state.get("history") or []
+
     if is_greeting(message):
         route = "smalltalk"
-    elif has_any_keyword(message, ["isaretle", "sil", "guncelle"]) and has_any_keyword(message, ["odendi", "fatura", "gider", "personel", "kredi"]):
+    elif has_any_keyword_word(message, ["isaretle", "sil", "guncelle"]) and has_any_keyword(message, ["odendi", "fatura", "gider", "personel", "kredi"]):
         route = "approval"
+    elif "portfoy" in normalized and (is_advice_request(message) or has_any_keyword(message, ["hangisi", "cikarayim", "satayim", "kotu", "gelisim", "iyilestir", "onerirsin", "ne yapmali"])):
+        route = "portfolio_advice"
     elif "portfoy" in normalized and "getiri" in normalized:
         route = "portfolio"
     elif "gecik" in normalized and "fatura" in normalized:
@@ -667,12 +985,20 @@ async def route_intent_node(state: OrchestratorState) -> OrchestratorState:
         route = "cashflow_advice"
     elif "nakit" in normalized and "akis" in normalized:
         route = "cashflow_projection"
-    elif is_advice_request(message) and history_has_cashflow_context(state.get("history")):
+    elif is_advice_request(message) and history_has_cashflow_context(history):
         route = "cashflow_advice"
+    elif has_any_keyword(message, ["en buyuk", "en yuksek", "karsilastir", "hangi kategori", "kategori"]) and has_any_keyword(message, ["gider", "masraf", "harcama"]):
+        route = "expense_breakdown"
+    elif "maas" in normalized and has_any_keyword(message, ["en yuksek", "en dusuk", "kim", "kimdir", "hangisi", "en cok", "en az"]):
+        route = "personnel_lookup"
+    elif has_any_keyword(message, ["personel", "calisan", "calisanlar"]) and has_any_keyword(message, ["listele", "goster", "kim", "tum", "hepsi", "hangisi", "kac kisi", "kac calisan", "bul"]):
+        route = "personnel_lookup"
     elif ("net" in normalized and "odeme" in normalized) or ("maas" in normalized and has_any_keyword(message, ["toplam", "aylik", "net"])):
         route = "net_payroll"
     elif has_all_keywords(message, ["toplam", "borc"]) or has_all_keywords(message, ["borcum", "ne", "kadar"]):
         route = "debt"
+    elif is_continuation_command(message):
+        route = infer_route_from_history(history)
     else:
         route = "fallback"
     return {"route": route}
@@ -683,6 +1009,9 @@ def next_node(state: OrchestratorState) -> str:
     mapping = {
         "approval": "approval_node",
         "portfolio": "portfolio_node",
+        "portfolio_advice": "portfolio_advice_node",
+        "expense_breakdown": "expense_breakdown_node",
+        "personnel_lookup": "personnel_lookup_node",
         "overdue": "overdue_node",
         "cashflow_advice": "cashflow_advice_node",
         "cashflow_projection": "cashflow_projection_node",
@@ -706,6 +1035,18 @@ async def portfolio_node(state: OrchestratorState) -> OrchestratorState:
     return {"result": await handle_portfolio_return(state)}
 
 
+async def portfolio_advice_node(state: OrchestratorState) -> OrchestratorState:
+    return {"result": await handle_portfolio_advice(state)}
+
+
+async def expense_breakdown_node(state: OrchestratorState) -> OrchestratorState:
+    return {"result": await handle_expense_breakdown(state)}
+
+
+async def personnel_lookup_node(state: OrchestratorState) -> OrchestratorState:
+    return {"result": await handle_personnel_lookup(state)}
+
+
 async def overdue_node(state: OrchestratorState) -> OrchestratorState:
     return {"result": await handle_overdue_invoices(state)}
 
@@ -723,12 +1064,15 @@ async def net_payroll_node(state: OrchestratorState) -> OrchestratorState:
 
 
 async def fallback_node(state: OrchestratorState) -> OrchestratorState:
-    gemini_reply = try_gemini_fallback(state["message"], state["context"], state["schema"])
+    data_context = await build_fallback_data_context(state)
+    gemini_reply = try_gemini_fallback(
+        state["message"], state["context"], state["schema"], state.get("history"), data_context
+    )
     return {
         "result": AgentResult(
             content=gemini_reply or (
-                "Bu soru icin henuz ozel bir tool route'u yok. "
-                "Su an toplam borc, portfoy getirisi, gecikmis faturalar, nakit akisi, personel net odeme toplami ve onayli write akislarini destekliyorum."
+                "Bu konuda veri bulunamadi veya yanit uretilemedi. "
+                "Toplam borc, portfoy getirisi, gecikmis faturalar, nakit akisi, personel maaslari ve gider kategorilerini sorabilirsiniz."
             ),
             sources=[],
             tool_name="gemini_orchestrator" if gemini_reply else "orchestrator",
@@ -743,6 +1087,9 @@ def build_graph():
     graph.add_node("approval_node", approval_node)
     graph.add_node("debt_node", debt_node)
     graph.add_node("portfolio_node", portfolio_node)
+    graph.add_node("portfolio_advice_node", portfolio_advice_node)
+    graph.add_node("expense_breakdown_node", expense_breakdown_node)
+    graph.add_node("personnel_lookup_node", personnel_lookup_node)
     graph.add_node("overdue_node", overdue_node)
     graph.add_node("cashflow_projection_node", cashflow_projection_node)
     graph.add_node("cashflow_advice_node", cashflow_advice_node)
@@ -754,6 +1101,9 @@ def build_graph():
     graph.add_edge("approval_node", END)
     graph.add_edge("debt_node", END)
     graph.add_edge("portfolio_node", END)
+    graph.add_edge("portfolio_advice_node", END)
+    graph.add_edge("expense_breakdown_node", END)
+    graph.add_edge("personnel_lookup_node", END)
     graph.add_edge("overdue_node", END)
     graph.add_edge("cashflow_projection_node", END)
     graph.add_edge("cashflow_advice_node", END)

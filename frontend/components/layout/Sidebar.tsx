@@ -31,16 +31,16 @@ interface SidebarProps {
 }
 
 const BIREYSEL_NAV = [
-  { href: "/bireysel", icon: LayoutDashboard, label: "Genel Bakis" },
-  { href: "/bireysel/borclar", icon: CreditCard, label: "Borclarim" },
-  { href: "/bireysel/yatirim", icon: TrendingUp, label: "Yatirimlar" },
-  { href: "/bireysel/butce", icon: Wallet, label: "Butce" },
+  { href: "/bireysel", icon: LayoutDashboard, label: "Genel Bakış" },
+  { href: "/bireysel/borclar", icon: CreditCard, label: "Borçlarım" },
+  { href: "/bireysel/yatirim", icon: TrendingUp, label: "Yatırımlar" },
+  { href: "/bireysel/butce", icon: Wallet, label: "Bütçe" },
 ];
 
 const SIRKET_NAV = [
-  { href: "/sirket", icon: LayoutDashboard, label: "Genel Bakis" },
+  { href: "/sirket", icon: LayoutDashboard, label: "Genel Bakış" },
   { href: "/sirket/faturalar", icon: Receipt, label: "Faturalar" },
-  { href: "/sirket/nakit-akisi", icon: BarChart3, label: "Nakit Akisi" },
+  { href: "/sirket/nakit-akisi", icon: BarChart3, label: "Nakit Akışı" },
   { href: "/sirket/personel", icon: Users, label: "Personel" },
   { href: "/sirket/sabit-giderler", icon: Package, label: "Sabit Giderler" },
 ];
@@ -68,7 +68,7 @@ export function Sidebar({ className }: SidebarProps) {
   }, [notificationsQuery.data, setNotifications]);
 
   const navItems = workspace?.category === "sirket" ? SIRKET_NAV : BIREYSEL_NAV;
-  const categoryLabel = workspace?.category === "sirket" ? "Sirket" : "Bireysel";
+  const categoryLabel = workspace?.category === "sirket" ? "Şirket" : "Bireysel";
   const categoryColor = workspace?.category === "sirket" ? "text-purple-400" : "text-blue-400";
   const latestNotifications = useMemo(() => notifications.slice(0, 5), [notifications]);
 
@@ -79,7 +79,7 @@ export function Sidebar({ className }: SidebarProps) {
       await notificationsApi.markAsRead(notificationId);
       markAsRead(notificationId);
     } catch (error) {
-      toast.error("Bildirim guncellenemedi", error instanceof Error ? error.message : "Lutfen tekrar deneyin.");
+      toast.error("Bildirim güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar deneyin.");
     } finally {
       setActiveNotificationId(null);
     }
@@ -91,9 +91,9 @@ export function Sidebar({ className }: SidebarProps) {
     try {
       await notificationsApi.markAllAsRead();
       markAllAsRead();
-      toast.success("Bildirimler temizlendi", "Tum bildirimler okundu olarak isaretlendi.");
+      toast.success("Bildirimler temizlendi", "Tüm bildirimler okundu olarak işaretlendi.");
     } catch (error) {
-      toast.error("Bildirimler guncellenemedi", error instanceof Error ? error.message : "Lutfen tekrar deneyin.");
+      toast.error("Bildirimler güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar deneyin.");
     } finally {
       setMarkingAll(false);
     }
@@ -110,8 +110,8 @@ export function Sidebar({ className }: SidebarProps) {
         </div>
         {workspace ? (
           <div className="mt-3">
-            <p className="text-xs text-surface-muted">Calisma Alani</p>
-            <p className="truncate text-sm font-medium text-white">{workspace.company_name || user?.full_name || "Kisisel"}</p>
+            <p className="text-xs text-surface-muted">Çalışma Alanı</p>
+            <p className="truncate text-sm font-medium text-white">{workspace.company_name || user?.full_name || "Kişisel"}</p>
             <span className={cn("text-xs font-medium", categoryColor)}>{categoryLabel}</span>
           </div>
         ) : null}
@@ -163,7 +163,7 @@ export function Sidebar({ className }: SidebarProps) {
                   type="button"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
-                  {markingAll ? "Isleniyor" : "Tumunu oku"}
+                  {markingAll ? "İşleniyor" : "Tümünü oku"}
                 </button>
               </div>
               {notificationsQuery.isLoading ? (
@@ -196,9 +196,9 @@ export function Sidebar({ className }: SidebarProps) {
                   </button>
                 ))
               ) : notificationsQuery.isError ? (
-                <p className="text-xs text-red-300">Bildirimler yuklenemedi.</p>
+                <p className="text-xs text-red-300">Bildirimler yüklenemedi.</p>
               ) : (
-                <p className="text-xs text-surface-muted">Gosterilecek bildirim yok.</p>
+                <p className="text-xs text-surface-muted">Gösterilecek bildirim yok.</p>
               )}
             </div>
           ) : null}
@@ -218,7 +218,7 @@ export function Sidebar({ className }: SidebarProps) {
           type="button"
         >
           <LogOut className="h-4 w-4" />
-          <span>Cikis Yap</span>
+          <span>Çıkış Yap</span>
         </button>
 
         {user ? (

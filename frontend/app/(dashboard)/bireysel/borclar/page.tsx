@@ -234,18 +234,18 @@ function TableCard({ table }: { table: any }) {
 
         {/* Tablo İçeriği */}
         {expanded && (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[336px] overflow-y-auto scrollbar-thin">
             {isLoading ? (
               <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
-                  actionLabel="Ilk kaydi ekle"
+                  actionLabel="İlk kaydı ekle"
                   className="border-gray-800 bg-transparent py-8"
-                  description="Bu tabloda henuz veri yok. Ilk kredi veya kart kaydini ekleyerek takibi baslatabilirsiniz."
+                  description="Bu tabloda henüz veri yok. İlk kredi veya kart kaydını ekleyerek takibi başlatabilirsiniz."
                   icon={CreditCard}
                   onAction={() => setShowModal(true)}
-                  title="Kayit bulunamadi"
+                  title="Kayıt bulunamadı"
                 />
               </div>
             ) : (
@@ -352,9 +352,9 @@ export default function BorclarPage() {
       {borcTablolari.length === 0 ? (
         <EmptyState
           className="bg-gray-900/40"
-          description='Onboarding sirasinda "Borc ve Kredi Takibi" modulunu secmediyseniz, bu alan bos gelir.'
+          description='Onboarding sırasında "Borç ve Kredi Takibi" modülünü seçmediyseniz, bu alan boş gelir.'
           icon={TrendingDown}
-          title="Borc tablosu bulunamadi"
+          title="Borç tablosu bulunamadı"
         />
       ) : (
         borcTablolari.map((table: any) => (

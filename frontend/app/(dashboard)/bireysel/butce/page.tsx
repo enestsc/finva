@@ -163,9 +163,9 @@ export default function ButcePage() {
       <div className="p-6">
         <EmptyState
           className="bg-gray-900/40"
-          description='Onboarding asamasinda "Kisisel Butce" modulunu secerek bu alani etkinlestirebilirsiniz.'
+          description='Onboarding aşamasında "Kişisel Bütçe" modülünü seçerek bu alanı etkinleştirebilirsiniz.'
           icon={Wallet}
-          title="Butce tablosu bulunamadi"
+          title="Bütçe tablosu bulunamadı"
         />
       </div>
     );
@@ -223,7 +223,18 @@ export default function ButcePage() {
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis dataKey="name" tick={{ fill: "#9CA3AF", fontSize: 12 }} />
               <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={(v) => `₺${(v / 1000).toFixed(0)}K`} width={55} />
-              <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ backgroundColor: "#111827", border: "1px solid #374151", borderRadius: "8px" }} />
+              <Tooltip
+                formatter={(v: number) => [formatCurrency(v), "Tutar"]}
+                contentStyle={{
+                  backgroundColor: "#0f172a",
+                  border: "1px solid #334155",
+                  borderRadius: "12px",
+                  boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+                }}
+                labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
+                cursor={{ fill: "rgba(255,255,255,0.04)" }}
+              />
               <Bar dataKey="tutar" radius={[4, 4, 0, 0]}>
                 {barData.map((entry, i) => (
                   <Cell key={i} fill={entry.fill} />
@@ -243,7 +254,17 @@ export default function ButcePage() {
                     <Cell key={i} fill={KATEGORİ_COLORS[i % KATEGORİ_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ backgroundColor: "#111827", border: "1px solid #374151", borderRadius: "8px" }} />
+                <Tooltip
+                  formatter={(v: number) => [formatCurrency(v), ""]}
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    border: "1px solid #334155",
+                    borderRadius: "12px",
+                    boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+                  }}
+                  labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                  itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
+                />
                 <Legend formatter={(v) => <span style={{ color: "#9CA3AF", fontSize: 11 }}>{v}</span>} />
               </PieChart>
             </ResponsiveContainer>
@@ -256,16 +277,16 @@ export default function ButcePage() {
         <div className="px-5 py-3 border-b border-gray-800">
           <h2 className="text-sm font-semibold text-gray-300">Gelir & Gider Listesi</h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[480px] overflow-y-auto scrollbar-thin">
           {rows.length === 0 ? (
             <div className="p-4">
               <EmptyState
-                actionLabel="Ilk kaydi ekle"
+                actionLabel="İlk kaydı ekle"
                 className="border-gray-800 bg-transparent py-8"
-                description="Bu tabloda henuz gelir veya gider kaydi yok. Ilk hareketi ekleyerek butce trendlerini gorebilirsiniz."
+                description="Bu tabloda henüz gelir veya gider kaydı yok. İlk hareketi ekleyerek bütçe trendlerini görebilirsiniz."
                 icon={Wallet}
                 onAction={() => setShowModal(true)}
-                title="Butce kaydi bulunamadi"
+                title="Bütçe kaydı bulunamadı"
               />
             </div>
           ) : (
