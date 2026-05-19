@@ -69,7 +69,7 @@ export default function SabitGiderlerPage() {
         table_id: table!.id,
         row_id: row.id,
         change_data: {},
-        explanation: `${row.data.gider_adi || "Secilen gider"} kaydi silinecek.`,
+        explanation: `${row.data.gider_adi || "Seçilen gider"} kaydı silinecek.`,
       }),
     onSuccess: (result) => {
       setPendingApproval({
@@ -118,11 +118,11 @@ export default function SabitGiderlerPage() {
   }, [rows]);
 
   if (tablesQuery.isLoading) {
-    return <div className="p-6 text-sm text-gray-400">Sabit gider modulu yukleniyor...</div>;
+    return <div className="p-6 text-sm text-gray-400">Sabit gider modülü yükleniyor...</div>;
   }
 
   if (!table) {
-    return <div className="p-6 text-sm text-gray-400">Bu workspace icin sabit gider tablosu bulunamadi.</div>;
+    return <div className="p-6 text-sm text-gray-400">Bu workspace için sabit gider tablosu bulunamadı.</div>;
   }
 
   return (
@@ -133,7 +133,7 @@ export default function SabitGiderlerPage() {
             <Package className="h-6 w-6 text-orange-300" />
             Sabit Giderler
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Tekrarlayan isletme giderlerini kategori bazinda takip edin.</p>
+          <p className="mt-1 text-sm text-gray-400">Tekrarlayan işletme giderlerini kategori bazında takip edin.</p>
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-500"
@@ -148,7 +148,7 @@ export default function SabitGiderlerPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1.8fr]">
         <div className="space-y-4">
           <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-            <p className="text-sm text-gray-400">Filtrelenen Aylik Toplam</p>
+            <p className="text-sm text-gray-400">Filtrelenen Aylık Toplam</p>
             <p className="mt-2 text-3xl font-bold text-white">{formatCurrency(total)}</p>
 
             {pieData.length > 0 ? (
@@ -160,7 +160,18 @@ export default function SabitGiderlerPage() {
                         <Cell fill={COLORS[index % COLORS.length]} key={index} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                    <Tooltip
+                      formatter={(value: number) => [formatCurrency(value), ""]}
+                      contentStyle={{
+                        backgroundColor: "#0f172a",
+                        border: "1px solid #334155",
+                        borderRadius: "12px",
+                        boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+                      }}
+                      labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                      itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
+                    />
+
                     <Legend formatter={(value) => <span style={{ color: "#cbd5e1", fontSize: 12 }}>{value}</span>} />
                   </PieChart>
                 </ResponsiveContainer>
@@ -171,19 +182,19 @@ export default function SabitGiderlerPage() {
           <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4">
             <div className="mb-3 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-red-300" />
-              <h2 className="text-sm font-semibold text-white">Bu hafta odenecekler</h2>
+              <h2 className="text-sm font-semibold text-white">Bu hafta ödenecekler</h2>
             </div>
             {upcomingPayments.length > 0 ? (
-              <div className="space-y-2">
+              <div className="max-h-[280px] overflow-y-auto scrollbar-thin space-y-2">
                 {upcomingPayments.map((row) => (
                   <div className="rounded-xl border border-red-500/20 bg-black/10 p-3" key={row.id}>
                     <p className="font-medium text-white">{row.data.gider_adi}</p>
-                    <p className="mt-1 text-xs text-red-200/80">Gun {row.data.odeme_gunu} · {formatCurrency(row.data.aylik_tutar)}</p>
+                    <p className="mt-1 text-xs text-red-200/80">Gün {row.data.odeme_gunu} · {formatCurrency(row.data.aylik_tutar)}</p>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-gray-300">Onumuzdeki 7 gun icin kritik odeme gorunmuyor.</div>
+              <div className="text-sm text-gray-300">Önümüzdeki 7 gün için kritik ödeme görünmüyor.</div>
             )}
           </div>
         </div>
@@ -204,19 +215,19 @@ export default function SabitGiderlerPage() {
             ))}
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[480px] overflow-y-auto scrollbar-thin">
             {rowsQuery.isLoading ? (
-              <div className="p-8 text-center text-sm text-gray-500">Giderler yukleniyor...</div>
+              <div className="p-8 text-center text-sm text-gray-500">Giderler yükleniyor...</div>
             ) : filteredRows.length > 0 ? (
               <table className="w-full min-w-[820px] text-sm">
                 <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
                   <tr>
                     <th className="px-4 py-3">Gider</th>
                     <th className="px-4 py-3">Kategori</th>
-                    <th className="px-4 py-3">Aylik Tutar</th>
-                    <th className="px-4 py-3">Odeme Gunu</th>
+                    <th className="px-4 py-3">Aylık Tutar</th>
+                    <th className="px-4 py-3">Ödeme Günü</th>
                     <th className="px-4 py-3">Durum</th>
-                    <th className="px-4 py-3 text-right">Islem</th>
+                    <th className="px-4 py-3 text-right">İşlem</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -246,7 +257,7 @@ export default function SabitGiderlerPage() {
                 </tbody>
               </table>
             ) : (
-              <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun gider bulunamadi.</div>
+              <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun gider bulunamadı.</div>
             )}
           </div>
         </div>
@@ -264,11 +275,11 @@ export default function SabitGiderlerPage() {
       {editingRow ? (
         <CompanyRowModal
           table={table}
-          title="Sabit gideri duzenle"
+          title="Sabit gideri düzenle"
           initialData={editingRow.data}
           onClose={() => setEditingRow(null)}
           onSave={(payload) => editMutation.mutate({ rowId: editingRow.id, data: payload })}
-          submitLabel="Guncelle"
+          submitLabel="Güncelle"
         />
       ) : null}
 
@@ -277,7 +288,7 @@ export default function SabitGiderlerPage() {
           currentData={pendingApproval.currentData}
           explanation={pendingApproval.explanation}
           isProcessing={respondApprovalMutation.isPending}
-          title="Sabit gider kaydini sil"
+          title="Sabit gider kaydını sil"
           onApprove={() =>
             respondApprovalMutation.mutate({ approvalId: pendingApproval.approvalId, approved: true })
           }

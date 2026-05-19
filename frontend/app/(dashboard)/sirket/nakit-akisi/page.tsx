@@ -58,7 +58,7 @@ export default function NakitAkisiPage() {
   );
 
   if (tablesQuery.isLoading) {
-    return <div className="p-6 text-sm text-gray-400">Nakit akisi modulu yukleniyor...</div>;
+    return <div className="p-6 text-sm text-gray-400">Nakit akışı modülü yükleniyor...</div>;
   }
 
   return (
@@ -67,9 +67,9 @@ export default function NakitAkisiPage() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
             <BarChart3 className="h-6 w-6 text-emerald-300" />
-            Nakit Akisi
+            Nakit Akışı
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Kasa hareketlerini, tahsilatlari ve ileriye donuk acik riskini izleyin.</p>
+          <p className="mt-1 text-sm text-gray-400">Kasa hareketlerini, tahsilatları ve ileriye dönük açık riskini izleyin.</p>
         </div>
         {nakitAkisiTable ? (
           <button
@@ -95,7 +95,7 @@ export default function NakitAkisiPage() {
               onClick={() => setDayRange(option)}
               type="button"
             >
-              {option} Gun
+              {option} Gün
             </button>
           ))}
         </div>
@@ -103,9 +103,9 @@ export default function NakitAkisiPage() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-          <h2 className="mb-4 text-sm font-semibold text-white">Projeksiyon egrisi</h2>
+          <h2 className="mb-4 text-sm font-semibold text-white">Projeksiyon eğrisi</h2>
           {projectionQuery.isLoading || !projectionQuery.data ? (
-            <div className="flex h-72 items-center justify-center text-sm text-gray-500">Projeksiyon hesaplaniyor...</div>
+            <div className="flex h-72 items-center justify-center text-sm text-gray-500">Projeksiyon hesaplanıyor...</div>
           ) : (
             <ResponsiveContainer height={280} width="100%">
               <AreaChart data={projectionQuery.data.gunluk_bakiye}>
@@ -119,8 +119,15 @@ export default function NakitAkisiPage() {
                 <XAxis dataKey="tarih" tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => formatShortDate(value)} />
                 <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => `₺${Math.round(value / 1000)}K`} width={60} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "#020617", border: "1px solid #334155", borderRadius: "12px" }}
-                  formatter={(value: number) => formatCurrency(value)}
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    border: "1px solid #334155",
+                    borderRadius: "12px",
+                    boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+                  }}
+                  labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                  itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
+                  formatter={(value: number) => [formatCurrency(value), "Kasa"]}
                   labelFormatter={(label) => formatShortDate(String(label))}
                 />
                 <Area dataKey="kumulatif" fill="url(#cashflowGradient)" stroke="#10b981" strokeWidth={2} />
@@ -131,24 +138,24 @@ export default function NakitAkisiPage() {
 
         <div className="space-y-4">
           <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-            <h2 className="mb-4 text-sm font-semibold text-white">Ozet</h2>
+            <h2 className="mb-4 text-sm font-semibold text-white">Özet</h2>
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between text-gray-300">
-                <span>Baslangic kasasi</span>
+                <span>Başlangıç kasası</span>
                 <strong className="text-white">{formatCurrency(dashboardQuery.data?.kasa_bakiyesi || 0)}</strong>
               </div>
               <div className="flex items-center justify-between text-gray-300">
-                <span>En dusuk nokta</span>
+                <span>En düşük nokta</span>
                 <strong className={projectionQuery.data?.min_bakiye?.kumulatif && projectionQuery.data.min_bakiye.kumulatif < 0 ? "text-red-300" : "text-white"}>
                   {formatCurrency(projectionQuery.data?.min_bakiye?.kumulatif || 0)}
                 </strong>
               </div>
               <div className="flex items-center justify-between text-gray-300">
-                <span>En yuksek nokta</span>
+                <span>En yüksek nokta</span>
                 <strong className="text-white">{formatCurrency(projectionQuery.data?.max_bakiye?.kumulatif || 0)}</strong>
               </div>
               <div className="flex items-center justify-between text-gray-300">
-                <span>Acik riski</span>
+                <span>Açık riski</span>
                 <strong className={projectionQuery.data?.nakit_acigi_var_mi ? "text-red-300" : "text-green-300"}>
                   {projectionQuery.data?.nakit_acigi_var_mi ? "Var" : "Yok"}
                 </strong>
@@ -162,7 +169,7 @@ export default function NakitAkisiPage() {
           </div>
 
           <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-            <h2 className="mb-4 text-sm font-semibold text-white">Negatif gunler</h2>
+            <h2 className="mb-4 text-sm font-semibold text-white">Negatif günler</h2>
             {negativeDays.length > 0 ? (
               <div className="space-y-2">
                 {negativeDays.slice(0, 6).map((day) => (
@@ -173,7 +180,7 @@ export default function NakitAkisiPage() {
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-gray-500">Secilen donemde negatif bakiye gorunmuyor.</div>
+              <div className="text-sm text-gray-500">Seçilen dönemde negatif bakiye görünmüyor.</div>
             )}
           </div>
         </div>
@@ -186,7 +193,7 @@ export default function NakitAkisiPage() {
             <h2 className="text-sm font-semibold text-white">Beklenen tahsilatlar</h2>
           </div>
           {projectionQuery.data?.beklenen_tahsilatlar.length ? (
-            <div className="space-y-3">
+            <div className="max-h-[336px] overflow-y-auto scrollbar-thin space-y-3">
               {projectionQuery.data.beklenen_tahsilatlar.map((item) => (
                 <div className="rounded-xl border border-gray-800 bg-gray-900/70 p-3" key={`${item.aciklama}-${item.beklenen_tarih}`}>
                   <div className="flex items-center justify-between gap-3">
@@ -207,10 +214,10 @@ export default function NakitAkisiPage() {
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
           <div className="mb-4 flex items-center gap-2">
             <TrendingDown className="h-4 w-4 text-red-300" />
-            <h2 className="text-sm font-semibold text-white">Planlanan odemeler</h2>
+            <h2 className="text-sm font-semibold text-white">Planlanan ödemeler</h2>
           </div>
           {projectionQuery.data?.planlanan_odemeler.length ? (
-            <div className="space-y-3">
+            <div className="max-h-[336px] overflow-y-auto scrollbar-thin space-y-3">
               {projectionQuery.data.planlanan_odemeler.map((item) => (
                 <div className="rounded-xl border border-gray-800 bg-gray-900/70 p-3" key={`${item.aciklama}-${item.odeme_tarihi}`}>
                   <div className="flex items-center justify-between gap-3">
@@ -224,7 +231,7 @@ export default function NakitAkisiPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Planlanan odeme bulunmuyor.</div>
+            <div className="text-sm text-gray-500">Planlanan ödeme bulunmuyor.</div>
           )}
         </div>
       </div>

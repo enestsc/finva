@@ -96,10 +96,16 @@ function MetricCard({
 function CustomTooltip({ active, payload, label }: any) {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm">
-        <p className="text-gray-400 mb-1">{label}</p>
+      <div style={{
+        backgroundColor: "#0f172a",
+        border: "1px solid #334155",
+        borderRadius: "12px",
+        padding: "10px 14px",
+        boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+      }}>
+        <p style={{ color: "#94a3b8", fontSize: 11, marginBottom: 6 }}>{label}</p>
         {payload.map((entry: any, i: number) => (
-          <p key={i} style={{ color: entry.color }}>
+          <p key={i} style={{ color: entry.color, fontSize: 13, fontWeight: 600 }}>
             {entry.name}: {formatCurrency(entry.value)}
           </p>
         ))}
@@ -270,9 +276,15 @@ export default function BireyselDashboardPage() {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => formatCurrency(value)}
-                  contentStyle={{ backgroundColor: "#111827", border: "1px solid #374151", borderRadius: "8px" }}
-                  labelStyle={{ color: "#9CA3AF" }}
+                  formatter={(value: number) => [formatCurrency(value), ""]}
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    border: "1px solid #334155",
+                    borderRadius: "12px",
+                    boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+                  }}
+                  labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                  itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
                 />
                 <Legend
                   formatter={(value) => (

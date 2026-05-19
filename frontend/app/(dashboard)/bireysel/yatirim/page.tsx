@@ -183,9 +183,9 @@ export default function YatirimPage() {
       <div className="p-6">
         <EmptyState
           className="bg-gray-900/40"
-          description='Onboarding asamasinda "Yatirim Portfoyu" modulunu secerek bu bolumu etkinlestirebilirsiniz.'
+          description='Onboarding aşamasında "Yatırım Portföyü" modülünü seçerek bu bölümü etkinleştirebilirsiniz.'
           icon={TrendingUp}
-          title="Portfoy tablosu bulunamadi"
+          title="Portföy tablosu bulunamadı"
         />
       </div>
     );
@@ -247,7 +247,18 @@ export default function YatirimPage() {
                     <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ backgroundColor: "#111827", border: "1px solid #374151", borderRadius: "8px" }} />
+                <Tooltip
+                  formatter={(v: number) => [formatCurrency(v), ""]}
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    border: "1px solid #334155",
+                    borderRadius: "12px",
+                    boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
+                  }}
+                  labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                  itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
+                />
+
                 <Legend formatter={(v) => <span style={{ color: "#9CA3AF", fontSize: 11 }}>{v}</span>} />
               </PieChart>
             </ResponsiveContainer>
@@ -283,18 +294,18 @@ export default function YatirimPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[480px] overflow-y-auto scrollbar-thin">
             {rowsLoading ? (
               <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
-                  actionLabel="Varlik ekle"
+                  actionLabel="Varlık ekle"
                   className="border-gray-800 bg-transparent py-8"
-                  description="Portfoyunuz henuz bos. Ilk varligi eklediginizde dagilim ve getiri kartlari canlanir."
+                  description="Portföyünüz henüz boş. İlk varlığı eklediğinizde dağılım ve getiri kartları canlanır."
                   icon={TrendingUp}
                   onAction={() => setShowModal(true)}
-                  title="Portfoyde varlik yok"
+                  title="Portföyde varlık yok"
                 />
               </div>
             ) : (

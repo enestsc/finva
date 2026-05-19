@@ -157,13 +157,20 @@ export default function SirketDashboardPage() {
                   width={60}
                 />
                 <Tooltip
-                  formatter={(value: number) => formatCurrency(value)}
+                  formatter={(value: number, name: string) => [
+                    formatCurrency(value),
+                    name === "tahsilat" ? "Tahsilat" : "Gider"
+                  ]}
                   labelFormatter={(label) => formatMonthLabel(label)}
                   contentStyle={{
-                    backgroundColor: "#020617",
+                    backgroundColor: "#0f172a",
                     border: "1px solid #334155",
                     borderRadius: "12px",
+                    boxShadow: "0 4px 24px rgba(0,0,0,0.5)"
                   }}
+                  labelStyle={{ color: "#94a3b8", fontSize: 11 }}
+                  itemStyle={{ color: "#e2e8f0", fontSize: 13 }}
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
                 />
                 <Bar dataKey="tahsilat" fill="#22c55e" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="gider" fill="#ef4444" radius={[6, 6, 0, 0]} />
@@ -182,7 +189,7 @@ export default function SirketDashboardPage() {
             <h2 className="text-sm font-semibold text-white">Gecikme Uyarıları</h2>
           </div>
           {data.gecikme_uyarilari.length > 0 ? (
-            <div className="space-y-3">
+            <div className="max-h-[340px] overflow-y-auto scrollbar-thin space-y-3">
               {data.gecikme_uyarilari.map((item) => (
                 <div
                   key={`${item.musteri}-${item.vade_tarihi}`}
@@ -217,7 +224,7 @@ export default function SirketDashboardPage() {
       <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
         <h2 className="mb-4 text-sm font-semibold text-white">Bu Hafta Ödenecekler</h2>
         {data.bu_hafta_odemeler.length > 0 ? (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="max-h-[320px] overflow-y-auto scrollbar-thin grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {data.bu_hafta_odemeler.map((item) => (
               <div key={`${item.gider_adi}-${item.odeme_gunu}`} className="rounded-xl border border-gray-800 bg-gray-900/80 p-4">
                 <p className="font-medium text-white">{item.gider_adi}</p>

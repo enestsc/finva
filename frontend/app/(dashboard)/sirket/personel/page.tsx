@@ -71,7 +71,7 @@ export default function PersonelPage() {
     onSuccess: (result) => {
       setPendingApproval({
         approvalId: result.approval_id,
-        title: "Personel kaydini sil",
+        title: "Personel kaydını sil",
         explanation: result.explanation,
         currentData: result.row_preview,
       });
@@ -131,9 +131,9 @@ export default function PersonelPage() {
     return (
       <div className="p-6">
         <EmptyState
-          description="Bu workspace icin personel tablosu kurulmamisti. Sirket modullerini yeniden yapilandirarak bu alani acabilirsiniz."
+          description="Bu workspace için personel tablosu kurulmamıştı. Şirket modüllerini yeniden yapılandırarak bu alanı açabilirsiniz."
           icon={Users}
-          title="Personel tablosu bulunamadi"
+          title="Personel tablosu bulunamadı"
         />
       </div>
     );
@@ -147,7 +147,7 @@ export default function PersonelPage() {
             <Users className="h-6 w-6 text-purple-300" />
             Personel
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Brut maastan isveren maliyetine kadar tum personel yukunu gorun.</p>
+          <p className="mt-1 text-sm text-gray-400">Brüt maaştan işveren maliyetine kadar tüm personel yükünü görün.</p>
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500"
@@ -164,8 +164,8 @@ export default function PersonelPage() {
           <div className="flex items-start gap-3">
             <CalendarClock className="mt-0.5 h-5 w-5 text-amber-300" />
             <div>
-              <p className="font-medium text-white">SGK odeme takibi</p>
-              <p className="mt-1 text-sm text-amber-100/80">Her ayin 23'unde SGK yukumlulugunu kontrol edin.</p>
+              <p className="font-medium text-white">SGK ödeme takibi</p>
+              <p className="mt-1 text-sm text-amber-100/80">Her ayın 23'ünde SGK yükümlülüğünü kontrol edin.</p>
             </div>
           </div>
         </div>
@@ -174,7 +174,7 @@ export default function PersonelPage() {
             <AlertCircle className="mt-0.5 h-5 w-5 text-blue-300" />
             <div>
               <p className="font-medium text-white">Vergi beyannamesi</p>
-              <p className="mt-1 text-sm text-blue-100/80">Aylik beyan ve odeme takvimini ayin 26'sindan once dogrulayin.</p>
+              <p className="mt-1 text-sm text-blue-100/80">Aylık beyan ve ödeme takvimini ayın 26'sından önce doğrulayın.</p>
             </div>
           </div>
         </div>
@@ -182,35 +182,35 @@ export default function PersonelPage() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-          <p className="text-sm text-gray-400">Toplam Net Odeme</p>
+          <p className="text-sm text-gray-400">Toplam Net Ödeme</p>
           <p className="mt-2 text-2xl font-bold text-white">{formatCurrency(totals.net)}</p>
         </div>
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-          <p className="text-sm text-gray-400">Isveren Maliyeti</p>
+          <p className="text-sm text-gray-400">İşveren Maliyeti</p>
           <p className="mt-2 text-2xl font-bold text-white">{formatCurrency(totals.employer)}</p>
         </div>
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-          <p className="text-sm text-gray-400">Kesinti ve Yukler</p>
+          <p className="text-sm text-gray-400">Kesinti ve Yükler</p>
           <p className="mt-2 text-2xl font-bold text-white">{formatCurrency(totals.tax)}</p>
         </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[520px] overflow-y-auto scrollbar-thin">
           {rowsQuery.isLoading ? (
-            <div className="p-8 text-center text-sm text-gray-500">Personel listesi yukleniyor...</div>
+            <div className="p-8 text-center text-sm text-gray-500">Personel listesi yükleniyor...</div>
           ) : activeRows.length > 0 ? (
             <table className="w-full min-w-[980px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
                 <tr>
                   <th className="px-4 py-3">Ad Soyad</th>
                   <th className="px-4 py-3">Pozisyon</th>
-                  <th className="px-4 py-3">Brut</th>
+                  <th className="px-4 py-3">Brüt</th>
                   <th className="px-4 py-3">Net</th>
-                  <th className="px-4 py-3">Isveren Maliyeti</th>
-                  <th className="px-4 py-3">Ise Baslama</th>
+                  <th className="px-4 py-3">İşveren Maliyeti</th>
+                  <th className="px-4 py-3">İşe Başlama</th>
                   <th className="px-4 py-3">Durum</th>
-                  <th className="px-4 py-3 text-right">Islem</th>
+                  <th className="px-4 py-3 text-right">İşlem</th>
                 </tr>
               </thead>
               <tbody>
@@ -239,7 +239,7 @@ export default function PersonelPage() {
                             onClick={() =>
                               requestApprovalMutation.mutate({
                                 row,
-                                explanation: `${row.data.ad_soyad || "Secilen personel"} kaydi silinecek.`,
+                                explanation: `${row.data.ad_soyad || "Seçilen personel"} kaydı silinecek.`,
                               })
                             }
                             type="button"
@@ -258,10 +258,10 @@ export default function PersonelPage() {
               <EmptyState
                 actionLabel="Personel ekle"
                 className="border-gray-800 bg-transparent py-8"
-                description="Personel listeniz henuz bos. Ilk calisani ekleyerek net maas ve isveren maliyeti ozetlerini gorebilirsiniz."
+                description="Personel listeniz henüz boş. İlk çalışanı ekleyerek net maaş ve işveren maliyeti özetlerini görebilirsiniz."
                 icon={Users}
                 onAction={() => setShowCreateModal(true)}
-                title="Personel kaydi bulunamadi"
+                title="Personel kaydı bulunamadı"
               />
             </div>
           )}
@@ -271,7 +271,7 @@ export default function PersonelPage() {
       {showCreateModal ? (
         <CompanyRowModal
           table={personelTable}
-          title="Yeni personel kaydi"
+          title="Yeni personel kaydı"
           onClose={() => setShowCreateModal(false)}
           onSave={(payload) => addMutation.mutate(payload)}
         />
@@ -280,11 +280,11 @@ export default function PersonelPage() {
       {editingRow ? (
         <CompanyRowModal
           table={personelTable}
-          title="Personel kaydini duzenle"
+          title="Personel kaydını düzenle"
           initialData={editingRow.data}
           onClose={() => setEditingRow(null)}
           onSave={(payload) => editMutation.mutate({ rowId: editingRow.id, data: payload })}
-          submitLabel="Guncelle"
+          submitLabel="Güncelle"
         />
       ) : null}
 

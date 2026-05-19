@@ -34,9 +34,9 @@ interface Message {
 
 const SUGGESTED_QUESTIONS = [
   "Toplam borcum ne kadar?",
-  "Portfoyumun getirisi nedir?",
-  "Gecikmis faturalarim hangileri?",
-  "30 gunluk nakit akisim nasil?",
+  "Portföyümün getirisi nedir?",
+  "Gecikmiş faturalarım hangileri?",
+  "30 günlük nakit akışım nasıl?",
 ];
 
 function mapHistoryMessage(item: Record<string, unknown>): Message {
@@ -101,7 +101,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
         addNotification(payload as any);
         toast.show({
           title: String(payload.title || "Yeni bildirim"),
-          description: String(payload.body || "Finva yeni bir durum paylasti."),
+          description: String(payload.body || "Finva yeni bir durum paylaştı."),
         });
         return;
       }
@@ -109,8 +109,8 @@ export function ChatPanel({ className }: ChatPanelProps) {
       if (type === "error") {
         setTypingTool(null);
         setIsSending(false);
-        const message = String(payload.message || "Ajan tarafinda bir hata olustu.");
-        toast.error("Ajan yanit veremedi", message);
+        const message = String(payload.message || "Ajan tarafında bir hata oluştu.");
+        toast.error("Ajan yanıt veremedi", message);
         setMessages((current) => [
           ...current,
           {
@@ -147,7 +147,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
 
   const connectionLabel = useMemo(() => {
     if (!canConnect) return "Workspace bekleniyor...";
-    return isConnected ? "Bagli" : "Baglaniyor...";
+    return isConnected ? "Bağlı" : "Bağlanıyor...";
   }, [canConnect, isConnected]);
 
   const appendAssistantMessage = (content: string) => {
@@ -163,14 +163,14 @@ export function ChatPanel({ className }: ChatPanelProps) {
   };
 
   return (
-    <aside className={cn("flex flex-col border-l border-surface-border bg-surface-card", className)}>
+    <aside className={cn("flex flex-col h-full border-l border-surface-border bg-surface-card", className)}>
       <div className="border-b border-surface-border px-4 py-4">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-600/20">
             <Sparkles className="h-4 w-4 text-purple-400" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Finva Ajani</h2>
+            <h2 className="text-sm font-semibold text-white">Finva Ajanı</h2>
             <div className="flex items-center gap-1.5">
               <div className={cn("h-1.5 w-1.5 rounded-full", isConnected ? "bg-positive animate-pulse" : "bg-surface-muted")} />
               <span className="text-xs text-surface-muted">{connectionLabel}</span>
@@ -179,12 +179,12 @@ export function ChatPanel({ className }: ChatPanelProps) {
         </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 scrollbar-thin">
+      <div className="flex-1 min-h-0 space-y-4 overflow-y-auto p-4 scrollbar-thin">
         {messages.length === 0 ? (
           <div className="py-8 text-center">
             <Bot className="mx-auto mb-3 h-12 w-12 text-surface-muted" />
-            <p className="mb-1 text-sm text-surface-muted">Finans sorularinizi dogal Turkce ile sorabilirsiniz.</p>
-            <p className="text-xs text-surface-muted/60">Phase 3 ilk dilim: websocket ajan akisi aktif</p>
+            <p className="mb-1 text-sm text-surface-muted">Finans sorularınızı doğal Türkçe ile sorabilirsiniz.</p>
+            <p className="text-xs text-surface-muted/60">Phase 3 ilk dilim: websocket ajan akışı aktif</p>
 
             <div className="mt-6 space-y-2">
               {SUGGESTED_QUESTIONS.map((question) => (
@@ -222,7 +222,13 @@ export function ChatPanel({ className }: ChatPanelProps) {
             className="min-h-[44px] flex-1 resize-none rounded-lg border border-surface-border bg-white/5 px-3 py-2 text-sm text-white placeholder:text-surface-muted focus:border-finva-600/50 focus:outline-none"
             disabled={!isConnected || isSending}
             onChange={(event) => setInput(event.target.value)}
-            placeholder={isConnected ? "Finansal sorunuzu yazin..." : "Ajan baglantisi bekleniyor..."}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage(input);
+              }
+            }}
+            placeholder={isConnected ? "Finansal sorunuzu yazın..." : "Ajan bağlantısı bekleniyor..."}
             rows={2}
             value={input}
           />

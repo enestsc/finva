@@ -38,7 +38,7 @@ export default function DashboardLayout({
                 <Sidebar className="h-full w-full" />
                 <Dialog.Close asChild>
                   <button
-                    aria-label="Menuyu kapat"
+                    aria-label="Menüyü kapat"
                     className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-slate-900/70 text-white"
                     type="button"
                   >
@@ -90,8 +90,8 @@ export default function DashboardLayout({
         <main className="min-w-0 flex-1 overflow-auto scrollbar-thin">{children}</main>
       </div>
 
-      <div className="hidden xl:flex xl:w-[380px] xl:shrink-0">
-        <ChatPanel className="w-full" />
+      <div className="hidden xl:flex xl:w-[380px] xl:shrink-0 xl:sticky xl:top-0 xl:h-screen xl:overflow-hidden">
+        <ChatPanel className="w-full h-full" />
       </div>
     </div>
   );

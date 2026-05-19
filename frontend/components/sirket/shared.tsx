@@ -140,7 +140,7 @@ export function CompanyRowModal({
                     setFormData((current) => ({ ...current, [column.name]: event.target.value }))
                   }
                 >
-                  <option value="">Secin...</option>
+                  <option value="">Seçin...</option>
                   {column.options.map((option) => (
                     <option key={option} value={option}>
                       {option}
@@ -240,7 +240,7 @@ export function ApprovalModal({
 
         {currentData ? (
           <div className="mb-4 rounded-xl border border-gray-800 bg-gray-900/70 p-4">
-            <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">Mevcut kayit</p>
+            <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">Mevcut kayıt</p>
             <div className="grid gap-2 text-sm text-gray-300 md:grid-cols-2">
               {Object.entries(currentData).map(([key, value]) => (
                 <div key={key}>
@@ -254,7 +254,7 @@ export function ApprovalModal({
 
         {previewEntries.length > 0 ? (
           <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
-            <p className="mb-2 text-xs uppercase tracking-wide text-emerald-200">Uygulanacak degisiklik</p>
+            <p className="mb-2 text-xs uppercase tracking-wide text-emerald-200">Uygulanacak değişiklik</p>
             <div className="grid gap-2 text-sm md:grid-cols-2">
               {previewEntries.map(([key, value]) => (
                 <div key={key}>
@@ -273,7 +273,7 @@ export function ApprovalModal({
             onClick={onReject}
             type="button"
           >
-            Vazgec
+            Vazgeç
           </button>
           <button
             className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
