@@ -1,19 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-/**
- * Next.js Middleware — Route Koruma
- * 
- * Korumasız route'lar (auth gerektirmez):
- * - /login
- * - /register
- * - /onboarding/* (kayıt sonrası onboarding akışı)
- * - /_next/* (Next.js asset'leri)
- * - /api/* (API proxy — backend kendi auth'unu yönetir)
- * 
- * Tüm diğer route'lar: access_token cookie gerektirir.
- */
-
 const PUBLIC_ROUTES = [
   "/login",
   "/register",
@@ -22,6 +9,11 @@ const PUBLIC_ROUTES = [
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // API isteklerini middleware'den geçir — proxy olarak Railway'e gidecek
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
 
   // Public route kontrolü
   const isPublic = PUBLIC_ROUTES.some(
@@ -36,7 +28,6 @@ export function middleware(request: NextRequest) {
   const accessToken = request.cookies.get("access_token");
 
   if (!accessToken) {
-    // Giriş yapılmamış → login'e yönlendir
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
@@ -47,12 +38,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths EXCEPT for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg).*)",
   ],
 };
