@@ -13,7 +13,7 @@ interface SocketState {
   reconnectAttempt: number;
   reconnectTimer: number | null;
   manualDisconnect: boolean;
-  connect: (workspaceId: string) => void;
+  connect: (workspaceId: string) => Promise<void>;
   disconnect: () => void;
   send: (data: Record<string, unknown>) => void;
   onMessageHandlers: MessageHandler[];
@@ -23,6 +23,17 @@ interface SocketState {
 function clearReconnectTimer(timer: number | null) {
   if (timer) {
     window.clearTimeout(timer);
+  }
+}
+
+async function fetchWsToken(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/auth/ws-token", { credentials: "include" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.token ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -36,7 +47,7 @@ export const useSocketStore = create<SocketState>((set, get) => ({
   manualDisconnect: false,
   onMessageHandlers: [],
 
-  connect: (workspaceId: string) => {
+  connect: async (workspaceId: string) => {
     const { socket, sessionId, reconnectTimer } = get();
 
     if (socket?.readyState === WebSocket.OPEN && get().workspaceId === workspaceId) return;
@@ -44,8 +55,15 @@ export const useSocketStore = create<SocketState>((set, get) => ({
 
     clearReconnectTimer(reconnectTimer);
 
-    const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
-    const ws = new WebSocket(`${WS_URL}/ws/agent/${workspaceId}${query}`);
+    const token = await fetchWsToken();
+    if (!token) {
+      console.error("[WebSocket] Auth token alınamadı, bağlantı iptal.");
+      return;
+    }
+
+    const query = new URLSearchParams({ token });
+    if (sessionId) query.set("session_id", sessionId);
+    const ws = new WebSocket(`${WS_URL}/ws/agent/${workspaceId}?${query.toString()}`);
 
     ws.onopen = () => {
       set({

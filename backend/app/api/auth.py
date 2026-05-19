@@ -211,6 +211,14 @@ async def refresh_token(
     return RefreshResponse(message="Token yenilendi.")
 
 
+@router.get("/ws-token")
+async def get_ws_token(access_token: Optional[str] = Cookie(default=None)):
+    """WebSocket bağlantısı için HTTP-only cookie'den token döner."""
+    if not access_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token bulunamadı.")
+    return {"token": access_token}
+
+
 @router.get("/me", response_model=MeResponse)
 async def get_me(
     user_id: str = Depends(get_current_user_id),
