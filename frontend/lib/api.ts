@@ -1,4 +1,6 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Boş BASE_URL → fetch("/api/...") → Next.js rewrite proxy → Railway
+// Cookie Vercel domain'ine yazılır, middleware görebilir
+const BASE_URL = "";
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, {
