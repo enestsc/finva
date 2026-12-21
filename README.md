@@ -11,6 +11,10 @@ summarise it and a chat agent answers questions about it.
 
 ## Screenshots
 
+| Expense tracker | Accounts & cards |
+|---|---|
+| ![Expense tracker](docs/screenshots/harcama-takibi.png) | ![Accounts and cards](docs/screenshots/hesaplar.png) |
+
 | Personal dashboard | Company dashboard |
 |---|---|
 | ![Personal dashboard](docs/screenshots/bireysel.png) | ![Company dashboard](docs/screenshots/sirket.png) |
@@ -23,6 +27,10 @@ All screenshots show built-in demo data.
 
 ## Features
 
+- **Expense tracker:** monthly budget, spent / remaining, change vs. last month, categories, and a
+  warning for subscriptions unused for two months
+- **Accounts & cards:** balance per bank, net worth, card statement and due dates, and a 45-day list
+  of upcoming card, loan and subscription payments
 - Personal and company workspaces with selectable modules
 - User-defined tables and columns
 - Loan amortisation, payoff strategy, portfolio return, salary and cash-flow calculators
@@ -66,6 +74,7 @@ With the stack running:
 
 ```bash
 python3 scripts/smoke_test.py http://localhost:3000
+docker compose exec backend pytest -q tests
 ```
 
 It registers throw-away users, so use it on a local database only. Wait a minute between runs
@@ -73,9 +82,11 @@ It registers throw-away users, so use it on a local database only. Wait a minute
 
 ## Known limitations
 
+- Everything is entered by hand: there is no bank connection, adding an expense does not change an
+  account balance or card debt, and recurring entries are not created automatically.
+- Personal finance amounts are TRY only; investment prices are not fetched automatically.
 - **PostgreSQL Row-Level Security is not effective yet.** The app connects as a database superuser,
   which bypasses every policy. Tenant isolation currently relies on the `user_id` filters in the queries.
-- The web app does not refresh expired access tokens, so sessions end after about 15 minutes.
 - Rate limiting is keyed on the direct client IP; behind a proxy all users share one bucket.
 - Turkish-only UI.
 

@@ -5,7 +5,7 @@ GET /api/dashboard/bireysel -> Bireysel kullanici ozet metrikleri
 GET /api/dashboard/sirket   -> Sirket ozet metrikleri
 """
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.tools.finance_calc import card_status, local_today, month_summary
 from app.middleware.rls import get_current_user_id, set_rls_context
 
 router = APIRouter()
@@ -53,6 +54,14 @@ async def sum_column(table_id: str, col: str, db: AsyncSession, where_filter: st
     """
     result = await db.execute(text(sql), {"tid": table_id})
     return float(result.scalar() or 0)
+
+
+async def table_rows(table_id: str, db: AsyncSession) -> list[Dict[str, Any]]:
+    result = await db.execute(
+        text("SELECT data FROM user_rows WHERE table_id = :tid AND is_deleted = FALSE"),
+        {"tid": table_id},
+    )
+    return [row[0] for row in result.fetchall()]
 
 
 async def count_rows(table_id: str, db: AsyncSession, where_filter: str = "") -> int:
@@ -120,48 +129,25 @@ async def bireysel_dashboard(
             db,
             "AND data->>'durum' = 'Aktif'",
         )
-        response["borclanma_trendi"] = [
-            {
-                "ay": str(date.today().replace(day=1) - timedelta(days=30 * i)),
-                "toplam_borc": response["toplam_borc"] * (1 + i * 0.03),
-            }
-            for i in range(5, -1, -1)
-        ]
-
     kartlar_id = await get_table_id(ws_id, "kredi_kartlari", db)
     if kartlar_id:
         kart_borc = await sum_column(kartlar_id, "guncel_borc", db)
         response["toplam_borc"] += kart_borc
         response["aylik_taksit_toplami"] += await sum_column(kartlar_id, "asgari_odeme", db)
 
-        kart_rows = await db.execute(
-            text(
-                """
-                SELECT data->>'kart_adi', data->>'son_odeme_tarihi', data->>'asgari_odeme'
-                FROM user_rows
-                WHERE table_id = :tid AND is_deleted = FALSE
-                AND (data->>'son_odeme_tarihi')::date <= CURRENT_DATE + INTERVAL '30 days'
-                ORDER BY (data->>'son_odeme_tarihi')::date ASC
-                LIMIT 5
-                """
-            ),
-            {"tid": kartlar_id},
-        )
-        for row in kart_rows.fetchall():
-            try:
-                son_odeme = date.fromisoformat(row[1]) if row[1] else None
-                kalan_gun = (son_odeme - date.today()).days if son_odeme else None
+        for card in await table_rows(kartlar_id, db):
+            status_info = card_status(card, local_today())
+            if status_info["kalan_gun"] is not None and status_info["kalan_gun"] <= 30 and status_info["borc"] > 0:
                 response["yaklasan_odemeler"].append(
                     {
                         "tip": "kredi_karti",
-                        "ad": row[0] or "Kart",
-                        "tutar": float(row[2] or 0),
-                        "son_odeme": row[1],
-                        "kalan_gun": kalan_gun,
+                        "ad": status_info["kart_adi"],
+                        "tutar": status_info["borc"],
+                        "son_odeme": status_info["son_odeme"],
+                        "kalan_gun": status_info["kalan_gun"],
                     }
                 )
-            except Exception:
-                pass
+        response["yaklasan_odemeler"].sort(key=lambda item: item["kalan_gun"])
 
     portfoy_id = await get_table_id(ws_id, "portfoy", db)
     if portfoy_id:
@@ -199,18 +185,9 @@ async def bireysel_dashboard(
 
     gelir_gider_id = await get_table_id(ws_id, "gelir_gider", db)
     if gelir_gider_id:
-        aylik_gelir = await sum_column(
-            gelir_gider_id,
-            "tutar",
-            db,
-            "AND data->>'tur' = 'Gelir'",
-        )
-        aylik_gider = await sum_column(
-            gelir_gider_id,
-            "tutar",
-            db,
-            "AND data->>'tur' = 'Gider'",
-        )
+        today = local_today()
+        summary = month_summary(await table_rows(gelir_gider_id, db), today.year, today.month, today, 0)
+        aylik_gelir, aylik_gider = summary["gelir"], summary["harcanan"]
         net_tasarruf = aylik_gelir - aylik_gider - response["aylik_taksit_toplami"]
         response["net_tasarruf"] = round(net_tasarruf, 2)
         if aylik_gelir > 0:
@@ -286,8 +263,8 @@ async def sirket_dashboard(
         )
         for row in gecikme_rows.fetchall():
             try:
-                vade = date.fromisoformat(row[2]) if row[2] else date.today()
-                gecikme_gun = (date.today() - vade).days
+                vade = date.fromisoformat(row[2]) if row[2] else local_today()
+                gecikme_gun = (local_today() - vade).days
                 if gecikme_gun <= 0 and row[3] != "Gecikmiş":
                     continue
                 risk = "kritik" if gecikme_gun > 30 else ("yuksek" if gecikme_gun > 14 else "orta")
@@ -326,8 +303,8 @@ async def sirket_dashboard(
             ),
             {
                 "tid": sabit_id,
-                "today_day": date.today().day,
-                "week_end": min(date.today().day + 7, 31),
+                "today_day": local_today().day,
+                "week_end": min(local_today().day + 7, 31),
             },
         )
         for row in hafta_rows.fetchall():

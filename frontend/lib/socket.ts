@@ -1,3 +1,4 @@
+import { fetchWithSession } from "@/lib/api";
 import { create } from "zustand";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
@@ -28,7 +29,7 @@ function clearReconnectTimer(timer: number | null) {
 
 async function fetchWsToken(): Promise<string | null> {
   try {
-    const res = await fetch("/api/auth/ws-token", { credentials: "include" });
+    const res = await fetchWithSession("/api/auth/ws-token");
     if (!res.ok) return null;
     const data = await res.json();
     return data.token ?? null;

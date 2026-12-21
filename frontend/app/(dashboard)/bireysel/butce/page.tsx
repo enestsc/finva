@@ -10,6 +10,7 @@ import {
   TrendingDown,
   X,
 } from "lucide-react";
+import { RowModal } from "@/components/finance/RowModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   BarChart,
@@ -42,62 +43,6 @@ const GELIR_COLOR = "#10B981";
 const GIDER_COLOR = "#EF4444";
 const KATEGORİ_COLORS = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444", "#06B6D4", "#F97316"];
 
-// ─── Modal ────────────────────────────────────────────────────────────────────
-
-function AddRowModal({ table, onClose, onSave }: { table: any; onClose: () => void; onSave: (d: any) => void }) {
-  const [formData, setFormData] = useState<Record<string, any>>({});
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-semibold text-white">{table.icon} Yeni Kayıt</h3>
-          <button onClick={onClose}><X className="w-5 h-5 text-gray-400" /></button>
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); onSave(formData); }} className="space-y-3">
-          {table.columns.filter((c: any) => !c.is_hidden).map((col: any) => (
-            <div key={col.id}>
-              <label className="block text-xs text-gray-400 mb-1">
-                {col.display_name}{col.is_required && <span className="text-red-400 ml-1">*</span>}
-              </label>
-              {col.data_type === "select" && col.options ? (
-                <select
-                  className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-sm"
-                  value={formData[col.name] || ""}
-                  onChange={(e) => setFormData({ ...formData, [col.name]: e.target.value })}
-                  required={col.is_required}
-                >
-                  <option value="">Seçin...</option>
-                  {col.options.map((o: string) => <option key={o}>{o}</option>)}
-                </select>
-              ) : (
-                <input
-                  type={col.data_type === "date" ? "date" : ["integer","currency","decimal","percentage"].includes(col.data_type) ? "number" : "text"}
-                  step={["decimal","percentage"].includes(col.data_type) ? "any" : undefined}
-                  className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-sm"
-                  value={formData[col.name] ?? ""}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    [col.name]: ["integer","currency","decimal","percentage"].includes(col.data_type)
-                      ? parseFloat(e.target.value) || 0
-                      : e.target.value
-                  })}
-                  required={col.is_required}
-                  placeholder={col.display_name}
-                />
-              )}
-            </div>
-          ))}
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-400 hover:text-white">İptal</button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-500">Kaydet</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 // ─── Ana Sayfa ────────────────────────────────────────────────────────────────
 
 export default function ButcePage() {
@@ -117,18 +62,12 @@ export default function ButcePage() {
     enabled: !!gelirGiderTable?.id,
   });
 
-  const addRowMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => tablesApi.addRow(gelirGiderTable!.id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["rows", gelirGiderTable?.id] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      setShowModal(false);
-    },
-  });
+  const [editRow, setEditRow] = useState<any>(null);
 
   const deleteRowMutation = useMutation({
     mutationFn: (rowId: string) => tablesApi.deleteRow(gelirGiderTable!.id, rowId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
       queryClient.invalidateQueries({ queryKey: ["rows", gelirGiderTable?.id] });
     },
   });
@@ -312,6 +251,9 @@ export default function ButcePage() {
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.tarih || "-"}</td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.tekrar || "-"}</td>
                     <td className="px-4 py-2.5 text-right">
+                      <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-500 hover:text-blue-400">
+                        Düzenle
+                      </button>
                       <button
                         onClick={() => {
                           if (confirm("Bu kaydı silmek istediğinizden emin misiniz?")) {
@@ -331,11 +273,11 @@ export default function ButcePage() {
         </div>
       </div>
 
-      {showModal && gelirGiderTable && (
-        <AddRowModal
+      {(showModal || editRow) && gelirGiderTable && (
+        <RowModal
           table={gelirGiderTable}
-          onClose={() => setShowModal(false)}
-          onSave={(data) => addRowMutation.mutate(data)}
+          row={editRow}
+          onClose={() => { setShowModal(false); setEditRow(null); }}
         />
       )}
     </div>

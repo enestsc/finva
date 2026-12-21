@@ -32,7 +32,9 @@ router = APIRouter()
 COOKIE_HTTPONLY = True
 COOKIE_SECURE = settings.is_production
 COOKIE_SAMESITE = "none" if settings.is_production else "lax"
-ACCESS_COOKIE_MAX_AGE = 60 * 15       # 15 dakika
+# Cookie 7 gun yasar, icindeki JWT 15 dakikada biter: sayfa acilir, istemci
+# 401 alinca /refresh ile yeniler.
+ACCESS_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 REFRESH_COOKIE_MAX_AGE = 60 * 60 * 24 * 7  # 7 gün
 
 

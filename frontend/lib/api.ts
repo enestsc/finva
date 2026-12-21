@@ -2,8 +2,21 @@
 // Cookie Vercel domain'ine yazılır, middleware görebilir
 const BASE_URL = "";
 
-async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
+// Aynı anda düşen istekler tek bir yenileme çağrısını paylaşır.
+let refreshing: Promise<boolean> | null = null;
+
+function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch(`${BASE_URL}/api/auth/refresh`, { method: "POST", credentials: "include" })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+export async function fetchWithSession(path: string, options?: RequestInit): Promise<Response> {
+  const request = () => fetch(`${BASE_URL}${path}`, {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
@@ -11,6 +24,22 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     },
     ...options,
   });
+
+  const response = await request();
+  if (response.status !== 401 || /\/api\/auth\/(login|register|refresh|logout)/.test(path)) return response;
+  if (await refreshSession()) return request();
+
+  // Oturum gerçekten bitti: kalıcı durumu temizle ve girişe dön.
+  if (typeof window !== "undefined") {
+    await fetch(`${BASE_URL}/api/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {});
+    window.localStorage.removeItem("finva-auth");
+    window.location.assign("/login");
+  }
+  return response;
+}
+
+async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetchWithSession(path, options);
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ detail: "Sunucu hatasi" }));
@@ -308,4 +337,42 @@ export const notificationsApi = {
     apiFetch<{ message: string }>(`/api/notifications/${notificationId}/read`, { method: "PATCH" }),
   markAllAsRead: () =>
     apiFetch<{ message: string }>("/api/notifications/read-all", { method: "PATCH" }),
+};
+
+export interface FinanceRow {
+  id: string;
+  [key: string]: any;
+}
+
+export interface FinanceSummary {
+  ay: string;
+  harcama: {
+    harcanan: number;
+    butce: number;
+    kalan: number | null;
+    degisim_pct: number | null;
+    seri: Array<{ gun: number; toplam: number }>;
+    kategoriler: Array<{ ad: string; tutar: number }>;
+    gelir: number;
+  };
+  son_harcamalar: FinanceRow[];
+  abonelik_uyarisi: { adet: number; aylik_tasarruf: number; adlar: string[] };
+  banka: { toplam: number; bankalar: Array<{ banka: string; bakiye: number }> };
+  kartlar: Array<{
+    id: string;
+    kart_adi: string;
+    kullanilabilir: number | null;
+    kesim_tarihi: string | null;
+    son_odeme: string | null;
+    kalan_gun: number | null;
+  }>;
+  yaklasan: Array<{ tip: "kart" | "kesim" | "kredi" | "abonelik"; ad: string; tutar: number; tarih: string; kalan_gun: number }>;
+  varlik: { banka: number; yatirim: number; kart_borcu: number; kredi_borcu: number; net: number };
+}
+
+export const financeApi = {
+  summary: (month?: string) =>
+    apiFetch<FinanceSummary>(`/api/finance/summary${month ? `?month=${month}` : ""}`),
+  setBudget: (aylik_butce: number) =>
+    apiFetch("/api/finance/budget", { method: "PUT", body: JSON.stringify({ aylik_butce }) }),
 };

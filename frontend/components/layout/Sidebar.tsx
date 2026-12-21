@@ -9,6 +9,7 @@ import {
   CheckCheck,
   ChevronRight,
   CreditCard,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Package,
@@ -32,9 +33,11 @@ interface SidebarProps {
 
 const BIREYSEL_NAV = [
   { href: "/bireysel", icon: LayoutDashboard, label: "Genel Bakış" },
+  { href: "/bireysel/harcamalar", icon: Receipt, label: "Harcamalar" },
+  { href: "/bireysel/hesaplar", icon: Landmark, label: "Hesaplar & Kartlar" },
   { href: "/bireysel/borclar", icon: CreditCard, label: "Borçlarım" },
   { href: "/bireysel/yatirim", icon: TrendingUp, label: "Yatırımlar" },
-  { href: "/bireysel/butce", icon: Wallet, label: "Bütçe" },
+  { href: "/bireysel/butce", icon: Wallet, label: "Gelir & Gider" },
 ];
 
 const SIRKET_NAV = [
@@ -119,7 +122,9 @@ export function Sidebar({ className }: SidebarProps) {
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 scrollbar-thin">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+          // "Genel Bakış" (/bireysel, /sirket) yalnizca tam eslesmede secili olur.
+          const isRoot = item.href.split("/").length === 2;
+          const isActive = pathname === item.href || (!isRoot && pathname.startsWith(item.href + "/"));
           return (
             <Link
               key={item.href}

@@ -12,14 +12,9 @@ import {
   Clock,
 } from "lucide-react";
 import {
-  AreaChart,
-  Area,
   PieChart,
   Pie,
   Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Legend,
@@ -161,7 +156,6 @@ export default function BireyselDashboardPage() {
     net_tasarruf = 0,
     tasarruf_orani = 0,
     yaklasan_odemeler = [],
-    borclanma_trendi = [],
     portfoy_dagilimi = [],
   } = data || {};
 
@@ -210,51 +204,7 @@ export default function BireyselDashboardPage() {
       </div>
 
       {/* Grafikler */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {/* Borç Azalma Trendi */}
-        <div className="p-5 rounded-xl bg-gray-900/60 border border-gray-800">
-          <h2 className="text-sm font-semibold text-gray-300 mb-4">Borç Trendi (Son 6 Ay)</h2>
-          {borclanma_trendi.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <AreaChart data={borclanma_trendi}>
-                <defs>
-                  <linearGradient id="borc_gradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis
-                  dataKey="ay"
-                  tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                  tickFormatter={(v) => {
-                    const d = new Date(v);
-                    return d.toLocaleDateString("tr-TR", { month: "short" });
-                  }}
-                />
-                <YAxis
-                  tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                  tickFormatter={(v) => `₺${(v / 1000).toFixed(0)}K`}
-                  width={55}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="toplam_borc"
-                  stroke="#3B82F6"
-                  fill="url(#borc_gradient)"
-                  strokeWidth={2}
-                  name="Toplam Borç"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-48 flex items-center justify-center text-gray-500 text-sm">
-              Kredi verisi eklendikten sonra trend görünecek
-            </div>
-          )}
-        </div>
-
+      <div className="grid grid-cols-1 gap-4">
         {/* Portföy Dağılımı */}
         <div className="p-5 rounded-xl bg-gray-900/60 border border-gray-800">
           <h2 className="text-sm font-semibold text-gray-300 mb-4">Portföy Dağılımı</h2>

@@ -11,6 +11,10 @@ panolar bunları özetler, sohbet ajanı da sorularınızı yanıtlar.
 
 ## Ekran görüntüleri
 
+| Harcama takibi | Hesaplar ve kartlar |
+|---|---|
+| ![Harcama takibi](docs/screenshots/harcama-takibi.png) | ![Hesaplar ve kartlar](docs/screenshots/hesaplar.png) |
+
 | Bireysel pano | Şirket panosu |
 |---|---|
 | ![Bireysel pano](docs/screenshots/bireysel.png) | ![Şirket panosu](docs/screenshots/sirket.png) |
@@ -23,6 +27,10 @@ Görüntülerdeki veriler hazır demo verisidir.
 
 ## Özellikler
 
+- **Harcama takibi:** aylık bütçe, harcanan / kalan, geçen aya göre değişim, kategoriler ve iki aydır
+  kullanılmayan abonelik uyarısı
+- **Hesaplar ve kartlar:** banka bazında bakiye, net varlık, kart hesap kesim ve son ödeme tarihleri,
+  45 günlük yaklaşan kart, kredi ve abonelik ödemeleri
 - Seçilebilir modüllerle bireysel ve şirket çalışma alanı
 - Kullanıcı tanımlı tablolar ve kolonlar
 - Kredi ödeme planı, borç kapatma stratejisi, portföy getirisi, maaş ve nakit akışı hesapları
@@ -67,6 +75,7 @@ Servisler çalışırken:
 
 ```bash
 python3 scripts/smoke_test.py http://localhost:3000
+docker compose exec backend pytest -q tests
 ```
 
 Deneme kullanıcıları oluşturur; yalnızca yerel veritabanında kullanın. İki çalıştırma arasında
@@ -74,10 +83,12 @@ bir dakika bekleyin (kimlik doğrulama uçlarında istek sınırı var).
 
 ## Bilinen sınırlar
 
+- Her şey elle girilir: banka bağlantısı yoktur, harcama eklemek hesap bakiyesini veya kart borcunu
+  değiştirmez, aylık tekrar eden kayıtlar kendiliğinden oluşmaz.
+- Bireysel tutarlar yalnızca TL'dir; yatırım fiyatları otomatik çekilmez.
 - **PostgreSQL Row-Level Security henüz devrede değil.** Uygulama veritabanına süper kullanıcıyla
   bağlanıyor ve bu tüm politikaları atlıyor. Kullanıcı ayrımı şu an sorgulardaki `user_id`
   filtrelerine dayanıyor.
-- Arayüz süresi dolan oturum anahtarını yenilemiyor; oturum yaklaşık 15 dakikada kapanıyor.
 - İstek sınırı doğrudan istemci IP'sine göre; vekil sunucu arkasında herkes aynı kotayı paylaşır.
 - Arayüz yalnızca Türkçe.
 

@@ -75,6 +75,37 @@ if a_tables:
     check("security: sort parameter is not SQL-injectable", time.time() - t < 0.9, f"query slept {time.time() - t:.1f}s")
     check("unknown sort column is rejected", a("GET", f"/api/tables/{tid}/rows?sort=nope")[0] == 400)
 
+# Personal finance: empty account -> add own data -> summary reflects it
+c = client()
+c("POST", "/api/auth/register", {"email": f"smoke-fin-{stamp}@example.com", "password": "Smoke-Test-123!", "full_name": "Fin Test"})
+s, b = c("POST", "/api/onboarding/setup", {"category": "bireysel", "modules": ["borc_takibi"], "load_demo_data": False})
+check("finance: onboarding", s == 201, (s, b))
+c("POST", "/api/auth/login", {"email": f"smoke-fin-{stamp}@example.com", "password": "Smoke-Test-123!"})
+s, b = c("GET", "/api/tables")
+ids = {t["name"]: t["id"] for t in b["tables"]} if s == 200 else {}
+check("finance: all personal tables exist", {"gelir_gider", "banka_hesaplari", "abonelikler", "kredi_kartlari", "krediler", "portfoy"} <= set(ids), ids)
+today = time.strftime("%Y-%m-%d")
+for table, data in (
+    ("banka_hesaplari", {"banka": "A Bank", "bakiye": 1000}),
+    ("banka_hesaplari", {"banka": "B Bank", "bakiye": 250.5}),
+    ("kredi_kartlari", {"kart_adi": "Kart", "guncel_borc": 300, "limit": 1000, "hesap_kesim_gunu": 31, "son_odeme_gunu": 10}),
+    ("gelir_gider", {"aciklama": "Market", "tur": "Gider", "kategori": "Market", "tutar": 120, "tarih": today}),
+):
+    check(f"finance: add to {table}", c("POST", f"/api/tables/{ids.get(table)}/rows", {"data": data})[0] == 201)
+check("finance: set budget", c("PUT", "/api/finance/budget", {"aylik_butce": 500})[0] == 200)
+s, b = c("GET", "/api/finance/summary")
+check("finance: summary", s == 200, (s, b))
+if s == 200:
+    check("finance: spent / remaining", (b["harcama"]["harcanan"], b["harcama"]["kalan"]) == (120, 380), b["harcama"])
+    check("finance: total per bank", b["banka"]["toplam"] == 1250.5 and len(b["banka"]["bankalar"]) == 2, b["banka"])
+    card = b["kartlar"][0]
+    check("finance: card dates", bool(card["kesim_tarihi"] and card["son_odeme"]) and card["kullanilabilir"] == 700, card)
+    check("finance: net worth", b["varlik"]["net"] == 950.5, b["varlik"])
+check("finance: company account has no personal summary", users["sirket"][0]("GET", "/api/finance/summary")[0] == 404)
+check("personal dashboard after own data", c("GET", "/api/dashboard/bireysel")[0] == 200)
+# session refresh: a new access token can be obtained with the refresh cookie
+check("session refresh", c("POST", "/api/auth/refresh")[0] == 200)
+
 s, b = client()("GET", "/api/tables")
 check("unauthenticated request is rejected", s == 401, (s, b))
 print(f"\n{len(failures)} failure(s)")

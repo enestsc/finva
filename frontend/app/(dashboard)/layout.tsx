@@ -55,7 +55,7 @@ export default function DashboardLayout({
             </div>
             <div>
               <p className="text-sm font-semibold text-white">Finva</p>
-              <p className="text-xs text-surface-muted">Phase 4 polish</p>
+              <p className="text-xs text-surface-muted">Finans asistanın</p>
             </div>
           </div>
 

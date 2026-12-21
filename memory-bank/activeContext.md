@@ -12,8 +12,10 @@ demo tarihleri bugune gore kaydiriliyor, lint temiz, `scripts/setup-env.sh` ve `
 Acik guvenlik / kalite isleri (oncelik sirasiyla):
 1. RLS devrede degil: uygulama superuser rolle baglaniyor. Ayri uygulama rolu gerekli; politikalar bos ayari da ele almali.
 2. Production'da hiz siniri proxy IP'sine gore calisiyor.
-3. Frontend access token yenilemiyor (~15 dk).
-4. Backend'de birim testi yok; CI adimlari `|| true` ile geciyor.
+3. Birim testi yalnizca `backend/tests/test_finance_calc.py`; CI adimlari `|| true` ile geciyor.
+
+Eklendi: bireysel harcama takibi ve hesaplar/kartlar ekranlari (`app/api/finance.py`), oturum yenileme.
+Bakiyeler elle girilir; harcama bakiyeyi/kart borcunu degistirmez.
 
 Asagidaki notlar 19 Mayis 2026 tarihli gecmis durumdur.
 
