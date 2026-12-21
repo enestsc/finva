@@ -69,3 +69,8 @@ def test_upcoming_payments_sorted_within_horizon():
         ("kesim", "2026-12-25"),
         ("kart", "2027-01-05"),
     ]
+
+
+def test_card_with_only_a_past_fixed_date_has_no_due_date():
+    status = f.card_status({"son_odeme_tarihi": "2026-06-05"}, date(2026, 12, 22))
+    assert status["son_odeme"] is None and status["kalan_gun"] is None

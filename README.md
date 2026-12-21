@@ -68,6 +68,18 @@ If a port is taken, change `DB_PORT`, `REDIS_PORT` or `ADMINER_PORT` in `.env`.
 
 Set `GEMINI_API_KEY` in `.env`, then run `docker compose up -d` again.
 
+## Your data
+
+Everything is stored in the `postgres_data` Docker volume on your machine. `docker compose down` keeps it;
+**`docker compose down -v` deletes it**.
+
+```bash
+# backup
+docker compose exec -T db pg_dump -U finva --clean --if-exists finva_db > backup.sql
+# restore
+docker compose exec -T db psql -U finva -d finva_db < backup.sql
+```
+
 ## Tests
 
 With the stack running:

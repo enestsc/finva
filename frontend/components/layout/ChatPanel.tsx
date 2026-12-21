@@ -32,12 +32,10 @@ interface Message {
   };
 }
 
-const SUGGESTED_QUESTIONS = [
-  "Toplam borcum ne kadar?",
-  "Portföyümün getirisi nedir?",
-  "Gecikmiş faturalarım hangileri?",
-  "30 günlük nakit akışım nasıl?",
-];
+const SUGGESTED_QUESTIONS = {
+  bireysel: ["Toplam borcum ne kadar?", "Portföyümün getirisi nedir?"],
+  sirket: ["Toplam borcum ne kadar?", "Gecikmiş faturalarım hangileri?", "30 günlük nakit akışım nasıl?"],
+};
 
 function mapHistoryMessage(item: Record<string, unknown>): Message {
   return {
@@ -186,7 +184,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
             <p className="mb-1 text-sm text-surface-muted">Finans sorularınızı doğal Türkçe ile sorabilirsiniz.</p>
 
             <div className="mt-6 space-y-2">
-              {SUGGESTED_QUESTIONS.map((question) => (
+              {SUGGESTED_QUESTIONS[workspace?.category === "sirket" ? "sirket" : "bireysel"].map((question) => (
                 <button
                   key={question}
                   className="w-full rounded-lg border border-surface-border px-3 py-2 text-left text-xs text-surface-muted transition-all hover:border-finva-600/50 hover:bg-white/5 hover:text-white"

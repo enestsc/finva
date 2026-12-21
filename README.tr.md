@@ -69,6 +69,18 @@ Port doluysa `.env` içindeki `DB_PORT`, `REDIS_PORT` veya `ADMINER_PORT` değer
 
 `.env` içine `GEMINI_API_KEY` yazın ve `docker compose up -d` komutunu yeniden çalıştırın.
 
+## Verileriniz
+
+Tüm veriler bilgisayarınızdaki `postgres_data` Docker biriminde durur. `docker compose down` veriyi korur;
+**`docker compose down -v` siler**.
+
+```bash
+# yedek al
+docker compose exec -T db pg_dump -U finva --clean --if-exists finva_db > backup.sql
+# geri yükle
+docker compose exec -T db psql -U finva -d finva_db < backup.sql
+```
+
 ## Testler
 
 Servisler çalışırken:

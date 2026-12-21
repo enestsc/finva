@@ -153,9 +153,11 @@ def bank_totals(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def card_status(row: Dict[str, Any], today: date) -> Dict[str, Any]:
     statement = next_monthly_date(row.get("hesap_kesim_gunu"), today)
-    due = next_monthly_date(row.get("son_odeme_gunu"), today) or to_date(
-        row.get("son_odeme_tarihi")
-    )
+    due = next_monthly_date(row.get("son_odeme_gunu"), today)
+    if due is None:
+        # Eski kayitlar: sabit tarih. Gecmiste kaldiysa bilinmiyor sayilir.
+        fixed = to_date(row.get("son_odeme_tarihi"))
+        due = fixed if fixed and fixed >= today else None
     limit, debt = to_float(row.get("limit")), to_float(row.get("guncel_borc"))
     return {
         "id": row.get("id"),

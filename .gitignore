@@ -43,5 +43,8 @@ public.key
 # Alembic
 backend/alembic/versions/__pycache__/
 
+# Database backups
+backup*.sql
+
 # Test
 .pytest_cache/
