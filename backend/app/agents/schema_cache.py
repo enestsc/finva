@@ -22,10 +22,6 @@ _WORKSPACE_CONTEXT_CACHE: dict[tuple[str, str], WorkspaceContext] = {}
 _WORKSPACE_SCHEMA_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
 
 
-async def set_rls_context(user_id: str, db: AsyncSession) -> None:
-    await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
-
-
 async def build_workspace_context(workspace_id: str, user_id: str, db: AsyncSession) -> WorkspaceContext:
     workspace_result = await db.execute(
         text(

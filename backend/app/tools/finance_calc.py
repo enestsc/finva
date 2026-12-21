@@ -216,3 +216,117 @@ def upcoming_payments(
                 next_monthly_date(sub.get("odeme_gunu"), today),
             )
     return sorted(items, key=lambda i: (i["tarih"], i["tip"]))
+
+
+# ─── Bakiyeye isleme ─────────────────────────────────────────────────────────
+
+
+def account_label(row: Dict[str, Any]) -> str:
+    bank = str(row.get("banka") or "").strip()
+    name = str(row.get("hesap_adi") or "").strip()
+    return f"{bank} · {name}" if name else bank
+
+
+def balance_effect(
+    movement: Dict[str, Any],
+    cards: List[Dict[str, Any]],
+    accounts: List[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    """Gelir/gider kaydinin hangi karta/hesaba ne kadar islenecegini bulur.
+
+    Yalnizca kullanici isaretlediyse (bakiyeye_isle) ve kaynak tek bir kayitla
+    eslesiyorsa doner; belirsiz eslesmede hicbir bakiye degistirilmez.
+    """
+    if str(movement.get("bakiyeye_isle")).lower() not in ("true", "1"):
+        return None
+    source = str(movement.get("odeme_kaynagi") or "").strip().casefold()
+    amount = to_float(movement.get("tutar"))
+    if not source or amount <= 0:
+        return None
+    sign = 1 if movement.get("tur") == "Gelir" else -1
+
+    card_matches = [c for c in cards if str(c.get("kart_adi", "")).strip().casefold() == source]
+    account_matches = [a for a in accounts if account_label(a).casefold() == source] or [
+        a for a in accounts if str(a.get("banka", "")).strip().casefold() == source
+    ]
+    if len(card_matches) == 1 and not account_matches:
+        # Karttan harcama borcu artirir; karta gelir (iade) azaltir.
+        return {"row": card_matches[0]["id"], "field": "guncel_borc", "delta": -sign * amount}
+    if len(account_matches) == 1 and not card_matches:
+        return {"row": account_matches[0]["id"], "field": "bakiye", "delta": sign * amount}
+    return None
+
+
+# ─── Tekrar eden kayitlar ────────────────────────────────────────────────────
+
+
+def _key(name: Any) -> str:
+    return str(name or "").strip().casefold()
+
+
+def pending_recurring(
+    movements: List[Dict[str, Any]],
+    subscriptions: List[Dict[str, Any]],
+    today: date,
+) -> List[Dict[str, Any]]:
+    """Gunu gelmis ama bu ay henuz girilmemis aylik kayitlar (oneri)."""
+    this_month = (today.year, today.month)
+    last_month = shift_month(today.year, today.month, -1)
+    recorded: set = set()
+    latest: Dict[tuple, Dict[str, Any]] = {}
+    for row in sorted(movements, key=lambda r: str(r.get("tarih"))):
+        when = to_date(row.get("tarih"))
+        if not when:
+            continue
+        key = (row.get("tur"), _key(row.get("aciklama")))
+        if (when.year, when.month) == this_month:
+            recorded.add(key)
+        elif (when.year, when.month) == last_month:
+            latest[key] = row
+
+    items: List[Dict[str, Any]] = []
+    for key, row in latest.items():
+        if key in recorded or row.get("tekrar") != "Aylık":
+            continue
+        due = day_in_month(*this_month, to_date(row["tarih"]).day)  # type: ignore[union-attr]
+        if due <= today:
+            items.append(
+                {
+                    "aciklama": row.get("aciklama"),
+                    "tur": row.get("tur"),
+                    "kategori": row.get("kategori"),
+                    "tutar": to_float(row.get("tutar")),
+                    "tarih": due.isoformat(),
+                    "odeme_kaynagi": row.get("odeme_kaynagi"),
+                    "bakiyeye_isle": bool(row.get("odeme_kaynagi")),
+                    "tekrar": "Aylık",
+                }
+            )
+            recorded.add(key)
+    for sub in subscriptions:
+        key = ("Gider", _key(sub.get("ad")))
+        number = int(to_float(sub.get("odeme_gunu")))
+        if sub.get("durum", "Aktif") != "Aktif" or key in recorded or not 1 <= number <= 31:
+            continue
+        due = day_in_month(*this_month, number)
+        if due <= today:
+            items.append(
+                {
+                    "aciklama": sub.get("ad"),
+                    "tur": "Gider",
+                    "kategori": "Abonelik",
+                    "tutar": to_float(sub.get("aylik_tutar")),
+                    "tarih": due.isoformat(),
+                    "odeme_kaynagi": None,
+                    "bakiyeye_isle": False,
+                    "tekrar": "Aylık",
+                }
+            )
+            recorded.add(key)
+    return sorted(items, key=lambda i: i["tarih"])
+
+
+def csv_safe(value: Any) -> str:
+    """Tablolama programlarinda formul calismasini engeller."""
+    text = "" if value is None else str(value)
+    return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text

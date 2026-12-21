@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.middleware.rls import get_current_user_id, set_rls_context
+from app.services import ledger
 
 router = APIRouter()
 
@@ -184,12 +185,28 @@ async def respond_approval(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bu onay daha once cevaplanmis.")
 
     if req.approved:
+        previous = None
+        table_row = (
+            await db.execute(
+                text("SELECT name, workspace_id FROM user_tables WHERE id = :tid AND user_id = :uid"),
+                {"tid": str(approval[2]), "uid": user_id},
+            )
+        ).fetchone()
+        table_name = table_row[0] if table_row else None
+        if table_name == ledger.MOVEMENT_TABLE:
+            previous = await ledger.locked_row(str(approval[3]), str(approval[2]), user_id, db)
+            if previous is not None:
+                await ledger.revert(previous, user_id, db)
+        change = approval[4] if isinstance(approval[4], dict) else json.loads(approval[4])
+        change = ledger.public_data(change)
+        if previous is not None and approval[1] == "UPDATE":
+            change = await ledger.apply({**previous, **change}, str(table_row[1]), user_id, db)
         if approval[1] == "UPDATE":
             row_result = await db.execute(
                 text(
                     """
                     UPDATE user_rows
-                    SET data = data || cast(:patch as jsonb), updated_at = NOW()
+                    SET data = (data - '_islendi') || cast(:patch as jsonb), updated_at = NOW()
                     WHERE id = :rid AND table_id = :tid AND user_id = :uid AND is_deleted = FALSE
                     RETURNING id
                     """
@@ -198,7 +215,7 @@ async def respond_approval(
                     "rid": str(approval[3]),
                     "tid": str(approval[2]),
                     "uid": user_id,
-                    "patch": json.dumps(approval[4] if isinstance(approval[4], dict) else json.loads(approval[4])),
+                    "patch": json.dumps(change),
                 },
             )
             if not row_result.fetchone():

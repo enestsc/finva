@@ -21,7 +21,10 @@ def client():
                                      headers={"Content-Type": "application/json"})
         try:
             with op.open(req, timeout=60) as r:
-                return r.status, json.loads(r.read() or b"null")
+                raw = r.read()
+                if "json" not in r.headers.get("Content-Type", ""):
+                    return r.status, raw.decode("utf-8-sig")
+                return r.status, json.loads(raw or b"null")
         except urllib.error.HTTPError as e:
             raw = e.read()
             try:
@@ -105,6 +108,57 @@ check("finance: company account has no personal summary", users["sirket"][0]("GE
 check("personal dashboard after own data", c("GET", "/api/dashboard/bireysel")[0] == 200)
 # session refresh: a new access token can be obtained with the refresh cookie
 check("session refresh", c("POST", "/api/auth/refresh")[0] == 200)
+
+# Balances follow movements
+def rows(name):
+    return {r["id"]: r["data"] for r in c("GET", f"/api/tables/{ids.get(name)}/rows")[1]["rows"]}
+
+
+def balances():
+    card = next(iter(rows("kredi_kartlari").values()))["guncel_borc"]
+    banks = {d["banka"]: d["bakiye"] for d in rows("banka_hesaplari").values()}
+    return card, banks["A Bank"], banks["B Bank"]
+
+
+movements = f"/api/tables/{ids.get('gelir_gider')}/rows"
+base = balances()
+s, b = c("POST", movements, {"data": {"aciklama": "Kartla", "tur": "Gider", "tutar": 50, "tarih": today,
+                                     "odeme_kaynagi": "Kart", "bakiyeye_isle": True,
+                                     "_islendi": {"row": "x", "field": "bakiye", "delta": 9999}}})
+mid = b.get("id") if isinstance(b, dict) else None
+check("balance: card expense raises debt", s == 201 and balances() == (base[0] + 50, base[1], base[2]), balances())
+c("PATCH", f"{movements}/{mid}", {"data": {"tutar": 80}})
+check("balance: editing amount adjusts debt once", balances()[0] == base[0] + 80, balances())
+c("PATCH", f"{movements}/{mid}", {"data": {"odeme_kaynagi": "A Bank"}})
+check("balance: moving to a bank account", balances() == (base[0], base[1] - 80, base[2]), balances())
+c("DELETE", f"{movements}/{mid}")
+check("balance: delete restores", balances() == base, balances())
+s, b = c("POST", movements, {"data": {"aciklama": "Gelen", "tur": "Gelir", "tutar": 10, "tarih": today,
+                                     "odeme_kaynagi": "B Bank", "bakiyeye_isle": True}})
+check("balance: income raises account", balances()[2] == base[2] + 10, balances())
+
+card_id = next(iter(rows("kredi_kartlari")))
+account_id = next(i for i, d in rows("banka_hesaplari").items() if d["banka"] == "A Bank")
+spent = c("GET", "/api/finance/summary")[1]["harcama"]["harcanan"]
+before = balances()
+s, b = c("POST", "/api/finance/card-payment", {"card_id": card_id, "account_id": account_id, "tutar": 100})
+check("card payment moves both balances", s == 200 and balances() == (before[0] - 100, before[1] - 100, before[2]), (s, b))
+check("card payment is not spending", c("GET", "/api/finance/summary")[1]["harcama"]["harcanan"] == spent)
+s, b = a("POST", "/api/finance/card-payment", {"card_id": card_id, "account_id": account_id, "tutar": 1})
+check("isolation: cannot pay another user's card", s == 404, (s, b))
+
+# Monthly entries are suggested until recorded
+first = time.strptime(today[:8] + "01", "%Y-%m-%d")
+last_month = time.strftime("%Y-%m-01", time.localtime(time.mktime(first) - 86400))
+c("POST", movements, {"data": {"aciklama": "Kira", "tur": "Gider", "tutar": 700, "tarih": last_month, "tekrar": "Aylık"}})
+pending = c("GET", "/api/finance/summary")[1]["bekleyen_tekrarlar"]
+check("recurring: rent is suggested", [i["aciklama"] for i in pending] == ["Kira"], pending)
+if pending:
+    c("POST", movements, {"data": pending[0]})
+check("recurring: gone once added", c("GET", "/api/finance/summary")[1]["bekleyen_tekrarlar"] == [])
+c("POST", movements, {"data": {"aciklama": "=1+1", "tur": "Gider", "tutar": 1.5, "tarih": today}})
+s, text_body = c("GET", "/api/finance/export.csv")
+check("export: csv with safe cells", s == 200 and "'=1+1" in str(text_body) and ";1,50;" in str(text_body), (s, text_body))
 
 s, b = client()("GET", "/api/tables")
 check("unauthenticated request is rejected", s == 401, (s, b))

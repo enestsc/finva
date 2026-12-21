@@ -23,7 +23,7 @@ from app.schemas.auth import (
     RegisterRequest, LoginRequest, AuthResponse,
     UserResponse, WorkspaceResponse, MeResponse, RefreshResponse
 )
-from app.middleware.rls import get_current_user_id
+from app.middleware.rls import get_current_user_id, set_rls_context
 from app.core.config import settings
 
 router = APIRouter()
@@ -136,6 +136,7 @@ async def login(
     user.last_login_at = datetime.now(timezone.utc)
 
     # 4. Workspace bul
+    await set_rls_context(str(user.id), db)
     ws_result = await db.execute(
         select(Workspace).where(Workspace.user_id == user.id)
     )
@@ -190,6 +191,7 @@ async def refresh_token(
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Kullanıcı bulunamadı.")
 
+    await set_rls_context(str(user.id), db)
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))
     workspace = ws_result.scalars().first()
 
@@ -232,6 +234,7 @@ async def get_me(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kullanıcı bulunamadı.")
 
+    await set_rls_context(user_id, db)
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))
     workspace = ws_result.scalars().first()
 

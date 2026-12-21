@@ -6,8 +6,8 @@ import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { RowModal } from "@/components/finance/RowModal";
-import { money, shortDate, useFinance, useRows } from "@/components/finance/shared";
-import { financeApi } from "@/lib/api";
+import { money, shortDate, useFinance } from "@/components/finance/shared";
+import { financeApi, tablesApi, type RecurringItem } from "@/lib/api";
 
 const card = "rounded-xl border border-gray-800 bg-gray-900/60 p-5";
 
@@ -22,8 +22,11 @@ export default function HarcamalarPage() {
   const queryClient = useQueryClient();
   const { summary, table, remove } = useFinance(month);
   const movements = table("gelir_gider");
-  const accounts = useRows(table("banka_hesaplari")?.id);
-  const cards = useRows(table("kredi_kartlari")?.id);
+  const addRecurring = useMutation({
+    mutationFn: (item: RecurringItem) => tablesApi.addRow(movements!.id, item),
+    onSuccess: () =>
+      Promise.all(["finance", "rows", "dashboard"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+  });
 
   const saveBudget = useMutation({
     mutationFn: (value: number) => financeApi.setBudget(value),
@@ -43,11 +46,6 @@ export default function HarcamalarPage() {
   const { harcama, son_harcamalar: expenses, abonelik_uyarisi: unused } = summary.data;
   const spentRatio = harcama.butce > 0 ? Math.min(100, (harcama.harcanan / harcama.butce) * 100) : 0;
   const maxCategory = Math.max(1, ...harcama.kategoriler.map((c) => c.tutar));
-  const sources = [
-    ...(cards.data?.rows.map((r) => String(r.data.kart_adi)) ?? []),
-    ...(accounts.data?.rows.map((r) => String(r.data.banka)) ?? []),
-    "Nakit",
-  ];
 
   return (
     <div className="space-y-5 p-6">
@@ -56,7 +54,14 @@ export default function HarcamalarPage() {
           <h1 className="text-2xl font-bold text-white">Param nereye gidiyor?</h1>
           <p className="mt-1 text-sm text-gray-400">Bütçeni aşmadan ay sonunu gör</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className="rounded-lg border border-gray-700 px-3 py-2 text-sm text-gray-300 hover:text-white"
+            onClick={() => financeApi.downloadCsv().catch((error: Error) => alert(error.message))}
+            type="button"
+          >
+            CSV indir
+          </button>
           <input
             aria-label="Ay"
             className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white [color-scheme:dark]"
@@ -74,6 +79,30 @@ export default function HarcamalarPage() {
           </button>
         </div>
       </div>
+
+      {summary.data.bekleyen_tekrarlar.length > 0 && (
+        <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
+          <p className="mb-2 text-sm font-semibold text-blue-200">Bu ay henüz eklemediğin düzenli kayıtlar</p>
+          <ul className="space-y-2">
+            {summary.data.bekleyen_tekrarlar.map((item) => (
+              <li className="flex flex-wrap items-center gap-3 text-sm" key={`${item.tur}-${item.aciklama}`}>
+                <span className="w-16 text-xs text-gray-400">{shortDate(item.tarih)}</span>
+                <span className="min-w-0 flex-1 truncate text-white">{item.aciklama}</span>
+                <span className="text-xs text-gray-400">{item.tur}</span>
+                <span className="font-semibold text-white">{money(item.tutar)}</span>
+                <button
+                  className="rounded-lg bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                  disabled={!movements || addRecurring.isPending}
+                  onClick={() => addRecurring.mutate(item)}
+                  type="button"
+                >
+                  Ekle
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className={`${card} border-l-4 border-l-red-500`}>
@@ -216,11 +245,10 @@ export default function HarcamalarPage() {
 
       {editing && movements && (
         <RowModal
-          defaults={{ tur: "Gider", tarih: todayIso(), tekrar: "Tek Seferlik" }}
-          hidden={["tur", "tekrar"]}
+          defaults={{ tur: "Gider", tarih: todayIso(), tekrar: "Tek Seferlik", bakiyeye_isle: true }}
+          hidden={["tur"]}
           onClose={() => setEditing(null)}
           row={editing === "new" ? null : editing}
-          suggestions={{ odeme_kaynagi: Array.from(new Set(sources)) }}
           table={movements}
           title={editing === "new" ? "Harcama ekle" : "Harcamayı düzenle"}
         />

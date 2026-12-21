@@ -77,7 +77,8 @@ finva/
 
 ## Kritik Kurallar (Her Zaman Uygula)
 
-> Uyari: RLS su an devrede degil (uygulama superuser rolle baglaniyor). `user_id` filtresi tek koruma.
+> RLS: uygulama kisitli `finva_app` rolu ile baglanir; migration'lar yetkili rolle `migrate` servisinde calisir.
+> Yeni bir tablo eklersen politika + `scripts/ensure_app_role.py` yetkisi gerekir.
 
 ### Güvenlik
 - Her DB sorgusunda `workspace_id` ve `user_id` filtresi ZORUNLU
@@ -116,7 +117,7 @@ finva/
 docker compose up --build
 
 # 3. Migration'lar
-docker compose exec backend alembic upgrade head
+docker compose run --rm migrate   # `up` zaten calistirir
 
 # 4. Demo veri: onboarding ekranında demo veri seçeneğini işaretle
 

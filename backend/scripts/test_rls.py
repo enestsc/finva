@@ -1,111 +1,70 @@
 """
-RLS İzolasyon Testi
---------------------
-2 farklı kullanıcı oluşturur, her biri ayrı workspace ve satır ekler.
-Her kullanıcı yalnızca kendi verisini görüyorsa test geçer.
+Row-Level Security gercekten uygulaniyor mu?
 
-Çalıştırma:
-    docker-compose exec backend python scripts/test_rls.py
+Uygulama roluyle (DATABASE_URL = finva_app) user_id filtresi OLMADAN sorgu atar.
+Onceden smoke_test calistirilmis (en az iki kullanicili) bir veritabani ister.
+
+    docker compose exec backend python scripts/test_rls.py
 """
 
 import asyncio
-import uuid
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy import text
-import sys
 import os
+import sys
+
+from sqlalchemy import text
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from app.core.config import settings
+from app.core.database import AsyncSessionLocal, engine, set_rls_context
+
+failures = 0
 
 
-async def create_test_user(db: AsyncSession, email: str, name: str) -> uuid.UUID:
-    """Test kullanıcısı ekle (RLS bypass ile — SECURITY DEFINER)."""
-    result = await db.execute(
-        text("""
-            INSERT INTO users (email, full_name)
-            VALUES (:email, :name)
-            RETURNING id
-        """),
-        {"email": email, "name": name}
-    )
-    return result.scalar_one()
+def check(name: str, ok: bool) -> None:
+    global failures
+    failures += not ok
+    print(("PASS " if ok else "FAIL ") + name)
 
 
-async def create_workspace(db: AsyncSession, user_id: uuid.UUID, category: str) -> uuid.UUID:
-    result = await db.execute(
-        text("""
-            INSERT INTO workspaces (user_id, name, category)
-            VALUES (:user_id, :name, :category)
-            RETURNING id
-        """),
-        {"user_id": str(user_id), "name": f"{category} çalışma alanı", "category": category}
-    )
-    return result.scalar_one()
+async def main() -> None:
+    async with AsyncSessionLocal() as db:
+        role = await db.execute(text("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user"))
+        check("app role cannot bypass RLS", role.scalar() is False)
+        check("no user context -> no rows", (await db.execute(text("SELECT count(*) FROM user_rows"))).scalar() == 0)
+        users = (await db.execute(text("SELECT user_id FROM list_workspaces_for_jobs() LIMIT 2"))).fetchall()
+    if len(users) < 2:
+        sys.exit("need two users; run scripts/smoke_test.py first")
+    a, b = str(users[0][0]), str(users[1][0])
 
+    async with AsyncSessionLocal() as db:
+        await set_rls_context(b, db)
+        row = (await db.execute(text("SELECT id, table_id, workspace_id FROM user_rows LIMIT 1"))).fetchone()
+        await db.rollback()
 
-async def run_test():
-    engine = create_async_engine(
-        settings.database_url_async,
-        echo=False,
-        connect_args={
-            "prepared_statement_cache_size": 0,
-            "statement_cache_size": 0,
-            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4().hex}__",
-        }
-    )
-    SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-
-    print("\n🔒 RLS İzolasyon Testi Başlıyor...\n")
-
-    async with SessionLocal() as db:
-        # ── Kullanıcılar oluştur ──────────────────────────────────────────────
-        user_a_id = await create_test_user(db, f"test_a_{uuid.uuid4().hex[:6]}@test.com", "Test Kullanıcı A")
-        user_b_id = await create_test_user(db, f"test_b_{uuid.uuid4().hex[:6]}@test.com", "Test Kullanıcı B")
+    async with AsyncSessionLocal() as db:
+        await set_rls_context(a, db)
+        owners = (await db.execute(text("SELECT DISTINCT user_id FROM user_rows"))).fetchall()
+        check("context A sees only A", [str(o[0]) for o in owners] in ([a], []))
+        if row:
+            changed = await db.execute(text("UPDATE user_rows SET is_deleted = TRUE WHERE id = :id"), {"id": row[0]})
+            check("A cannot modify B's row", changed.rowcount == 0)
         await db.commit()
-        print(f"✅ Kullanıcı A: {user_a_id}")
-        print(f"✅ Kullanıcı B: {user_b_id}")
+        visible = (await db.execute(text("SELECT count(DISTINCT user_id) FROM workspaces"))).scalar()
+        check("context survives a commit", visible == 1)
+        if row:
+            try:
+                await db.execute(
+                    text("INSERT INTO user_rows (table_id, workspace_id, user_id, data) VALUES (:t, :w, :u, '{}')"),
+                    {"t": row[1], "w": row[2], "u": b},
+                )
+                check("A cannot insert a row as B", False)
+            except Exception as error:
+                check("A cannot insert a row as B", "row-level security" in str(error))
+            await db.rollback()
 
-        # ── Workspace'ler oluştur ─────────────────────────────────────────────
-        ws_a_id = await create_workspace(db, user_a_id, "bireysel")
-        ws_b_id = await create_workspace(db, user_b_id, "sirket")
-        await db.commit()
-        print(f"✅ Workspace A: {ws_a_id}")
-        print(f"✅ Workspace B: {ws_b_id}")
-
-        # ── Test: A kullanıcısı context'iyle workspaces sorgula ──────────────
-        await db.execute(text("SET ROLE authenticated"))
-        await db.execute(text("SELECT set_user_context(:uid)"), {"uid": str(user_a_id)})
-        current_user = await db.scalar(text("SHOW app.current_user_id"))
-        print(f"DEBUG: SHOW app.current_user_id = {current_user}")
-        result_a = await db.execute(text("SELECT id FROM workspaces"))
-        rows_a = result_a.fetchall()
-        print(f"\n🔍 User A context'inde workspace sayısı: {len(rows_a)}")
-        assert len(rows_a) == 1, f"❌ HATA! User A {len(rows_a)} workspace görüyor (1 olmalı)"
-        assert str(rows_a[0][0]) == str(ws_a_id), "❌ HATA! Yanlış workspace görüyor"
-        print("✅ User A yalnızca kendi workspace'ini görüyor")
-
-        # ── Test: B kullanıcısı context'iyle workspaces sorgula ──────────────
-        await db.execute(text("SELECT set_user_context(:uid)"), {"uid": str(user_b_id)})
-        result_b = await db.execute(text("SELECT id FROM workspaces"))
-        rows_b = result_b.fetchall()
-        print(f"\n🔍 User B context'inde workspace sayısı: {len(rows_b)}")
-        assert len(rows_b) == 1, f"❌ HATA! User B {len(rows_b)} workspace görüyor (1 olmalı)"
-        assert str(rows_b[0][0]) == str(ws_b_id), "❌ HATA! Yanlış workspace görüyor"
-        print("✅ User B yalnızca kendi workspace'ini görüyor")
-
-        # ── Temizlik: test kullanıcılarını sil ───────────────────────────────
-        # RLS bypass için superuser context (test ortamı)
-        await db.execute(text("RESET ROLE"))
-        await db.execute(text("RESET app.current_user_id"))
-        await db.execute(text("DELETE FROM workspaces WHERE id IN (:a, :b)"), {"a": str(ws_a_id), "b": str(ws_b_id)})
-        await db.execute(text("DELETE FROM users WHERE id IN (:a, :b)"), {"a": str(user_a_id), "b": str(user_b_id)})
-        await db.commit()
-        print("\n🧹 Test verileri temizlendi")
-
+    async with AsyncSessionLocal() as db:
+        check("context does not leak to a new session", (await db.execute(text("SELECT count(*) FROM workspaces"))).scalar() == 0)
     await engine.dispose()
-    print("\n✅ RLS İzolasyon Testi BAŞARILI!\n")
+    sys.exit(1 if failures else 0)
 
 
-if __name__ == "__main__":
-    asyncio.run(run_test())
+asyncio.run(main())

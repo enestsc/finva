@@ -15,7 +15,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import text
 
 from app.agents.runtime import generate_agent_reply
-from app.core.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal, set_rls_context
 from app.security.auth import verify_token
 
 router = APIRouter()
@@ -59,10 +59,7 @@ async def log_agent_event(
     tool_output: Optional[Dict[str, Any]] = None,
 ) -> None:
     async with AsyncSessionLocal() as db:
-        await db.execute(
-            text("SELECT set_user_context(:user_id)"),
-            {"user_id": user_id},
-        )
+        await set_rls_context(user_id, db)
         await db.execute(
             text(
                 """
@@ -88,7 +85,7 @@ async def log_agent_event(
 
 async def validate_workspace(workspace_id: str, user_id: str) -> bool:
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         result = await db.execute(
             text(
                 """
@@ -175,6 +172,7 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 return
 
             async with AsyncSessionLocal() as db:
+                await set_rls_context(user_id, db)
                 result = await generate_agent_reply(
                     content,
                     workspace_id,

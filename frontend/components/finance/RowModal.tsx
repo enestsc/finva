@@ -1,12 +1,33 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 
 import { tablesApi, type TableColumn, type WorkspaceTable } from "@/lib/api";
 
 const NUMERIC = ["integer", "currency", "decimal", "percentage"];
+/** Gelir/gider kaynağı: sunucunun bakiyeye işlerken eşleştirdiği adlarla birebir aynı olmalı. */
+function usePaymentSources(enabled: boolean) {
+  return useQuery({
+    queryKey: ["rows", "payment-sources"],
+    enabled,
+    queryFn: async () => {
+      const { tables } = await tablesApi.list();
+      const rows = async (name: string) => {
+        const found = tables.find((t) => t.name === name);
+        return found ? (await tablesApi.getRows(found.id, { limit: 200 })).rows : [];
+      };
+      const [cards, accounts] = await Promise.all([rows("kredi_kartlari"), rows("banka_hesaplari")]);
+      return [
+        ...cards.map((r) => String(r.data.kart_adi ?? "")),
+        ...accounts.map((r) => [r.data.banka, r.data.hesap_adi].filter(Boolean).join(" · ")),
+        "Nakit",
+      ].filter(Boolean);
+    },
+  });
+}
+
 const PORTFOLIO_DERIVED = ["toplam_maliyet", "guncel_deger", "kar_zarar"];
 
 interface RowModalProps {
@@ -15,13 +36,13 @@ interface RowModalProps {
   title?: string;
   defaults?: Record<string, any>;
   hidden?: string[];
-  suggestions?: Record<string, string[]>;
   onClose: () => void;
 }
 
 /** Her dinamik tablo için ortak ekleme / düzenleme penceresi. */
-export function RowModal({ table, row, title, defaults, hidden = [], suggestions, onClose }: RowModalProps) {
+export function RowModal({ table, row, title, defaults, hidden = [], onClose }: RowModalProps) {
   const queryClient = useQueryClient();
+  const sources = usePaymentSources(table.name === "gelir_gider");
   const derived = table.name === "portfoy" ? PORTFOLIO_DERIVED : [];
   const columns = table.columns
     .filter((c) => !c.is_hidden && !hidden.includes(c.name) && !derived.includes(c.name))
@@ -37,7 +58,9 @@ export function RowModal({ table, row, title, defaults, hidden = [], suggestions
       const data: Record<string, any> = { ...defaults };
       for (const column of columns) {
         const value = form[column.name].trim();
-        if (value === "") {
+        if (column.data_type === "boolean") {
+          data[column.name] = value === "true";
+        } else if (value === "") {
           if (row) data[column.name] = null;
         } else {
           data[column.name] = NUMERIC.includes(column.data_type) ? Number(value) : value;
@@ -72,11 +95,29 @@ export function RowModal({ table, row, title, defaults, hidden = [], suggestions
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setForm({ ...form, [column.name]: e.target.value }),
     };
-    if (column.data_type === "select" && column.options) {
+    if (column.data_type === "boolean") {
+      return (
+        <input
+          checked={form[column.name] === "true"}
+          className="h-4 w-4 accent-blue-600"
+          id={common.id}
+          name={column.name}
+          onChange={(e) => setForm({ ...form, [column.name]: String(e.target.checked) })}
+          type="checkbox"
+        />
+      );
+    }
+    const options =
+      table.name === "gelir_gider" && column.name === "odeme_kaynagi"
+        ? Array.from(new Set([...(sources.data ?? []), form[column.name]].filter(Boolean)))
+        : column.data_type === "select"
+          ? column.options
+          : null;
+    if (options) {
       return (
         <select {...common}>
           <option value="">Seçin...</option>
-          {column.options.map((option) => (
+          {options.map((option) => (
             <option key={option}>{option}</option>
           ))}
         </select>
@@ -85,23 +126,13 @@ export function RowModal({ table, row, title, defaults, hidden = [], suggestions
     const numeric = NUMERIC.includes(column.data_type);
     const isDay = column.name.endsWith("_gunu");
     return (
-      <>
-        <input
-          {...common}
-          list={suggestions?.[column.name] ? `list-${column.name}` : undefined}
-          max={isDay ? 31 : undefined}
-          min={isDay ? 1 : undefined}
-          step={numeric ? (column.data_type === "integer" ? 1 : "any") : undefined}
-          type={column.data_type === "date" ? "date" : numeric ? "number" : "text"}
-        />
-        {suggestions?.[column.name] && (
-          <datalist id={`list-${column.name}`}>
-            {suggestions[column.name].map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
-        )}
-      </>
+      <input
+        {...common}
+        max={isDay ? 31 : undefined}
+        min={isDay ? 1 : undefined}
+        step={numeric ? (column.data_type === "integer" ? 1 : "any") : undefined}
+        type={column.data_type === "date" ? "date" : numeric ? "number" : "text"}
+      />
     );
   };
 

@@ -74,3 +74,59 @@ def test_upcoming_payments_sorted_within_horizon():
 def test_card_with_only_a_past_fixed_date_has_no_due_date():
     status = f.card_status({"son_odeme_tarihi": "2026-06-05"}, date(2026, 12, 22))
     assert status["son_odeme"] is None and status["kalan_gun"] is None
+
+
+CARDS = [{"id": "c1", "kart_adi": "Bonus"}]
+ACCOUNTS = [
+    {"id": "a1", "banka": "Akbank", "hesap_adi": "Maaş"},
+    {"id": "a2", "banka": "Akbank", "hesap_adi": "Birikim"},
+    {"id": "a3", "banka": "Ziraat"},
+]
+
+
+def movement(source, tur="Gider", flag=True, amount=100):
+    return {"odeme_kaynagi": source, "tur": tur, "tutar": amount, "bakiyeye_isle": flag}
+
+
+def test_balance_effect_directions():
+    assert f.balance_effect(movement("bonus"), CARDS, ACCOUNTS) == {"row": "c1", "field": "guncel_borc", "delta": 100}
+    assert f.balance_effect(movement("Ziraat"), CARDS, ACCOUNTS)["delta"] == -100
+    assert f.balance_effect(movement("Ziraat", "Gelir"), CARDS, ACCOUNTS)["delta"] == 100
+    assert f.balance_effect(movement("Akbank · Maaş"), CARDS, ACCOUNTS)["row"] == "a1"
+
+
+def test_balance_is_untouched_when_unrequested_or_ambiguous():
+    assert f.balance_effect(movement("Ziraat", flag=False), CARDS, ACCOUNTS) is None
+    assert f.balance_effect(movement("Akbank"), CARDS, ACCOUNTS) is None
+    assert f.balance_effect(movement("Nakit"), CARDS, ACCOUNTS) is None
+
+
+def test_pending_recurring_only_due_and_missing_entries():
+    today = date(2026, 12, 10)
+    rows = [
+        {"tur": "Gider", "aciklama": "Kira", "tarih": "2026-11-01", "tutar": 100, "tekrar": "Aylık"},
+        {"tur": "Gelir", "aciklama": "Maaş", "tarih": "2026-11-05", "tutar": 900, "tekrar": "Aylık"},
+        {"tur": "Gelir", "aciklama": "maaş", "tarih": "2026-12-05", "tutar": 900},
+        {"tur": "Gider", "aciklama": "Geç", "tarih": "2026-11-25", "tutar": 1, "tekrar": "Aylık"},
+    ]
+    subs = [{"ad": "Netflix", "aylik_tutar": 50, "odeme_gunu": 8}, {"ad": "Kira", "aylik_tutar": 1, "odeme_gunu": 1}]
+    assert [(i["aciklama"], i["tarih"]) for i in f.pending_recurring(rows, subs, today)] == [
+        ("Kira", "2026-12-01"),
+        ("Netflix", "2026-12-08"),
+    ]
+
+
+def test_csv_cells_cannot_start_a_formula():
+    assert f.csv_safe("=HYPERLINK(1)") == "'=HYPERLINK(1)"
+    assert f.csv_safe("Market") == "Market"
+
+
+def test_personal_questions_are_answered_from_data():
+    from app.agents import personal
+
+    assert personal.personal_topic("hangi bankada ne kadar param var") == "banks"
+    assert personal.personal_topic("bu ay ne kadar harcadim") == "spending"
+    assert personal.personal_topic("kartimin son odeme tarihi ne zaman") == "upcoming"
+    assert personal.personal_topic("toplam borcum ne kadar") is None
+    result = personal.answer("banks", {"banka_hesaplari": [{"banka": "A", "bakiye": 1250.5}]}, 0, date(2026, 12, 22))
+    assert "1.250,50 ₺" in result.content

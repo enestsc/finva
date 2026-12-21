@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # App
     ENVIRONMENT: str = "development"
+    # Uygulamanin onundeki guvenilen proxy sayisi (hiz siniri icin istemci IP'si)
+    TRUSTED_PROXY_HOPS: int = 0
     CORS_ORIGINS: str = '["http://localhost:3000"]'
 
     @property

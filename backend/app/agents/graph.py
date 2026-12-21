@@ -18,10 +18,12 @@ from app.agents.schema_cache import (
     WorkspaceContext,
     get_workspace_context_cached,
     get_workspace_schema_cached,
-    set_rls_context,
 )
+from app.agents.personal import answer as personal_answer, personal_topic
 from app.agents.types import AgentResult
 from app.core.config import settings
+from app.core.database import set_rls_context
+from app.tools.finance_calc import local_today, to_float
 from app.tools.portfolio_math import calculate_cashflow_projection, calculate_maas, calculate_portfolio_return
 
 
@@ -971,8 +973,12 @@ async def route_intent_node(state: OrchestratorState) -> OrchestratorState:
     normalized = normalize_text(message)
     history = state.get("history") or []
 
+    context = state.get("context")
+    personal = context is not None and context.category == "bireysel" and personal_topic(normalized)
     if is_greeting(message):
         route = "smalltalk"
+    elif personal:
+        route = "personal"
     elif has_any_keyword_word(message, ["isaretle", "sil", "guncelle"]) and has_any_keyword(message, ["odendi", "fatura", "gider", "personel", "kredi"]):
         route = "approval"
     elif "portfoy" in normalized and (is_advice_request(message) or has_any_keyword(message, ["hangisi", "cikarayim", "satayim", "kotu", "gelisim", "iyilestir", "onerirsin", "ne yapmali"])):
@@ -1008,6 +1014,7 @@ def next_node(state: OrchestratorState) -> str:
     route = state["route"]
     mapping = {
         "approval": "approval_node",
+        "personal": "personal_node",
         "portfolio": "portfolio_node",
         "portfolio_advice": "portfolio_advice_node",
         "expense_breakdown": "expense_breakdown_node",
@@ -1021,6 +1028,20 @@ def next_node(state: OrchestratorState) -> str:
         "fallback": "fallback_node",
     }
     return mapping.get(route, "fallback_node")
+
+
+async def personal_node(state: OrchestratorState) -> OrchestratorState:
+    topic = personal_topic(normalize_text(state["message"]))
+    names = ["banka_hesaplari", "gelir_gider", "abonelikler", "kredi_kartlari", "krediler"]
+    tables = {
+        name: await get_table_rows(state["workspace_id"], state["user_id"], name, state["db"])
+        for name in names
+    }
+    budget = await state["db"].execute(
+        text("SELECT settings->>'aylik_butce' FROM workspaces WHERE id = :ws AND user_id = :uid"),
+        {"ws": state["workspace_id"], "uid": state["user_id"]},
+    )
+    return {"result": personal_answer(topic or "banks", tables, to_float(budget.scalar()), local_today())}
 
 
 async def approval_node(state: OrchestratorState) -> OrchestratorState:
@@ -1085,6 +1106,7 @@ def build_graph():
     graph.add_node("load_context", load_context_node)
     graph.add_node("route_intent", route_intent_node)
     graph.add_node("approval_node", approval_node)
+    graph.add_node("personal_node", personal_node)
     graph.add_node("debt_node", debt_node)
     graph.add_node("portfolio_node", portfolio_node)
     graph.add_node("portfolio_advice_node", portfolio_advice_node)
@@ -1099,6 +1121,7 @@ def build_graph():
     graph.add_edge("load_context", "route_intent")
     graph.add_conditional_edges("route_intent", next_node)
     graph.add_edge("approval_node", END)
+    graph.add_edge("personal_node", END)
     graph.add_edge("debt_node", END)
     graph.add_edge("portfolio_node", END)
     graph.add_edge("portfolio_advice_node", END)

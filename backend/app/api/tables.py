@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.agents.schema_cache import update_schema_cache
 from app.middleware.rls import get_current_user_id, set_rls_context
+from app.services import ledger
 
 router = APIRouter()
 
@@ -579,6 +580,9 @@ async def create_row(
 ):
     await set_rls_context(user_id, db)
     table = await verify_table_ownership(table_id, user_id, db)
+    data = ledger.public_data(req.data)
+    if table["name"] == ledger.MOVEMENT_TABLE:
+        data = await ledger.apply(data, str(table["workspace_id"]), user_id, db)
     result = await db.execute(
         text(
             """
@@ -591,7 +595,7 @@ async def create_row(
             "tid": table_id,
             "ws_id": table["workspace_id"],
             "uid": user_id,
-            "data": json.dumps(req.data),
+            "data": json.dumps(data),
         },
     )
     row = result.fetchone()
@@ -613,12 +617,18 @@ async def update_row(
     db: AsyncSession = Depends(get_db),
 ):
     await set_rls_context(user_id, db)
-    await verify_table_ownership(table_id, user_id, db)
+    table = await verify_table_ownership(table_id, user_id, db)
+    patch = ledger.public_data(req.data)
+    if table["name"] == ledger.MOVEMENT_TABLE:
+        previous = await ledger.locked_row(row_id, table_id, user_id, db)
+        if previous is not None:
+            await ledger.revert(previous, user_id, db)
+            patch = await ledger.apply({**previous, **patch}, str(table["workspace_id"]), user_id, db)
     result = await db.execute(
         text(
             """
             UPDATE user_rows
-            SET data = data || cast(:patch as jsonb), updated_at = NOW()
+            SET data = (data - '_islendi') || cast(:patch as jsonb), updated_at = NOW()
             WHERE id = :rid AND table_id = :tid AND user_id = :uid AND is_deleted = FALSE
             RETURNING id, data, created_at, updated_at
             """
@@ -627,7 +637,7 @@ async def update_row(
             "rid": row_id,
             "tid": table_id,
             "uid": user_id,
-            "patch": json.dumps(req.data),
+            "patch": json.dumps(patch),
         },
     )
     row = result.fetchone()
@@ -650,7 +660,11 @@ async def delete_row(
     db: AsyncSession = Depends(get_db),
 ):
     await set_rls_context(user_id, db)
-    await verify_table_ownership(table_id, user_id, db)
+    table = await verify_table_ownership(table_id, user_id, db)
+    if table["name"] == ledger.MOVEMENT_TABLE:
+        previous = await ledger.locked_row(row_id, table_id, user_id, db)
+        if previous is not None:
+            await ledger.revert(previous, user_id, db)
     result = await db.execute(
         text(
             """

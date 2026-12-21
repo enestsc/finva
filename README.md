@@ -31,6 +31,9 @@ All screenshots show built-in demo data.
   warning for subscriptions unused for two months
 - **Accounts & cards:** balance per bank, net worth, card statement and due dates, and a 45-day list
   of upcoming card, loan and subscription payments
+- Optionally post a movement to a bank balance or card debt; pay a card from an account
+- One-click suggestions for monthly entries, and CSV export
+- Balance, spending, subscription and due-date questions are answered without an AI key
 - Personal and company workspaces with selectable modules
 - User-defined tables and columns
 - Loan amortisation, payoff strategy, portfolio return, salary and cash-flow calculators
@@ -51,7 +54,6 @@ git clone https://github.com/enestsc/finva.git
 cd finva
 ./scripts/setup-env.sh
 docker compose up -d --build
-docker compose exec backend alembic upgrade head
 ```
 
 Open <http://localhost:3000>, register, pick a workspace type and tick the demo-data option.
@@ -80,6 +82,19 @@ docker compose exec -T db pg_dump -U finva --clean --if-exists finva_db > backup
 docker compose exec -T db psql -U finva -d finva_db < backup.sql
 ```
 
+## Security and deployment
+
+The app connects as the restricted `finva_app` role, so PostgreSQL Row-Level Security separates users
+even if a query forgets its `user_id` filter. In Compose the `migrate` service runs migrations and
+prepares that role on every `up`. Elsewhere:
+
+1. `alembic upgrade head` with `DATABASE_DIRECT_URL` (owner role)
+2. `APP_DB_PASSWORD=<strong password> python scripts/ensure_app_role.py`
+3. Point `DATABASE_URL` at `finva_app`
+4. Behind a reverse proxy, set `TRUSTED_PROXY_HOPS`
+
+Compose ports listen on `127.0.0.1` only and use development passwords.
+
 ## Tests
 
 With the stack running:
@@ -87,6 +102,7 @@ With the stack running:
 ```bash
 python3 scripts/smoke_test.py http://localhost:3000
 docker compose exec backend pytest -q tests
+docker compose exec backend python scripts/test_rls.py   # after the smoke test
 ```
 
 It registers throw-away users, so use it on a local database only. Wait a minute between runs
@@ -94,13 +110,10 @@ It registers throw-away users, so use it on a local database only. Wait a minute
 
 ## Known limitations
 
-- Everything is entered by hand: there is no bank connection, adding an expense does not change an
-  account balance or card debt, and recurring entries are not created automatically.
+- Everything is entered by hand: there is no bank connection; monthly entries are suggested, never
+  added without you.
 - Personal finance amounts are TRY only; investment prices are not fetched automatically.
-- **PostgreSQL Row-Level Security is not effective yet.** The app connects as a database superuser,
-  which bypasses every policy. Tenant isolation currently relies on the `user_id` filters in the queries.
-- Rate limiting is keyed on the direct client IP; behind a proxy all users share one bucket.
-- Turkish-only UI.
+- The UI is Turkish only.
 
 ## Project layout
 

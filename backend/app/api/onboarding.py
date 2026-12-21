@@ -15,7 +15,7 @@ from datetime import date, timedelta
 
 from app.core.database import get_db
 from app.agents.schema_cache import update_schema_cache
-from app.middleware.rls import get_current_user_id
+from app.middleware.rls import get_current_user_id, set_rls_context
 from app.models.workspace import Workspace
 from app.tools.finance_calc import local_today
 
@@ -118,6 +118,7 @@ TEMPLATES = {
                         {"name": "tarih", "display_name": "Tarih", "data_type": "date", "position": 4},
                         {"name": "tekrar", "display_name": "Tekrar", "data_type": "select", "options": ["Tek Seferlik", "Aylık", "Yıllık"], "position": 5},
                         {"name": "odeme_kaynagi", "display_name": "Banka / Kart", "data_type": "text", "position": 6},
+                        {"name": "bakiyeye_isle", "display_name": "Hesap bakiyesine / kart borcuna işle", "data_type": "boolean", "position": 7},
                     ]
                 },
                 {
@@ -376,6 +377,8 @@ async def setup_onboarding(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Geçersiz kategori. 'bireysel' veya 'sirket' olmalıdır.",
         )
+
+    await set_rls_context(user_id, db)
 
     # Mevcut workspace kontrolü
     existing_ws = await db.execute(

@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 
 from sqlalchemy import text
 
-from app.core.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal, engine, set_rls_context
 from app.tasks.celery_app import celery_app
 from app.tools.portfolio_math import calculate_cashflow_projection, calculate_maas
 
@@ -35,7 +35,7 @@ def parse_bool(value: object) -> bool:
 
 async def get_table_rows(workspace_id: str, user_id: str, table_name: str) -> List[Dict[str, Any]]:
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         result = await db.execute(
             text(
                 """
@@ -56,7 +56,7 @@ async def get_table_rows(workspace_id: str, user_id: str, table_name: str) -> Li
 
 async def notification_exists(user_id: str, workspace_id: str, title: str) -> bool:
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         result = await db.execute(
             text(
                 """
@@ -85,7 +85,7 @@ async def insert_notification(
     if await notification_exists(user_id, workspace_id, title):
         return False
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         await db.execute(
             text(
                 """
@@ -202,18 +202,30 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
     return created
 
 
+def run_in_new_loop(coroutine):
+    """Her gorev yeni bir event loop acar; havuzdaki baglantilar o loop'la kapanmali."""
+
+    async def _main():
+        try:
+            return await coroutine
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(_main())
+
+
 @celery_app.task(name="finva.notifications.daily_check")
 def daily_notification_check() -> dict:
     async def _run() -> dict:
         async with AsyncSessionLocal() as db:
-            result = await db.execute(text("SELECT id, user_id, category FROM workspaces ORDER BY created_at ASC"))
+            result = await db.execute(text("SELECT id, user_id, category FROM list_workspaces_for_jobs()"))
             workspaces = result.fetchall()
         created: List[str] = []
         for row in workspaces:
             created.extend(await evaluate_workspace_rules(str(row[1]), str(row[0]), str(row[2] or "")))
         return {"status": "ok", "created": created, "count": len(created)}
 
-    return asyncio.run(_run())
+    return run_in_new_loop(_run())
 
 
 @celery_app.task(name="finva.notifications.seed_demo")
@@ -228,5 +240,5 @@ def seed_demo_notification(user_id: str, workspace_id: str) -> dict:
             metadata={"seed": True},
         )
 
-    asyncio.run(_write())
+    run_in_new_loop(_write())
     return {"status": "ok"}

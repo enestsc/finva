@@ -31,11 +31,15 @@ Görüntülerdeki veriler hazır demo verisidir.
   kullanılmayan abonelik uyarısı
 - **Hesaplar ve kartlar:** banka bazında bakiye, net varlık, kart hesap kesim ve son ödeme tarihleri,
   45 günlük yaklaşan kart, kredi ve abonelik ödemeleri
+- İstenirse harcama/gelir banka bakiyesine veya kart borcuna işlenir; hesaptan kart borcu ödemesi
+- Kira, maaş, abonelik gibi aylık kayıtlar için tek tıkla ekleme önerisi
+- Gelir ve giderleri CSV olarak indirme (Türkçe Excel uyumlu)
 - Seçilebilir modüllerle bireysel ve şirket çalışma alanı
 - Kullanıcı tanımlı tablolar ve kolonlar
 - Kredi ödeme planı, borç kapatma stratejisi, portföy getirisi, maaş ve nakit akışı hesapları
 - WebSocket üzerinden sohbet ajanı (LangGraph). Sık sorular Python araçlarıyla hesaplanır;
-  açık uçlu sorular API anahtarı varsa Gemini'ye gider
+  açık uçlu sorular API anahtarı varsa Gemini'ye gider.
+  Banka bakiyesi, bu ayın harcaması, abonelikler ve yaklaşan ödemeler anahtarsız yanıtlanır
 - Ajanın önerdiği değişiklikler için onay adımı ve günlük risk bildirimleri
 
 ## Teknolojiler
@@ -51,7 +55,6 @@ git clone https://github.com/enestsc/finva.git
 cd finva
 ./scripts/setup-env.sh
 docker compose up -d --build
-docker compose exec backend alembic upgrade head
 ```
 
 <http://localhost:3000> adresini açın, kayıt olun, çalışma alanı türünü seçin ve demo veri
@@ -81,6 +84,19 @@ docker compose exec -T db pg_dump -U finva --clean --if-exists finva_db > backup
 docker compose exec -T db psql -U finva -d finva_db < backup.sql
 ```
 
+## Güvenlik ve yayına alma
+
+Uygulama veritabanına kısıtlı `finva_app` rolüyle bağlanır; böylece sorguda `user_id` filtresi
+unutulsa bile PostgreSQL Row-Level Security kullanıcıları ayırır. Compose içinde `migrate` servisi
+her `up` komutunda migration'ları çalıştırır ve rolü hazırlar. Başka bir ortamda:
+
+1. `DATABASE_DIRECT_URL` (yetkili rol) ile `alembic upgrade head`
+2. `APP_DB_PASSWORD=<güçlü parola> python scripts/ensure_app_role.py`
+3. `DATABASE_URL` değerini `finva_app` rolüne çevirin
+4. Uygulama bir vekil sunucunun arkasındaysa `TRUSTED_PROXY_HOPS` değerini ayarlayın
+
+Compose portları yalnızca `127.0.0.1` üzerinde açılır ve geliştirme parolaları kullanır.
+
 ## Testler
 
 Servisler çalışırken:
@@ -88,6 +104,7 @@ Servisler çalışırken:
 ```bash
 python3 scripts/smoke_test.py http://localhost:3000
 docker compose exec backend pytest -q tests
+docker compose exec backend python scripts/test_rls.py   # smoke testinden sonra
 ```
 
 Deneme kullanıcıları oluşturur; yalnızca yerel veritabanında kullanın. İki çalıştırma arasında
@@ -95,13 +112,8 @@ bir dakika bekleyin (kimlik doğrulama uçlarında istek sınırı var).
 
 ## Bilinen sınırlar
 
-- Her şey elle girilir: banka bağlantısı yoktur, harcama eklemek hesap bakiyesini veya kart borcunu
-  değiştirmez, aylık tekrar eden kayıtlar kendiliğinden oluşmaz.
+- Her şey elle girilir: banka bağlantısı yoktur; aylık kayıtlar önerilir ama onaysız eklenmez.
 - Bireysel tutarlar yalnızca TL'dir; yatırım fiyatları otomatik çekilmez.
-- **PostgreSQL Row-Level Security henüz devrede değil.** Uygulama veritabanına süper kullanıcıyla
-  bağlanıyor ve bu tüm politikaları atlıyor. Kullanıcı ayrımı şu an sorgulardaki `user_id`
-  filtrelerine dayanıyor.
-- İstek sınırı doğrudan istemci IP'sine göre; vekil sunucu arkasında herkes aynı kotayı paylaşır.
 - Arayüz yalnızca Türkçe.
 
 ## Proje yapısı

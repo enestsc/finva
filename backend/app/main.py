@@ -1,8 +1,12 @@
+import logging
+
 from fastapi import FastAPI
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
+from app.core.database import engine
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 
@@ -13,15 +17,32 @@ from app.api import auth, onboarding
 from app.api import agent, approvals, company, dashboard, finance, notifications, tables, tools_api
 
 
+async def warn_if_rls_bypassed() -> None:
+    try:
+        async with engine.connect() as conn:
+            row = await conn.execute(
+                text("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user")
+            )
+            if row.scalar():
+                logger.warning(
+                    "DATABASE_URL uses a superuser/BYPASSRLS role: Row-Level Security is NOT enforced."
+                )
+    except Exception:  # saglik kontrolu baslatmayi engellememeli
+        logger.exception("Could not check the database role")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Uygulama başlangıç ve kapanış hook'ları."""
     # Startup
     print(f"🚀 Finva Backend başlatılıyor... [{settings.ENVIRONMENT}]")
+    await warn_if_rls_bypassed()
     yield
     # Shutdown
     print("👋 Finva Backend kapatılıyor...")
 
+
+logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI(
     title="Finva API",

@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 import redis.asyncio as aioredis
 from app.core.config import settings
+from app.security.auth import verify_token
 
 # Rate limit storage (Redis kullanılır)
 _redis_client: aioredis.Redis | None = None
@@ -13,6 +14,31 @@ async def get_redis() -> aioredis.Redis:
     if _redis_client is None:
         _redis_client = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
     return _redis_client
+
+
+def client_ip(request: Request) -> str:
+    """Guvenilen proxy sayisi kadar X-Forwarded-For'u sagdan okur.
+
+    Sag uctaki deger bizim proxy'mizin ekledigidir; soldakiler istemciden
+    gelebilecegi icin kullanilmaz.
+    """
+    hops = settings.TRUSTED_PROXY_HOPS
+    if hops > 0:
+        forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(forwarded) >= hops:
+            return forwarded[-hops]
+    return request.client.host if request.client else "unknown"
+
+
+def caller(request: Request) -> str:
+    """Oturum varsa kullanici, yoksa IP: proxy arkasinda herkes tek kova olmasin."""
+    token = request.cookies.get("access_token")
+    if token:
+        try:
+            return f"user:{verify_token(token)['sub']}"
+        except Exception:
+            pass
+    return f"ip:{client_ip(request)}"
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -38,13 +64,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Only credential-changing POSTs get the strict limit; /me and /ws-token
         # are fetched on every page load and count as normal API calls.
         if path.startswith("/api/auth") and request.method == "POST":
-            key = f"rl:auth:{request.client.host}"
+            key = f"rl:auth:{client_ip(request)}"
             limit = self.AUTH_LIMIT
         elif path.startswith("/ws/"):
-            key = f"rl:agent:{request.client.host}"
+            key = f"rl:agent:{caller(request)}"
             limit = self.AGENT_LIMIT
         else:
-            key = f"rl:api:{request.client.host}"
+            key = f"rl:api:{caller(request)}"
             limit = self.API_LIMIT
 
         try:

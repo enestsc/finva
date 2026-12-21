@@ -344,7 +344,19 @@ export interface FinanceRow {
   [key: string]: any;
 }
 
+export interface RecurringItem {
+  aciklama: string;
+  tur: "Gelir" | "Gider";
+  kategori: string | null;
+  tutar: number;
+  tarih: string;
+  odeme_kaynagi: string | null;
+  bakiyeye_isle: boolean;
+  tekrar: "Aylık";
+}
+
 export interface FinanceSummary {
+  bekleyen_tekrarlar: RecurringItem[];
   ay: string;
   harcama: {
     harcanan: number;
@@ -375,4 +387,15 @@ export const financeApi = {
     apiFetch<FinanceSummary>(`/api/finance/summary${month ? `?month=${month}` : ""}`),
   setBudget: (aylik_butce: number) =>
     apiFetch("/api/finance/budget", { method: "PUT", body: JSON.stringify({ aylik_butce }) }),
+  payCard: (card_id: string, account_id: string, tutar: number) =>
+    apiFetch("/api/finance/card-payment", { method: "POST", body: JSON.stringify({ card_id, account_id, tutar }) }),
+  downloadCsv: async () => {
+    const response = await fetchWithSession("/api/finance/export.csv");
+    if (!response.ok) throw new Error("Dışa aktarılamadı.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = "finva-hareketler.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  },
 };

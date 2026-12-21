@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { RowModal } from "@/components/finance/RowModal";
 import { daysLeft, money, shortDate, useFinance, useRows } from "@/components/finance/shared";
-import { tablesApi, type WorkspaceTable } from "@/lib/api";
+import { financeApi, tablesApi, type WorkspaceTable } from "@/lib/api";
 
 const card = "rounded-xl border border-gray-800 bg-gray-900/60";
 
@@ -31,6 +31,15 @@ export default function HesaplarPage() {
       tablesApi.updateRow(subscriptionsTable!.id, rowId, { son_kullanim: new Date().toLocaleDateString("sv-SE") }),
     onSuccess: () =>
       Promise.all(["finance", "rows"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+  });
+
+  const [paying, setPaying] = useState<{ cardId: string; accountId: string; amount: string } | null>(null);
+  const pay = useMutation({
+    mutationFn: () => financeApi.payCard(paying!.cardId, paying!.accountId, Number(paying!.amount)),
+    onSuccess: async () => {
+      await Promise.all(["finance", "rows", "dashboard"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      setPaying(null);
+    },
   });
 
   if (summary.isError) {
@@ -185,6 +194,55 @@ export default function HesaplarPage() {
                       {status?.son_odeme ? shortDate(status.son_odeme) : "Son ödeme gününü girin"} <span className="text-xs text-gray-500">{daysLeft(status?.kalan_gun ?? null)}</span>
                     </dd>
                   </dl>
+                  {paying?.cardId === row.id ? (
+                    <form
+                      className="mt-3 flex flex-wrap gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        pay.mutate();
+                      }}
+                    >
+                      <select
+                        aria-label="Hangi hesaptan"
+                        className="min-w-0 flex-1 rounded-lg border border-gray-600 bg-gray-800 px-2 py-1.5 text-sm text-white"
+                        onChange={(e) => setPaying({ ...paying, accountId: e.target.value })}
+                        required
+                        value={paying.accountId}
+                      >
+                        <option value="">Hangi hesaptan?</option>
+                        {accounts.data?.rows.map((account) => (
+                          <option key={account.id} value={account.id}>
+                            {[account.data.banka, account.data.hesap_adi].filter(Boolean).join(" · ")}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        aria-label="Ödenen tutar"
+                        className="w-28 rounded-lg border border-gray-600 bg-gray-800 px-2 py-1.5 text-sm text-white"
+                        min="0.01"
+                        onChange={(e) => setPaying({ ...paying, amount: e.target.value })}
+                        required
+                        step="any"
+                        type="number"
+                        value={paying.amount}
+                      />
+                      <button className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-50" disabled={pay.isPending} type="submit">
+                        Ödendi
+                      </button>
+                      <button className="text-sm text-gray-400" onClick={() => setPaying(null)} type="button">
+                        Vazgeç
+                      </button>
+                      {pay.isError && <p className="w-full text-sm text-red-400">{(pay.error as Error).message}</p>}
+                    </form>
+                  ) : (
+                    <button
+                      className="mt-3 text-xs text-emerald-400 hover:underline"
+                      onClick={() => setPaying({ cardId: row.id, accountId: "", amount: String(row.data.guncel_borc ?? "") })}
+                      type="button"
+                    >
+                      Borç ödemesi gir
+                    </button>
+                  )}
                 </div>
               );
             })}

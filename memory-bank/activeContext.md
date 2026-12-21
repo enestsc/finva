@@ -10,7 +10,7 @@ Yapilanlar: Docker'da frontend -> backend proxy duzeltildi (`BACKEND_URL`), `sor
 demo tarihleri bugune gore kaydiriliyor, lint temiz, `scripts/setup-env.sh` ve `scripts/smoke_test.py` eklendi, README (EN/TR).
 
 Acik guvenlik / kalite isleri (oncelik sirasiyla):
-1. RLS devrede degil: uygulama superuser rolle baglaniyor. Ayri uygulama rolu gerekli; politikalar bos ayari da ele almali.
+1. (Cozuldu) RLS devrede: uygulama `finva_app` rolu ile baglanir (migration 004, scripts/ensure_app_role.py). Production'da rol + DATABASE_URL degisikligi gerekir.
 2. Production'da hiz siniri proxy IP'sine gore calisiyor.
 3. Birim testi yalnizca `backend/tests/test_finance_calc.py`; CI adimlari `|| true` ile geciyor.
 

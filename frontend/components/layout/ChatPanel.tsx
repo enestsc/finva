@@ -33,7 +33,12 @@ interface Message {
 }
 
 const SUGGESTED_QUESTIONS = {
-  bireysel: ["Toplam borcum ne kadar?", "Portföyümün getirisi nedir?"],
+  bireysel: [
+    "Hangi bankada ne kadar param var?",
+    "Bu ay ne kadar harcadım?",
+    "Yaklaşan ödemelerim ne zaman?",
+    "Toplam borcum ne kadar?",
+  ],
   sirket: ["Toplam borcum ne kadar?", "Gecikmiş faturalarım hangileri?", "30 günlük nakit akışım nasıl?"],
 };
 

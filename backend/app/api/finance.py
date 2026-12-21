@@ -3,13 +3,18 @@ Kisisel finans ozeti.
 
 GET /api/finance/summary?month=YYYY-MM
 PUT /api/finance/budget
+POST /api/finance/card-payment
+GET /api/finance/export.csv
 
 Kayit ekleme / duzenleme / silme genel tablo API'si uzerinden yapilir.
 """
 
+import csv
+import io
+import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +23,7 @@ from app.agents.schema_cache import update_schema_cache
 from app.api.onboarding import ensure_personal_tables
 from app.core.database import get_db
 from app.middleware.rls import get_current_user_id, set_rls_context
+from app.services import ledger
 from app.tools import finance_calc as calc
 
 router = APIRouter()
@@ -102,6 +108,7 @@ async def summary(
         "banka": banks,
         "kartlar": [calc.card_status(card, today) for card in cards],
         "yaklasan": calc.upcoming_payments(cards, loans, subscriptions, today),
+        "bekleyen_tekrarlar": calc.pending_recurring(movements, subscriptions, today),
         "varlik": {
             "banka": banks["toplam"],
             "yatirim": round(investments, 2),
@@ -133,3 +140,55 @@ async def set_budget(
     )
     await db.commit()
     return {"aylik_butce": req.aylik_butce}
+
+
+class CardPaymentRequest(BaseModel):
+    card_id: uuid.UUID
+    account_id: uuid.UUID
+    tutar: float = Field(gt=0, le=1_000_000_000)
+
+
+@router.post("/card-payment")
+async def pay_card(
+    req: CardPaymentRequest,
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, str]:
+    """Hesaptan kart borcu odemesi: harcama sayilmaz, yalnizca bakiyeler degisir."""
+    await set_rls_context(user_id, db)
+    workspace_id, _ = await personal_workspace(user_id, db)
+    tables = await rows_by_table(workspace_id, user_id, db)
+    card_ids = {r["id"] for r in tables.get("kredi_kartlari", [])}
+    account_ids = {r["id"] for r in tables.get("banka_hesaplari", [])}
+    if str(req.card_id) not in card_ids or str(req.account_id) not in account_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kart veya hesap bulunamadi.")
+    await ledger.adjust(str(req.card_id), "guncel_borc", -req.tutar, user_id, db)
+    await ledger.adjust(str(req.account_id), "bakiye", -req.tutar, user_id, db)
+    await db.commit()
+    return {"message": "Kart odemesi islendi."}
+
+
+@router.get("/export.csv")
+async def export_movements(
+    user_id: str = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)
+) -> Response:
+    await set_rls_context(user_id, db)
+    workspace_id, _ = await personal_workspace(user_id, db)
+    tables = await rows_by_table(workspace_id, user_id, db)
+    columns = ["tarih", "tur", "aciklama", "kategori", "tutar", "odeme_kaynagi", "tekrar"]
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";")
+    writer.writerow(columns)
+    for row in sorted(tables.get("gelir_gider", []), key=lambda r: str(r.get("tarih")), reverse=True):
+        writer.writerow(
+            [
+                f"{calc.to_float(row.get(c)):.2f}".replace(".", ",") if c == "tutar" else calc.csv_safe(row.get(c))
+                for c in columns
+            ]
+        )
+    # BOM: Excel'in Turkce karakterleri dogru acmasi icin.
+    return Response(
+        "\ufeff" + buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="finva-hareketler.csv"'},
+    )
