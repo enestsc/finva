@@ -162,8 +162,10 @@ async def pay_card(
     account_ids = {r["id"] for r in tables.get("banka_hesaplari", [])}
     if str(req.card_id) not in card_ids or str(req.account_id) not in account_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kart veya hesap bulunamadi.")
-    await ledger.adjust(str(req.card_id), "guncel_borc", -req.tutar, user_id, db)
-    await ledger.adjust(str(req.account_id), "bakiye", -req.tutar, user_id, db)
+    paid = await ledger.adjust(str(req.card_id), "guncel_borc", -req.tutar, user_id, db)
+    debited = await ledger.adjust(str(req.account_id), "bakiye", -req.tutar, user_id, db)
+    if not (paid and debited):  # arada silindiyse yarim islem kalmasin (get_db geri alir)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kart veya hesap bulunamadi.")
     await db.commit()
     return {"message": "Kart odemesi islendi."}
 

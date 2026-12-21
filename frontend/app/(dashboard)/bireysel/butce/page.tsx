@@ -67,8 +67,7 @@ export default function ButcePage() {
   const deleteRowMutation = useMutation({
     mutationFn: (rowId: string) => tablesApi.deleteRow(gelirGiderTable!.id, rowId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["finance"] });
-      queryClient.invalidateQueries({ queryKey: ["rows", gelirGiderTable?.id] });
+      ["finance", "rows", "dashboard"].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
     },
   });
 

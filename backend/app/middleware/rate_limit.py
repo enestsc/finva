@@ -1,3 +1,5 @@
+import hashlib
+
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -52,6 +54,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     AUTH_LIMIT = 10
     API_LIMIT = 100
     AGENT_LIMIT = 20
+    REFRESH_LIMIT = 30
     WINDOW = 60  # saniye
 
     async def dispatch(self, request: Request, call_next):
@@ -63,7 +66,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Rate limit key ve limit belirleme
         # Only credential-changing POSTs get the strict limit; /me and /ws-token
         # are fetched on every page load and count as normal API calls.
-        if path.startswith("/api/auth") and request.method == "POST":
+        if path == "/api/auth/refresh":
+            # Oturum basina: baskasinin hatali girisleri oturumu dusurmesin.
+            token = request.cookies.get("refresh_token") or client_ip(request)
+            key = f"rl:refresh:{hashlib.sha256(token.encode()).hexdigest()[:32]}"
+            limit = self.REFRESH_LIMIT
+        elif path.startswith("/api/auth") and path != "/api/auth/logout" and request.method == "POST":
             key = f"rl:auth:{client_ip(request)}"
             limit = self.AUTH_LIMIT
         elif path.startswith("/ws/"):

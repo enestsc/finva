@@ -174,6 +174,7 @@ async def respond_approval(
             FROM approval_requests
             WHERE id = :aid AND user_id = :uid
             LIMIT 1
+            FOR UPDATE
             """
         ),
         {"aid": approval_id, "uid": user_id},
@@ -195,18 +196,20 @@ async def respond_approval(
         table_name = table_row[0] if table_row else None
         if table_name == ledger.MOVEMENT_TABLE:
             previous = await ledger.locked_row(str(approval[3]), str(approval[2]), user_id, db)
-            if previous is not None:
-                await ledger.revert(previous, user_id, db)
         change = approval[4] if isinstance(approval[4], dict) else json.loads(approval[4])
         change = ledger.public_data(change)
-        if previous is not None and approval[1] == "UPDATE":
-            change = await ledger.apply({**previous, **change}, str(table_row[1]), user_id, db)
+        reposted = False
+        if previous is not None:
+            if approval[1] == "UPDATE":
+                change, reposted = await ledger.repost(previous, change, str(table_row[1]), user_id, db)
+            else:
+                await ledger.revert(previous, user_id, db)
         if approval[1] == "UPDATE":
             row_result = await db.execute(
                 text(
                     """
                     UPDATE user_rows
-                    SET data = (data - '_islendi') || cast(:patch as jsonb), updated_at = NOW()
+                    SET data = (CASE WHEN CAST(:reposted AS boolean) THEN data - '_islendi' ELSE data END) || cast(:patch as jsonb), updated_at = NOW()
                     WHERE id = :rid AND table_id = :tid AND user_id = :uid AND is_deleted = FALSE
                     RETURNING id
                     """
@@ -216,6 +219,7 @@ async def respond_approval(
                     "tid": str(approval[2]),
                     "uid": user_id,
                     "patch": json.dumps(change),
+                    "reposted": reposted,
                 },
             )
             if not row_result.fetchone():

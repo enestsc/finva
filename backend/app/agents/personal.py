@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Any, Dict, List, Optional
 
@@ -13,7 +14,8 @@ def personal_topic(normalized: str) -> Optional[str]:
     """Normalize edilmis (kucuk harf, Turkce karaktersiz) sorunun konusu."""
 
     def has(*words: str) -> bool:
-        return any(word in normalized for word in words)
+        # Kelime basi eslesmesi: "nasil" icindeki "sil" sayilmaz.
+        return any(re.search(rf"\b{word}", normalized) for word in words)
 
     if has("sil", "isaretle", "guncelle", "tavsiye", "oner"):
         return None
@@ -23,6 +25,8 @@ def personal_topic(normalized: str) -> Optional[str]:
         return "subscriptions"
     if has("harcama", "harcadim", "butce", "nereye gid"):
         return "spending"
+    if has("borc"):
+        return None
     if has("net varlik") or (
         has("banka", "bakiye", "param", "hesab") and has("ne kadar", "toplam", "hangi", "nerede")
     ):

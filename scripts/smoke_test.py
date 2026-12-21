@@ -137,6 +137,29 @@ s, b = c("POST", movements, {"data": {"aciklama": "Gelen", "tur": "Gelir", "tuta
                                      "odeme_kaynagi": "B Bank", "bakiyeye_isle": True}})
 check("balance: income raises account", balances()[2] == base[2] + 10, balances())
 
+# Editing something unrelated, or after the bank set changed, must not move money
+s, b = c("POST", movements, {"data": {"aciklama": "Sabit", "tur": "Gider", "tutar": 5, "tarih": today,
+                                     "odeme_kaynagi": "A Bank", "bakiyeye_isle": True}})
+kept = b.get("id") if isinstance(b, dict) else None
+posted = balances()
+c("POST", f"/api/tables/{ids.get('banka_hesaplari')}/rows", {"data": {"banka": "A Bank", "hesap_adi": "Ikinci", "bakiye": 0}})
+accounts_after = rows("banka_hesaplari")
+
+
+def first_account():
+    return next(d["bakiye"] for d in rows("banka_hesaplari").values() if d["banka"] == "A Bank" and not d.get("hesap_adi"))
+
+
+before_edit = first_account()
+c("PATCH", f"{movements}/{kept}", {"data": {"aciklama": "Yeni ad"}})
+check("balance: description edit after account change keeps posting", first_account() == before_edit, first_account())
+c("PATCH", f"{movements}/{kept}", {"data": {"tutar": 8}})
+check("balance: amount edit stays on the same account", first_account() == before_edit - 3, first_account())
+c("DELETE", f"{movements}/{kept}")
+check("balance: delete credits the original account", first_account() == before_edit + 5, first_account())
+extra = next(i for i, d in rows("banka_hesaplari").items() if d.get("hesap_adi") == "Ikinci")
+c("DELETE", f"/api/tables/{ids.get('banka_hesaplari')}/rows/{extra}")
+
 card_id = next(iter(rows("kredi_kartlari")))
 account_id = next(i for i, d in rows("banka_hesaplari").items() if d["banka"] == "A Bank")
 spent = c("GET", "/api/finance/summary")[1]["harcama"]["harcanan"]

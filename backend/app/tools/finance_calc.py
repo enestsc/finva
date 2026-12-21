@@ -237,7 +237,7 @@ def balance_effect(
     Yalnizca kullanici isaretlediyse (bakiyeye_isle) ve kaynak tek bir kayitla
     eslesiyorsa doner; belirsiz eslesmede hicbir bakiye degistirilmez.
     """
-    if str(movement.get("bakiyeye_isle")).lower() not in ("true", "1"):
+    if not is_true(movement.get("bakiyeye_isle")):
         return None
     source = str(movement.get("odeme_kaynagi") or "").strip().casefold()
     amount = to_float(movement.get("tutar"))
@@ -255,6 +255,38 @@ def balance_effect(
     if len(account_matches) == 1 and not card_matches:
         return {"row": account_matches[0]["id"], "field": "bakiye", "delta": sign * amount}
     return None
+
+
+def is_true(value: Any) -> bool:
+    return str(value).lower() in ("true", "1")
+
+
+def money_changed(previous: Dict[str, Any], patch: Dict[str, Any]) -> bool:
+    """Duzenleme bakiyeyi ilgilendiriyor mu? (Aciklama/kategori degisikligi ilgilendirmez.)"""
+    normal = {
+        "tutar": to_float,
+        "bakiyeye_isle": is_true,
+        "tur": lambda v: str(v or ""),
+        "odeme_kaynagi": lambda v: str(v or ""),
+    }
+    return any(k in patch and fn(patch[k]) != fn(previous.get(k)) for k, fn in normal.items())
+
+
+def same_target_effect(previous: Dict[str, Any], updated: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Kaynak degismediyse ayni kayda islemeye devam et; isimden yeniden eslestirme yapma.
+
+    Hesap/kart sonradan yeniden adlandirilsa veya ayni bankada ikinci hesap acilsa
+    bile tutar ilk islendigi kayitta kalir.
+    """
+    effect = previous.get("_islendi")
+    if not effect or not is_true(updated.get("bakiyeye_isle")):
+        return None
+    if str(updated.get("odeme_kaynagi") or "") != str(previous.get("odeme_kaynagi") or ""):
+        return None
+    sign = 1 if updated.get("tur") == "Gelir" else -1
+    if effect["field"] == "guncel_borc":
+        sign = -sign
+    return {**effect, "delta": sign * to_float(updated.get("tutar"))}
 
 
 # ─── Tekrar eden kayitlar ────────────────────────────────────────────────────
@@ -298,7 +330,7 @@ def pending_recurring(
                     "tutar": to_float(row.get("tutar")),
                     "tarih": due.isoformat(),
                     "odeme_kaynagi": row.get("odeme_kaynagi"),
-                    "bakiyeye_isle": bool(row.get("odeme_kaynagi")),
+                    "bakiyeye_isle": is_true(row.get("bakiyeye_isle")),
                     "tekrar": "Aylık",
                 }
             )

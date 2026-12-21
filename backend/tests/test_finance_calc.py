@@ -130,3 +130,28 @@ def test_personal_questions_are_answered_from_data():
     assert personal.personal_topic("toplam borcum ne kadar") is None
     result = personal.answer("banks", {"banka_hesaplari": [{"banka": "A", "bakiye": 1250.5}]}, 0, date(2026, 12, 22))
     assert "1.250,50 ₺" in result.content
+
+
+def test_description_edit_does_not_touch_balances():
+    previous = movement("Ziraat")
+    assert not f.money_changed(previous, {"aciklama": "x", "tutar": "100", "bakiyeye_isle": "true"})
+    assert f.money_changed(previous, {"tutar": 120})
+
+
+def test_amount_edit_stays_on_the_originally_posted_record():
+    previous = {**movement("Akbank"), "_islendi": {"row": "a1", "field": "bakiye", "delta": -100}}
+    assert f.same_target_effect(previous, {**previous, "tutar": 40}) == {"row": "a1", "field": "bakiye", "delta": -40}
+    assert f.same_target_effect(previous, {**previous, "odeme_kaynagi": "Ziraat"}) is None
+
+
+def test_recurring_keeps_the_opt_out():
+    rows = [{"tur": "Gider", "aciklama": "Kira", "tarih": "2026-11-01", "tutar": 1, "tekrar": "Aylık",
+             "odeme_kaynagi": "Ziraat", "bakiyeye_isle": False}]
+    assert f.pending_recurring(rows, [], date(2026, 12, 10))[0]["bakiyeye_isle"] is False
+
+
+def test_question_matching_uses_word_starts():
+    from app.agents import personal
+
+    assert personal.personal_topic("bu ay harcamam nasil") == "spending"
+    assert personal.personal_topic("bankalara ne kadar borcum var") is None

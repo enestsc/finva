@@ -619,16 +619,16 @@ async def update_row(
     await set_rls_context(user_id, db)
     table = await verify_table_ownership(table_id, user_id, db)
     patch = ledger.public_data(req.data)
+    reposted = False
     if table["name"] == ledger.MOVEMENT_TABLE:
         previous = await ledger.locked_row(row_id, table_id, user_id, db)
         if previous is not None:
-            await ledger.revert(previous, user_id, db)
-            patch = await ledger.apply({**previous, **patch}, str(table["workspace_id"]), user_id, db)
+            patch, reposted = await ledger.repost(previous, patch, str(table["workspace_id"]), user_id, db)
     result = await db.execute(
         text(
             """
             UPDATE user_rows
-            SET data = (data - '_islendi') || cast(:patch as jsonb), updated_at = NOW()
+            SET data = (CASE WHEN CAST(:reposted AS boolean) THEN data - '_islendi' ELSE data END) || cast(:patch as jsonb), updated_at = NOW()
             WHERE id = :rid AND table_id = :tid AND user_id = :uid AND is_deleted = FALSE
             RETURNING id, data, created_at, updated_at
             """
@@ -638,6 +638,7 @@ async def update_row(
             "tid": table_id,
             "uid": user_id,
             "patch": json.dumps(patch),
+            "reposted": reposted,
         },
     )
     row = result.fetchone()

@@ -30,10 +30,13 @@ async def main() -> None:
             # format(%L) quotes the password; DDL cannot take bind parameters.
             await conn.execute(
                 await conn.fetchval(
-                    f"SELECT format('ALTER ROLE {ROLE} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD %L', $1::text)",
+                    f"SELECT format('ALTER ROLE {ROLE} LOGIN PASSWORD %L', $1::text)",
                     password,
                 )
             )
+            # NOSUPERUSER yazmak yonetilen Postgres'te yetki ister; bunun yerine dogrula.
+            if await conn.fetchval("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = $1", ROLE):
+                sys.exit(f"{ROLE} bypasses RLS; remove SUPERUSER/BYPASSRLS from it")
             for statement in (
                 f"GRANT USAGE ON SCHEMA public TO {ROLE}",
                 f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {ROLE}",

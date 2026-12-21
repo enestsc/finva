@@ -3,12 +3,14 @@
 const BASE_URL = "";
 
 // Aynı anda düşen istekler tek bir yenileme çağrısını paylaşır.
-let refreshing: Promise<boolean> | null = null;
+// Yalnızca 401 oturumun bittiği anlamına gelir; 429 veya sunucu hatası çıkış yaptırmaz.
+type Refresh = "ok" | "expired" | "error";
+let refreshing: Promise<Refresh> | null = null;
 
-function refreshSession(): Promise<boolean> {
+function refreshSession(): Promise<Refresh> {
   refreshing ??= fetch(`${BASE_URL}/api/auth/refresh`, { method: "POST", credentials: "include" })
-    .then((r) => r.ok)
-    .catch(() => false)
+    .then((r): Refresh => (r.ok ? "ok" : r.status === 401 ? "expired" : "error"))
+    .catch((): Refresh => "error")
     .finally(() => {
       refreshing = null;
     });
@@ -27,7 +29,9 @@ export async function fetchWithSession(path: string, options?: RequestInit): Pro
 
   const response = await request();
   if (response.status !== 401 || /\/api\/auth\/(login|register|refresh|logout)/.test(path)) return response;
-  if (await refreshSession()) return request();
+  const refreshed = await refreshSession();
+  if (refreshed === "ok") return request();
+  if (refreshed === "error") return response;
 
   // Oturum gerçekten bitti: kalıcı durumu temizle ve girişe dön.
   if (typeof window !== "undefined") {

@@ -157,8 +157,8 @@ async def early_payoff(
     await set_rls_context(user_id, db)
     if req.kredi_id:
         result = await db.execute(
-            text("SELECT data FROM user_rows WHERE id = :rid AND is_deleted = FALSE"),
-            {"rid": req.kredi_id},
+            text("SELECT data FROM user_rows WHERE id = :rid AND user_id = :uid AND is_deleted = FALSE"),
+            {"rid": req.kredi_id, "uid": user_id},
         )
         row = result.fetchone()
         if not row:

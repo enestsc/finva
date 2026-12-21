@@ -321,7 +321,7 @@ async def ensure_personal_tables(workspace_id: str, user_id: str, db: AsyncSessi
                     changed = True
                 elif col["name"] == "kategori":
                     await db.execute(
-                        text("UPDATE user_columns SET options = cast(:options as jsonb) WHERE table_id = :tid AND name = 'kategori'"),
+                        text("UPDATE user_columns SET options = cast(:options as jsonb) WHERE table_id = :tid AND name = 'kategori' AND NOT COALESCE(options, '[]'::jsonb) @> cast(:options as jsonb)"),
                         {"tid": str(table_id), "options": json.dumps(col["options"], ensure_ascii=False)},
                     )
     return changed
@@ -342,7 +342,9 @@ def demo_expenses(today: date) -> list[dict]:
         (9, "Akaryakıt", "Ulaşım", 1900, "Akbank Axess"),
         (12, "Market alışverişi", "Market", 3120, "Akbank Axess"),
         (14, "Kahve", "Yemek", 180, "Nakit"),
-        (15, "Dijital abonelikler", "Abonelik", 810, "Garanti Bonus"),
+        (3, "Spor salonu", "Abonelik", 450, "Garanti Bonus"),
+        (8, "Netflix", "Abonelik", 230, "Garanti Bonus"),
+        (20, "Bulut depolama", "Abonelik", 130, "Garanti Bonus"),
         (18, "Eczane", "Sağlık", 520, "İş Bankası"),
         (20, "Doğalgaz faturası", "Faturalar", 1340, "İş Bankası"),
         (24, "Sinema", "Eğlence", 420, "Garanti Bonus"),

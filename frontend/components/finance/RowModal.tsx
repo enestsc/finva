@@ -49,14 +49,19 @@ export function RowModal({ table, row, title, defaults, hidden = [], onClose }: 
     .sort((a, b) => a.position - b.position);
 
   const [form, setForm] = useState<Record<string, string>>(() => {
-    const source = { ...defaults, ...row?.data };
+    // Varsayilanlar yalnizca yeni kayitta: eski kaydi duzenlemek bakiyeye isletmemeli.
+    const source: Record<string, any> = row ? row.data : { ...defaults };
     return Object.fromEntries(columns.map((c) => [c.name, source[c.name] == null ? "" : String(source[c.name])]));
   });
 
+  const [initial] = useState(form);
+
   const save = useMutation({
     mutationFn: () => {
-      const data: Record<string, any> = { ...defaults };
+      const data: Record<string, any> = row ? {} : { ...defaults };
       for (const column of columns) {
+        // Duzenlemede yalnizca degisen alanlar: acik kalmis pencere guncel bakiyeyi ezmesin.
+        if (row && form[column.name] === initial[column.name]) continue;
         const value = form[column.name].trim();
         if (column.data_type === "boolean") {
           data[column.name] = value === "true";
@@ -66,7 +71,7 @@ export function RowModal({ table, row, title, defaults, hidden = [], onClose }: 
           data[column.name] = NUMERIC.includes(column.data_type) ? Number(value) : value;
         }
       }
-      if (table.name === "portfoy") {
+      if (table.name === "portfoy" && (!row || Object.keys(data).length > 0)) {
         const amount = Number(form.miktar) || 0;
         data.toplam_maliyet = amount * (Number(form.alis_fiyati) || 0);
         data.guncel_deger = amount * (Number(form.guncel_fiyat) || 0);
