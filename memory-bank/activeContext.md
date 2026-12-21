@@ -2,6 +2,23 @@
 
 ---
 
+## Guncel Durum (22 Aralik 2026)
+
+Branch: `fix/docker-security-readme` (main'e merge edilmedi).
+
+Yapilanlar: Docker'da frontend -> backend proxy duzeltildi (`BACKEND_URL`), `sort` parametresindeki SQL injection kapatildi,
+demo tarihleri bugune gore kaydiriliyor, lint temiz, `scripts/setup-env.sh` ve `scripts/smoke_test.py` eklendi, README (EN/TR).
+
+Acik guvenlik / kalite isleri (oncelik sirasiyla):
+1. RLS devrede degil: uygulama superuser rolle baglaniyor. Ayri uygulama rolu gerekli; politikalar bos ayari da ele almali.
+2. Production'da hiz siniri proxy IP'sine gore calisiyor.
+3. Frontend access token yenilemiyor (~15 dk).
+4. Backend'de birim testi yok; CI adimlari `|| true` ile geciyor.
+
+Asagidaki notlar 19 Mayis 2026 tarihli gecmis durumdur.
+
+---
+
 ## Su Anki Durum
 
 | Alan | Deger |

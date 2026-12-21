@@ -5,7 +5,7 @@ Workspace schema cache helpers.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, List
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession

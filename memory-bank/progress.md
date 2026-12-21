@@ -68,3 +68,7 @@
 - Teknik olarak Phase 4 repo kapsaminda tamamlandi
 - Urun ici polish, deploy notlari ve demo script'i repo icine alindi
 - Repo disi manuel kalan tek is demo videosunun fiziksel kaydidir
+
+## 22 Aralik 2026 - Bakim
+
+- Docker proxy, SQL injection, demo tarihleri, lint ve README duzeltmeleri; acik isler `activeContext.md` basinda

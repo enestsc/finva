@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from typing import List, Optional
 import uuid
 import json
+from datetime import date, timedelta
 
 from app.core.database import get_db
 from app.agents.schema_cache import update_schema_cache
@@ -196,6 +197,20 @@ TEMPLATES = {
 }
 
 
+# Demo dates were authored relative to this day; they are shifted to "today" on load
+# so that due dates and cash-flow projections never look stale.
+DEMO_ANCHOR_DATE = date(2026, 5, 19)
+DEMO_SHIFTED_FIELDS = ("baslangic_tarihi", "bitis_tarihi", "son_odeme_tarihi", "tarih", "vade_tarihi")
+
+
+def shift_demo_dates(row: dict) -> dict:
+    offset: timedelta = date.today() - DEMO_ANCHOR_DATE
+    return {
+        key: (date.fromisoformat(value) + offset).isoformat() if key in DEMO_SHIFTED_FIELDS else value
+        for key, value in row.items()
+    }
+
+
 @router.post("/setup", response_model=OnboardingSetupResponse, status_code=status.HTTP_201_CREATED)
 async def setup_onboarding(
     req: OnboardingSetupRequest,
@@ -368,7 +383,7 @@ async def setup_onboarding(
                         "tid": tid,
                         "ws_id": str(workspace.id),
                         "uid": user_id,
-                        "data": json.dumps(row_data, ensure_ascii=False),
+                        "data": json.dumps(shift_demo_dates(row_data), ensure_ascii=False),
                     }
                 )
 
@@ -423,7 +438,7 @@ async def setup_onboarding(
                         "tid": tid,
                         "ws_id": str(workspace.id),
                         "uid": user_id,
-                        "data": json.dumps(row_data, ensure_ascii=False),
+                        "data": json.dumps(shift_demo_dates(row_data), ensure_ascii=False),
                     }
                 )
 

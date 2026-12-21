@@ -184,7 +184,6 @@ export function ChatPanel({ className }: ChatPanelProps) {
           <div className="py-8 text-center">
             <Bot className="mx-auto mb-3 h-12 w-12 text-surface-muted" />
             <p className="mb-1 text-sm text-surface-muted">Finans sorularınızı doğal Türkçe ile sorabilirsiniz.</p>
-            <p className="text-xs text-surface-muted/60">Phase 3 ilk dilim: websocket ajan akışı aktif</p>
 
             <div className="mt-6 space-y-2">
               {SUGGESTED_QUESTIONS.map((question) => (

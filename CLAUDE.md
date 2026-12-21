@@ -102,6 +102,8 @@ finva/
 
 ## Kritik Kurallar (Her Zaman Uygula)
 
+> Uyari: RLS su an devrede degil (uygulama superuser rolle baglaniyor). `user_id` filtresi tek koruma.
+
 ### Güvenlik
 - Her DB sorgusunda `workspace_id` ve `user_id` filtresi ZORUNLU
 - RLS zaten korur ama SQL Agent'ta da keyword blacklist uygula
@@ -133,21 +135,20 @@ finva/
 
 ```bash
 # 1. Repo'yu klonla
-git clone https://github.com/finva-app/finva.git
+git clone https://github.com/enestsc/finva.git
 cd finva
 
 # 2. Ortam değişkenlerini ayarla
-cp .env.example .env
-# .env dosyasını doldur (memory-bank/techContext.md'e bak)
+./scripts/setup-env.sh
+# GEMINI_API_KEY'i .env içine yaz (memory-bank/techContext.md'e bak)
 
 # 3. Docker Compose ile başlat
-docker-compose up --build
+docker compose up --build
 
 # 4. DB migration'ları çalıştır
-docker-compose exec backend alembic upgrade head
+docker compose exec backend alembic upgrade head
 
-# 5. Demo verileri yükle (opsiyonel)
-docker-compose exec backend python scripts/seed_demo_data.py
+# Demo veri: onboarding ekranında demo veri seçeneğini işaretle
 
 # Erişim:
 # Frontend: http://localhost:3000

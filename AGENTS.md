@@ -77,6 +77,8 @@ finva/
 
 ## Kritik Kurallar (Her Zaman Uygula)
 
+> Uyari: RLS su an devrede degil (uygulama superuser rolle baglaniyor). `user_id` filtresi tek koruma.
+
 ### Güvenlik
 - Her DB sorgusunda `workspace_id` ve `user_id` filtresi ZORUNLU
 - PostgreSQL RLS zaten korur ama SQL Agent'ta keyword blacklist de uygula
@@ -107,17 +109,16 @@ finva/
 
 ```bash
 # 1. Ortam değişkenleri
-cp .env.example .env
-# .env doldur — memory-bank/techContext.md'e bak
+./scripts/setup-env.sh
+# GEMINI_API_KEY'i .env içine yaz — memory-bank/techContext.md'e bak
 
 # 2. Başlat
-docker-compose up --build
+docker compose up --build
 
 # 3. Migration'lar
-docker-compose exec backend alembic upgrade head
+docker compose exec backend alembic upgrade head
 
-# 4. Demo veriler (opsiyonel)
-docker-compose exec backend python scripts/seed_demo_data.py
+# 4. Demo veri: onboarding ekranında demo veri seçeneğini işaretle
 
 # Erişim:
 # Frontend: http://localhost:3000

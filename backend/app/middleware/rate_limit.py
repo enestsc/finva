@@ -35,7 +35,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         path = request.url.path
 
         # Rate limit key ve limit belirleme
-        if path.startswith("/api/auth"):
+        # Only credential-changing POSTs get the strict limit; /me and /ws-token
+        # are fetched on every page load and count as normal API calls.
+        if path.startswith("/api/auth") and request.method == "POST":
             key = f"rl:auth:{request.client.host}"
             limit = self.AUTH_LIMIT
         elif path.startswith("/ws/"):

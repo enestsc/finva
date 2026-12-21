@@ -201,7 +201,23 @@ async def fetch_rows_response(
     )
     total = int(count_result.scalar() or 0)
 
-    order_clause = f"data->>'{sort}' {order.upper()}" if sort else f"created_at {order.upper()}"
+    # The sort key is user input: never format it into SQL. Only known column
+    # names are accepted, and the value is passed as a bound parameter.
+    if sort:
+        known = await db.execute(
+            text("SELECT 1 FROM user_columns WHERE table_id = :tid AND name = :name"),
+            {"tid": table_id, "name": sort},
+        )
+        if not known.first():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Gecersiz siralama kolonu.",
+            )
+        params["sort_key"] = sort
+    direction = "ASC" if order == "asc" else "DESC"
+    order_clause = (
+        f"data->>CAST(:sort_key AS text) {direction}" if sort else f"created_at {direction}"
+    )
     rows_result = await db.execute(
         text(
             f"""

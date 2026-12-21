@@ -1,0 +1,89 @@
+# Finva
+
+**English** · [Türkçe](README.tr.md)
+
+Finva is an agent-assisted financial workspace for individuals and small companies. Your data lives in
+editable tables (debts, investments, budget, invoices, cash flow, payroll, fixed costs); dashboards
+summarise it and a chat agent answers questions about it.
+
+> **Status:** demo / MVP. The interface and the agent currently speak **Turkish only** and amounts are in TRY.
+> Read [Known limitations](#known-limitations) before putting real data into it.
+
+## Screenshots
+
+| Personal dashboard | Company dashboard |
+|---|---|
+| ![Personal dashboard](docs/screenshots/bireysel.png) | ![Company dashboard](docs/screenshots/sirket.png) |
+| **Debts** | **Cash-flow projection** |
+| ![Debt tracking](docs/screenshots/bireysel-borclar.png) | ![Cash flow](docs/screenshots/sirket-nakit-akisi.png) |
+| **Portfolio** | **Invoices** |
+| ![Portfolio](docs/screenshots/bireysel-yatirim.png) | ![Invoices](docs/screenshots/sirket-faturalar.png) |
+
+All screenshots show built-in demo data.
+
+## Features
+
+- Personal and company workspaces with selectable modules
+- User-defined tables and columns
+- Loan amortisation, payoff strategy, portfolio return, salary and cash-flow calculators
+- Chat agent over WebSocket (LangGraph). Common questions are answered by deterministic Python
+  tools; open-ended ones use Gemini when an API key is set
+- Approval step for agent-proposed changes, plus daily risk notifications
+
+## Stack
+
+Next.js 14 · FastAPI · PostgreSQL 16 · Redis 7 · Celery · LangGraph · Docker Compose
+
+## Quick start
+
+Requirements: Docker with Compose, `openssl`, `python3`.
+
+```bash
+git clone https://github.com/enestsc/finva.git
+cd finva
+./scripts/setup-env.sh
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
+```
+
+Open <http://localhost:3000>, register, pick a workspace type and tick the demo-data option.
+
+| Service | URL |
+|---|---|
+| Web app | <http://localhost:3000> |
+| API docs | <http://localhost:8000/docs> |
+| Adminer (DB UI) | <http://localhost:8001> |
+
+If a port is taken, change `DB_PORT`, `REDIS_PORT` or `ADMINER_PORT` in `.env`.
+
+### AI key (optional)
+
+Set `GEMINI_API_KEY` in `.env`, then run `docker compose up -d` again.
+
+## Tests
+
+With the stack running:
+
+```bash
+python3 scripts/smoke_test.py http://localhost:3000
+```
+
+It registers throw-away users, so use it on a local database only. Wait a minute between runs
+(auth endpoints are rate limited).
+
+## Known limitations
+
+- **PostgreSQL Row-Level Security is not effective yet.** The app connects as a database superuser,
+  which bypasses every policy. Tenant isolation currently relies on the `user_id` filters in the queries.
+- The web app does not refresh expired access tokens, so sessions end after about 15 minutes.
+- Rate limiting is keyed on the direct client IP; behind a proxy all users share one bucket.
+- Turkish-only UI.
+
+## Project layout
+
+```
+backend/      FastAPI app, agents, Alembic migrations
+frontend/     Next.js app
+scripts/      env setup and smoke test
+memory-bank/  design notes and specs (Turkish)
+```

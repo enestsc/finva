@@ -1,0 +1,91 @@
+# Finva
+
+[English](README.md) · **Türkçe**
+
+Finva, bireyler ve küçük şirketler için ajan destekli bir finans çalışma alanıdır. Verileriniz
+düzenlenebilir tablolarda durur (borç, yatırım, bütçe, fatura, nakit akışı, personel, sabit gider);
+panolar bunları özetler, sohbet ajanı da sorularınızı yanıtlar.
+
+> **Durum:** demo / MVP. Arayüz ve ajan şimdilik yalnızca **Türkçe**, tutarlar TL.
+> Gerçek veri girmeden önce [Bilinen sınırlar](#bilinen-sınırlar) bölümünü okuyun.
+
+## Ekran görüntüleri
+
+| Bireysel pano | Şirket panosu |
+|---|---|
+| ![Bireysel pano](docs/screenshots/bireysel.png) | ![Şirket panosu](docs/screenshots/sirket.png) |
+| **Borçlar** | **Nakit akışı projeksiyonu** |
+| ![Borç takibi](docs/screenshots/bireysel-borclar.png) | ![Nakit akışı](docs/screenshots/sirket-nakit-akisi.png) |
+| **Portföy** | **Faturalar** |
+| ![Portföy](docs/screenshots/bireysel-yatirim.png) | ![Faturalar](docs/screenshots/sirket-faturalar.png) |
+
+Görüntülerdeki veriler hazır demo verisidir.
+
+## Özellikler
+
+- Seçilebilir modüllerle bireysel ve şirket çalışma alanı
+- Kullanıcı tanımlı tablolar ve kolonlar
+- Kredi ödeme planı, borç kapatma stratejisi, portföy getirisi, maaş ve nakit akışı hesapları
+- WebSocket üzerinden sohbet ajanı (LangGraph). Sık sorular Python araçlarıyla hesaplanır;
+  açık uçlu sorular API anahtarı varsa Gemini'ye gider
+- Ajanın önerdiği değişiklikler için onay adımı ve günlük risk bildirimleri
+
+## Teknolojiler
+
+Next.js 14 · FastAPI · PostgreSQL 16 · Redis 7 · Celery · LangGraph · Docker Compose
+
+## Hızlı başlangıç
+
+Gerekenler: Docker (Compose ile), `openssl`, `python3`.
+
+```bash
+git clone https://github.com/enestsc/finva.git
+cd finva
+./scripts/setup-env.sh
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
+```
+
+<http://localhost:3000> adresini açın, kayıt olun, çalışma alanı türünü seçin ve demo veri
+seçeneğini işaretleyin.
+
+| Servis | Adres |
+|---|---|
+| Web uygulaması | <http://localhost:3000> |
+| API dokümanı | <http://localhost:8000/docs> |
+| Adminer (veritabanı) | <http://localhost:8001> |
+
+Port doluysa `.env` içindeki `DB_PORT`, `REDIS_PORT` veya `ADMINER_PORT` değerini değiştirin.
+
+### Yapay zekâ anahtarı (isteğe bağlı)
+
+`.env` içine `GEMINI_API_KEY` yazın ve `docker compose up -d` komutunu yeniden çalıştırın.
+
+## Testler
+
+Servisler çalışırken:
+
+```bash
+python3 scripts/smoke_test.py http://localhost:3000
+```
+
+Deneme kullanıcıları oluşturur; yalnızca yerel veritabanında kullanın. İki çalıştırma arasında
+bir dakika bekleyin (kimlik doğrulama uçlarında istek sınırı var).
+
+## Bilinen sınırlar
+
+- **PostgreSQL Row-Level Security henüz devrede değil.** Uygulama veritabanına süper kullanıcıyla
+  bağlanıyor ve bu tüm politikaları atlıyor. Kullanıcı ayrımı şu an sorgulardaki `user_id`
+  filtrelerine dayanıyor.
+- Arayüz süresi dolan oturum anahtarını yenilemiyor; oturum yaklaşık 15 dakikada kapanıyor.
+- İstek sınırı doğrudan istemci IP'sine göre; vekil sunucu arkasında herkes aynı kotayı paylaşır.
+- Arayüz yalnızca Türkçe.
+
+## Proje yapısı
+
+```
+backend/      FastAPI uygulaması, ajanlar, Alembic migration'ları
+frontend/     Next.js uygulaması
+scripts/      ortam kurulumu ve duman testi
+memory-bank/  tasarım notları
+```
