@@ -313,7 +313,7 @@ async def cashflow_projection(
         maas = calculate_maas(float(calisan.get("brut_maas", 0) or 0))
         planlanan_odemeler.append(
             {
-                "tutar": maas["net_maas"],
+                "tutar": maas["toplam_isveren_maliyeti"],
                 "odeme_tarihi": maas_odeme_tarihi.isoformat(),
                 "aciklama": f"Maas - {calisan.get('ad_soyad') or 'Calisan'}",
             }
@@ -349,10 +349,10 @@ async def cashflow_projection(
     )
     if projection["nakit_acigi_var_mi"] and projection["min_bakiye"]:
         projection["oneri"] = (
-            f"{projection['min_bakiye']['tarih']} tarihinde "
-            f"{abs(projection['min_bakiye']['kumulatif']):,.0f} TL acik riski var. "
-            "Tahsilatlari hizlandirin veya odeme takvimini gozden gecirin."
+            f"{date.fromisoformat(str(projection['min_bakiye']['tarih'])):%d.%m.%Y} tarihinde "
+            f"₺{abs(projection['min_bakiye']['kumulatif']):,.0f}".replace(",", ".") + " açık riski var. "
+            "Tahsilatları hızlandırın veya ödeme takvimini gözden geçirin."
         )
     else:
-        projection["oneri"] = "Secilen donemde kritik nakit acigi riski gorunmuyor."
+        projection["oneri"] = "Seçilen dönemde kritik nakit açığı riski görünmüyor."
     return projection

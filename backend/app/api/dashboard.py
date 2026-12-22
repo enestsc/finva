@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.tools.finance_calc import card_status, local_today, month_summary
+from app.tools.portfolio_math import calculate_maas
 from app.middleware.rls import get_current_user_id, set_rls_context
 
 router = APIRouter()
@@ -333,13 +334,13 @@ async def sirket_dashboard(
         for row in personel_rows.fetchall():
             if row[2] == "Ayrıldı":
                 continue
-            toplam_personel += float(row[1] or 0)
+            toplam_personel += calculate_maas(float(row[1] or 0))["toplam_isveren_maliyeti"]
 
         response["aylik_gider_toplami"] += toplam_personel
         if toplam_personel > 0:
             response["bu_hafta_odemeler"].append(
                 {
-                    "gider_adi": "Personel Maaslari",
+                    "gider_adi": "Personel maliyeti",
                     "tutar": toplam_personel,
                     "odeme_gunu": 1,
                     "kategori": "Personel",

@@ -24,6 +24,10 @@ def normalize_text(value: str) -> str:
     return value.translate(mapping).lower().strip()
 
 
+def try_amount(value: float) -> str:
+    return f"₺{value:,.0f}".replace(",", ".")
+
+
 def parse_bool(value: object) -> bool:
     if isinstance(value, bool):
         return value
@@ -161,7 +165,7 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
             continue
         salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
         planned_payments.append(
-            {"tutar": salary["net_maas"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
+            {"tutar": salary["toplam_isveren_maliyeti"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
         )
 
     current_cash = 0.0
@@ -179,8 +183,8 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
     )
 
     if overdue_total > 0:
-        title = "Gecikmis tahsilat riski"
-        body = f"Gecikmis fatura toplami {overdue_total:,.0f} TL seviyesine ulasti."
+        title = "Gecikmiş tahsilat riski"
+        body = f"Gecikmiş fatura toplamı {try_amount(overdue_total)} oldu."
         inserted = await insert_notification(
             user_id,
             workspace_id,
@@ -194,8 +198,8 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
 
     if projection["nakit_acigi_var_mi"] and projection["min_bakiye"]:
         min_point = projection["min_bakiye"]
-        title = "30 gun icinde nakit acigi riski"
-        body = f"En dusuk bakiye {min_point['tarih']} tarihinde {min_point['kumulatif']:,.0f} TL gorunuyor."
+        title = "30 gün içinde nakit açığı riski"
+        body = f"En düşük bakiye {date.fromisoformat(str(min_point['tarih'])):%d.%m.%Y} tarihinde {try_amount(min_point['kumulatif'])} görünüyor."
         inserted = await insert_notification(
             user_id,
             workspace_id,

@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyAxis } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, CalendarRange, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -117,7 +118,7 @@ export default function NakitAkisiPage() {
                 </defs>
                 <CartesianGrid stroke="#273244" strokeDasharray="3 3" />
                 <XAxis dataKey="tarih" tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => formatShortDate(value)} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => `₺${Math.round(value / 1000)}K`} width={60} />
+                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={moneyAxis} width={60} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#0f172a",

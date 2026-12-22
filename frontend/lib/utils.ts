@@ -34,7 +34,9 @@ export function money(value: number | string | null | undefined): string {
 
 /** Grafik ekseni: ₺32 bin */
 export function moneyAxis(value: number): string {
-  return Math.abs(value) >= 1000 ? `₺${Math.round(value / 1000)} bin` : `₺${Math.round(value)}`;
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+  return abs >= 1000 ? `${sign}₺${Math.round(abs / 1000)} bin` : `${sign}₺${Math.round(abs)}`;
 }
 
 /** Kısa tarih: bu yılsa "5 Oca", değilse "5 Oca 2027". */

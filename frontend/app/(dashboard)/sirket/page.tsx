@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyAxis } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ElementType } from "react";
 import {
@@ -153,7 +154,7 @@ export default function SirketDashboardPage() {
                 />
                 <YAxis
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
-                  tickFormatter={(value) => `₺${Math.round(value / 1000)}K`}
+                  tickFormatter={moneyAxis}
                   width={60}
                 />
                 <Tooltip

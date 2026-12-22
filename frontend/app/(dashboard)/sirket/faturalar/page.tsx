@@ -161,7 +161,7 @@ export default function FaturalarPage() {
   const highRiskCustomers = delayQuery.data?.analiz.slice(0, 3) || [];
 
   if (tablesQuery.isLoading) {
-    return <div className="p-6 text-sm text-gray-400">Fatura modulu yukleniyor...</div>;
+    return <div className="p-6 text-sm text-gray-400">Fatura modülü yükleniyor...</div>;
   }
 
   if (!faturalarTable) {
@@ -250,7 +250,7 @@ export default function FaturalarPage() {
                       </p>
                     </div>
                     <span className={`rounded-full border px-2 py-1 text-xs ${getRiskClasses(item.risk)}`}>
-                      {item.risk}
+                      {{ kritik: "kritik", yuksek: "yüksek", orta: "orta", dusuk: "düşük" }[item.risk as string] ?? item.risk}
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-red-300">{formatCurrency(item.gecikmis_tutar)}</p>
@@ -271,31 +271,31 @@ export default function FaturalarPage() {
             <table className="w-full min-w-[980px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
                 <tr>
-                  <th className="px-4 py-3">Fatura No</th>
-                  <th className="px-4 py-3">Müşteri</th>
-                  <th className="px-4 py-3">Tutar</th>
-                  <th className="px-4 py-3">Vade</th>
-                  <th className="px-4 py-3">Gecikme</th>
-                  <th className="px-4 py-3">Durum</th>
-                  <th className="px-4 py-3 text-right">İşlem</th>
+                  <th className="px-3 py-3">Fatura No</th>
+                  <th className="px-3 py-3">Müşteri</th>
+                  <th className="px-3 py-3">Tutar</th>
+                  <th className="px-3 py-3">Vade</th>
+                  <th className="px-3 py-3">Gecikme</th>
+                  <th className="px-3 py-3">Durum</th>
+                  <th className="px-3 py-3 text-right">İşlem</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRows.map((row) => (
                   <tr key={row.id} className="border-b border-gray-900/80 last:border-b-0 hover:bg-gray-900/50">
-                    <td className="px-4 py-3 font-medium text-white">{row.data.fatura_no || "-"}</td>
-                    <td className="px-4 py-3 text-gray-300">{row.data.musteri_adi || "-"}</td>
-                    <td className="px-4 py-3 text-white">{formatCurrency(row.amount)}</td>
-                    <td className="px-4 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
-                    <td className={`px-4 py-3 ${getOverdueClasses(row.overdueDays)}`}>
+                    <td className="px-3 py-3 font-medium text-white">{row.data.fatura_no || "-"}</td>
+                    <td className="px-3 py-3 text-gray-300">{row.data.musteri_adi || "-"}</td>
+                    <td className="px-3 py-3 text-white">{formatCurrency(row.amount)}</td>
+                    <td className="px-3 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
+                    <td className={`px-3 py-3 ${getOverdueClasses(row.overdueDays)}`}>
                       {row.overdueDays > 0 ? `${row.overdueDays} gün` : "0 gün"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <span className={`rounded-full border px-2 py-1 text-xs ${getStatusClasses(row.derivedStatus)}`}>
                         {row.derivedStatus}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex justify-end gap-2">
                         <button className="rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300 hover:bg-gray-800" onClick={() => setDetailRow(row)} type="button">
                           <Eye className="h-3.5 w-3.5" />

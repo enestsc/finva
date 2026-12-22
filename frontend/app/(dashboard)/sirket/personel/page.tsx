@@ -124,7 +124,7 @@ export default function PersonelPage() {
   );
 
   if (tablesQuery.isLoading) {
-    return <div className="p-6 text-sm text-gray-400">Personel modulu yukleniyor...</div>;
+    return <div className="p-6 text-sm text-gray-400">Personel modülü yükleniyor...</div>;
   }
 
   if (!personelTable) {
@@ -147,7 +147,7 @@ export default function PersonelPage() {
             <Users className="h-6 w-6 text-purple-300" />
             Personel
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Brüt maaştan işveren maliyetine kadar tüm personel yükünü görün.</p>
+          <p className="mt-1 text-sm text-gray-400">Brüt maaştan işveren maliyetine kadar tüm personel yükünü görün. Net maaş ve kesintiler yaklaşık tahmindir; bordro yerine geçmez.</p>
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500"

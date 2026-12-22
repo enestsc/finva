@@ -552,7 +552,7 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
         operational_total = total_net + total_fixed
         return AgentResult(
             content=(
-                "Bu sirket workspace'inde kredi veya kredi karti borcu kaydi gorunmuyor. "
+                "Bu sirket workspace'inde kredi veya kredi kartı borcu kaydı görünmüyor. "
                 f"Ancak aylik operasyonel yukumlulugunuz yaklasik {format_currency(operational_total)}: "
                 f"net maas odemesi {format_currency(total_net)} ve aktif sabit giderler {format_currency(total_fixed)}. "
                 f"Aktif personel sayisi {active_people}."
@@ -700,10 +700,10 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
         if normalize_text(str(item.get("durum", ""))) not in {"aktif", "izinde"}:
             continue
         salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
-        payroll_total += float(salary["net_maas"])
+        payroll_total += float(salary["toplam_isveren_maliyeti"])
         active_count += 1
     if payroll_total > 0:
-        categories[f"Personel Maaslari ({active_count} kisi)"] = payroll_total
+        categories[f"Personel maaşları ({active_count} kişi)"] = payroll_total
     unpaid_total = sum(
         float(item.get("tutar", 0) or 0)
         for item in invoices
@@ -765,7 +765,7 @@ async def handle_personnel_lookup(state: OrchestratorState) -> AgentResult:
         return AgentResult(content="Aktif personel kaydi bulunamadi.", sources=["personel"], tool_name="sql_query_tool")
 
     salary = calculate_maas(float(top.get("brut_maas", 0) or 0))
-    label = "En dusuk" if want_lowest else "En yuksek"
+    label = "En düşük" if want_lowest else "En yüksek"
     pos = top.get("pozisyon") or top.get("unvan") or "Belirtilmemis"
     return AgentResult(
         content=(
@@ -816,9 +816,9 @@ async def handle_overdue_invoices(state: OrchestratorState) -> AgentResult:
             db=state["db"],
         )
         await state["db"].commit()
-        content = f"Gecikmis faturalarinizin toplami {format_currency(total)}. Ilk kayitlar: {'; '.join(overdue_items[:3])}."
+        content = f"Gecikmiş faturalarınızın toplamı {format_currency(total)}. İlk kayıtlar: {'; '.join(overdue_items[:3])}."
     else:
-        content = "Su anda gecikmis fatura gorunmuyor."
+        content = "Şu anda gecikmiş fatura görünmüyor."
     return AgentResult(content=content, sources=["faturalar"], tool_name="sql_query_tool")
 
 
@@ -874,9 +874,9 @@ async def build_cashflow_payload(state: OrchestratorState) -> Dict[str, Any]:
         if normalize_text(str(item.get("durum", ""))) in {"ayrildi", "ayrildi"}:
             continue
         salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
-        payroll_total += float(salary["net_maas"])
+        payroll_total += float(salary["toplam_isveren_maliyeti"])
         planned_payments.append(
-            {"tutar": salary["net_maas"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
+            {"tutar": salary["toplam_isveren_maliyeti"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
         )
 
     current_cash = 0.0
@@ -915,9 +915,9 @@ async def handle_cashflow_projection(state: OrchestratorState) -> AgentResult:
             db=state["db"],
         )
         await state["db"].commit()
-        content = f"30 gunluk projeksiyonda nakit acigi riski var. En dusuk nokta {min_point['tarih']} tarihinde {format_currency(float(min_point['kumulatif']))}."
+        content = f"30 günlük projeksiyonda nakit açığı riski var. En düşük nokta {min_point['tarih']} tarihinde {format_currency(float(min_point['kumulatif']))}."
     else:
-        content = "30 gunluk projeksiyonda kritik nakit acigi gorunmuyor."
+        content = "30 günlük projeksiyonda kritik nakit açığı görünmüyor."
     return AgentResult(content=content, sources=["faturalar", "sabit_giderler", "personel", "nakit_akisi"], tool_name="financial_math_tool")
 
 
@@ -954,7 +954,7 @@ async def handle_total_net_payroll(state: OrchestratorState) -> AgentResult:
     if active_count == 0:
         return AgentResult(content="Aktif personel kaydi bulunmadigi icin net odeme hesabi yapamadim.", sources=["personel"], tool_name="financial_math_tool")
     return AgentResult(
-        content=f"Aktif {active_count} personel kaydina gore aylik toplam net maas odemeniz {format_currency(total_net)}. Toplam isveren maliyeti ise {format_currency(total_employer_cost)}.",
+        content=f"Aktif {active_count} personel kaydına göre aylık toplam net maaş ödemeniz (yaklaşık) {format_currency(total_net)}. Toplam işveren maliyeti ise {format_currency(total_employer_cost)}.",
         sources=["personel"],
         tool_name="financial_math_tool",
     )

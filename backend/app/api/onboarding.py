@@ -532,7 +532,6 @@ async def setup_onboarding(
                 {"gider_adi": "Elektrik", "kategori": "Fatura", "aylik_tutar": 28000, "odeme_gunu": 15, "durum": "Aktif"},
                 {"gider_adi": "Doğalgaz", "kategori": "Fatura", "aylik_tutar": 12000, "odeme_gunu": 15, "durum": "Aktif"},
                 {"gider_adi": "Muhasebe Hizmeti", "kategori": "Diğer", "aylik_tutar": 8500, "odeme_gunu": 5, "durum": "Aktif"},
-                {"gider_adi": "SGK İşveren Payı", "kategori": "Sigorta", "aylik_tutar": 52000, "odeme_gunu": 23, "durum": "Aktif"},
             ],
         }
 
