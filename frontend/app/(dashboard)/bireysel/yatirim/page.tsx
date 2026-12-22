@@ -1,6 +1,6 @@
 "use client";
 
-import { money, shortDate } from "@/lib/utils";
+import { money, priceDate, shortDate } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi } from "@/lib/api";
 import { useState } from "react";
@@ -89,7 +89,7 @@ export default function YatirimPage() {
   // Fiyatlar elle girildigi icin eskiyen kayitlar acikca soylenir.
   const STALE_DAYS = 7;
   const isStale = (iso: string) => Date.now() - new Date(iso).getTime() > STALE_DAYS * 86_400_000;
-  const staleCount = allRows.filter((r: any) => isStale(r.updated_at)).length;
+  const staleCount = allRows.filter((r: any) => isStale(priceDate(r))).length;
 
   if (tablesLoading) {
     return <div className="p-6"><div className="h-64 rounded-xl bg-gray-800/50 animate-pulse" /></div>;
@@ -100,7 +100,7 @@ export default function YatirimPage() {
       <div className="p-6">
         <EmptyState
           className="bg-gray-900/40"
-          description='Onboarding aşamasında "Yatırım Portföyü" modülünü seçerek bu bölümü etkinleştirebilirsiniz.'
+          description='Onboarding aşamasında "Yatırım Portföyü" modülünü seçerek bu bölümü etkinleştirebilirsin.'
           icon={TrendingUp}
           title="Portföy tablosu bulunamadı"
         />
@@ -133,7 +133,7 @@ export default function YatirimPage() {
           )}
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-finva-600 text-white text-sm font-medium hover:bg-finva-700 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Varlık Ekle
@@ -176,7 +176,7 @@ export default function YatirimPage() {
             <p className="text-sm font-medium text-gray-300 mb-3">Varlık Dağılımı</p>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={30} paddingAngle={2}>
+                <Pie stroke="none" data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={30} paddingAngle={2}>
                   {pieData.map((_, i) => (
                     <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                   ))}
@@ -209,7 +209,7 @@ export default function YatirimPage() {
                 onClick={() => setAktifTab(tab)}
                 className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                   aktifTab === tab
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-finva-600 text-white"
                     : "text-gray-400 hover:text-white hover:bg-gray-700"
                 }`}
               >
@@ -223,7 +223,7 @@ export default function YatirimPage() {
                 placeholder="Ara..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1 text-xs bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 w-28"
+                className="pl-8 pr-3 py-1 text-xs bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-finva-600 w-28"
               />
             </div>
           </div>
@@ -236,7 +236,7 @@ export default function YatirimPage() {
                 <EmptyState
                   actionLabel="Varlık ekle"
                   className="border-gray-800 bg-transparent py-8"
-                  description="Portföyünüz henüz boş. İlk varlığı eklediğinizde dağılım ve getiri kartları canlanır."
+                  description="Portföyün henüz boş. İlk varlığı eklediğinde dağılım ve getiri kartları canlanır."
                   icon={TrendingUp}
                   onAction={() => setShowModal(true)}
                   title="Portföyde varlık yok"
@@ -246,7 +246,7 @@ export default function YatirimPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-800">
-                    {["Varlık", "Tür", "Miktar", "Alış", "Güncel", "Değer", "Getiri", "Güncellendi", ""].map((h) => (
+                    {["Varlık", "Tür", "Miktar", "Alış", "Güncel", "Değer", "Getiri", "Fiyat tarihi", ""].map((h) => (
                       <th key={h} className="px-4 py-2.5 text-left text-xs font-medium text-gray-400">{h}</th>
                     ))}
                   </tr>
@@ -274,8 +274,8 @@ export default function YatirimPage() {
                             %{Math.abs(getiri).toFixed(1).replace(".", ",")}
                           </span>
                         </td>
-                        <td className={`whitespace-nowrap px-4 py-2.5 text-xs ${isStale(row.updated_at) ? "text-amber-300" : "text-gray-400"}`}>
-                          {shortDate(row.updated_at)}
+                        <td className={`whitespace-nowrap px-4 py-2.5 text-xs ${isStale(priceDate(row)) ? "text-amber-300" : "text-gray-400"}`}>
+                          {shortDate(priceDate(row))}
                         </td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right">
                           <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
@@ -283,7 +283,7 @@ export default function YatirimPage() {
                           </button>
                           <button
                             onClick={() => {
-                              if (confirm("Bu varlığı silmek istediğinizden emin misiniz?")) {
+                              if (confirm("Bu varlığı silmek istediğinden emin misin?")) {
                                 deleteRowMutation.mutate(row.id);
                               }
                             }}

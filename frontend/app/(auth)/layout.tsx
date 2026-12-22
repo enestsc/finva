@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Giriş Yap — Finva",
-  description: "Finva hesabınıza giriş yapın",
+  description: "Finva hesabına giriş yap",
 };
 
 export default function AuthLayout({

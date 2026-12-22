@@ -99,7 +99,7 @@ def create_refresh_token(user_id: str, version: int = 0) -> str:
 def verify_token(token: str, expected_type: str = "access") -> dict:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Gecersiz veya suresi dolmus oturum. Lutfen tekrar giris yapin.",
+        detail="Geçersiz veya süresi dolmuş oturum. Lütfen tekrar giriş yapın.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:

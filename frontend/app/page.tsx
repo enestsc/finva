@@ -2,6 +2,7 @@ import { BarChart3, Building2, CalendarClock, Download, Lock, ShieldCheck, Spark
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
 
 export const metadata: Metadata = {
   title: "Finva — paranın nerede olduğunu tek ekranda gör",
@@ -14,7 +15,7 @@ const AUDIENCES = [
     icon: Wallet,
     title: "Bireysel",
     lead: "Ay sonunu sürprizsiz gör.",
-    points: ["Harcama takibi ve aylık bütçe", "Banka bazında bakiye ve net varlık", "Kart kesim ve son ödeme günleri, hatırlatmalar"],
+    points: ["Harcama takibi ve aylık bütçe", "Banka bazında bakiye ve net varlık", "Kart kesim ve son ödeme günleri, uygulama içi hatırlatma"],
     image: "/screens/harcama-takibi.png",
   },
   {
@@ -44,6 +45,7 @@ const primary = "rounded-lg bg-finva-600 px-5 py-3 text-sm font-semibold text-wh
 const secondary = "rounded-lg border border-surface-border px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/5";
 
 export default function LandingPage() {
+  const signedIn = cookies().has("access_token");
   return (
     <div className="min-h-screen bg-surface text-white">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
@@ -54,12 +56,20 @@ export default function LandingPage() {
           Finva
         </span>
         <nav className="flex items-center gap-2">
-          <Link className="px-3 py-2 text-sm text-gray-300 hover:text-white" href="/login">
-            Giriş yap
-          </Link>
-          <Link className="rounded-lg bg-finva-600 px-4 py-2 text-sm font-semibold hover:bg-finva-700" href="/register">
-            Hesap aç
-          </Link>
+          {signedIn ? (
+            <Link className="rounded-lg bg-finva-600 px-4 py-2 text-sm font-semibold hover:bg-finva-700" href="/panel">
+              Panele git
+            </Link>
+          ) : (
+            <>
+              <Link className="px-3 py-2 text-sm text-gray-300 hover:text-white" href="/login">
+                Giriş yap
+              </Link>
+              <Link className="rounded-lg bg-finva-600 px-4 py-2 text-sm font-semibold hover:bg-finva-700" href="/register">
+                Hesap aç
+              </Link>
+            </>
+          )}
         </nav>
       </header>
 

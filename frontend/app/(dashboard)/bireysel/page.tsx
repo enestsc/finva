@@ -135,7 +135,7 @@ export default function BireyselDashboardPage() {
       <div className="p-6">
         <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
           <AlertCircle className="w-5 h-5 shrink-0" />
-          <p className="text-sm">Dashboard verileri yüklenemedi. Lütfen sayfayı yenileyin.</p>
+          <p className="text-sm">Dashboard verileri yüklenemedi. Lütfen sayfayı yenile.</p>
         </div>
       </div>
     );
@@ -159,15 +159,15 @@ export default function BireyselDashboardPage() {
     <div className="p-6 space-y-6 max-w-full">
       <div>
         <h1 className="text-2xl font-bold text-white">Genel Bakış</h1>
-        <p className="text-sm text-gray-400 mt-1">Finansal durumunuzun özeti</p>
+        <p className="text-sm text-gray-400 mt-1">Finansal durumunun özeti</p>
       </div>
 
       {bosHesap && (
         <div className="rounded-xl border border-dashed border-gray-700 bg-gray-900/40 p-6 text-center">
-          <h3 className="mb-2 text-lg font-semibold text-white">Üç adımda başlayın</h3>
+          <h3 className="mb-2 text-lg font-semibold text-white">Üç adımda başla</h3>
           <p className="mx-auto mb-4 max-w-md text-sm text-gray-400">
-            Önce banka hesaplarınızı ve güncel bakiyelerini girin, sonra kartlarınızı kesim günüyle ekleyin,
-            ardından harcamalarınızı yazmaya başlayın.
+            Önce banka hesaplarını ve güncel bakiyelerini gir, sonra kartlarını kesim günüyle ekle,
+            ardından harcamalarını yazmaya başla.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" href="/bireysel/hesaplar">

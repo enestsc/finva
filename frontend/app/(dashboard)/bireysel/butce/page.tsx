@@ -101,7 +101,7 @@ export default function ButcePage() {
       <div className="p-6">
         <EmptyState
           className="bg-gray-900/40"
-          description='Onboarding aşamasında "Kişisel Bütçe" modülünü seçerek bu alanı etkinleştirebilirsiniz.'
+          description='Onboarding aşamasında "Kişisel Bütçe" modülünü seçerek bu alanı etkinleştirebilirsin.'
           icon={Wallet}
           title="Bütçe tablosu bulunamadı"
         />
@@ -115,7 +115,7 @@ export default function ButcePage() {
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <Wallet className="w-6 h-6 text-amber-400" />
-            Kişisel Bütçe
+            Gelir & Gider
           </h1>
           <p className="text-sm text-gray-400 mt-1">Bu ayda {rows.length} kayıt</p>
         </div>
@@ -129,7 +129,7 @@ export default function ButcePage() {
           />
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-500 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-finva-600 text-white text-sm font-medium hover:bg-finva-700 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Kayıt Ekle
@@ -169,7 +169,7 @@ export default function ButcePage() {
             <BarChart data={barData} barSize={48}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis dataKey="name" tick={{ fill: "#9CA3AF", fontSize: 12 }} />
-              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={moneyAxis} width={55} />
+              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={moneyAxis} width={72} />
               <Tooltip
                 formatter={(v: number) => [money(v), "Tutar"]}
                 contentStyle={{
@@ -196,7 +196,7 @@ export default function ButcePage() {
             <p className="text-sm font-medium text-gray-300 mb-3">Gider Kategorileri</p>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={30} paddingAngle={2}>
+                <Pie stroke="none" data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={30} paddingAngle={2}>
                   {pieData.map((_, i) => (
                     <Cell key={i} fill={KATEGORİ_COLORS[i % KATEGORİ_COLORS.length]} />
                   ))}
@@ -230,7 +230,7 @@ export default function ButcePage() {
               <EmptyState
                 actionLabel="İlk kaydı ekle"
                 className="border-gray-800 bg-transparent py-8"
-                description="Bu tabloda henüz gelir veya gider kaydı yok. İlk hareketi ekleyerek bütçe trendlerini görebilirsiniz."
+                description="Bu tabloda henüz gelir veya gider kaydı yok. İlk hareketi ekleyerek bütçe trendlerini görebilirsin."
                 icon={Wallet}
                 onAction={() => setShowModal(true)}
                 title="Bütçe kaydı bulunamadı"
@@ -264,7 +264,7 @@ export default function ButcePage() {
                       </button>
                       <button
                         onClick={() => {
-                          if (confirm("Bu kaydı silmek istediğinizden emin misiniz?")) {
+                          if (confirm("Bu kaydı silmek istediğinden emin misin?")) {
                             deleteRowMutation.mutate(row.id);
                           }
                         }}

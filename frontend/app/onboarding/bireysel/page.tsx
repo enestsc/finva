@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, Sparkles, TrendingUp, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Module {
   key: string;
-  icon: string;
+  icon: React.ElementType;
   title: string;
   desc: string;
   default: boolean;
@@ -17,21 +17,21 @@ interface Module {
 const BIREYSEL_MODULLER: Module[] = [
   {
     key: "borc_takibi",
-    icon: "💳",
+    icon: CreditCard,
     title: "Borç & Kredi Takibi",
     desc: "Krediler, kredi kartları, erken ödeme analizi",
     default: true,
   },
   {
     key: "yatirim",
-    icon: "📈",
+    icon: TrendingUp,
     title: "Yatırım Portföyü",
     desc: "Hisse senedi, kripto, döviz, altın takibi",
     default: true,
   },
   {
     key: "butce",
-    icon: "💰",
+    icon: Wallet,
     title: "Kişisel Bütçe",
     desc: "Gelir-gider takibi, kategori analizi",
     default: true,
@@ -75,10 +75,10 @@ export default function OnboardingBireyselPage() {
             <span className="text-2xl font-semibold text-white">Finva</span>
           </div>
           <h1 className="text-2xl font-bold text-white mb-2">
-            Hangi modülleri kullanmak istersiniz?
+            Hangi modülleri kullanmak istersin?
           </h1>
           <p className="text-surface-muted">
-            Hepsi seçili gelir; istemediklerinizi kaldırın.
+            Hepsi seçili gelir; istemediklerini kaldır.
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export default function OnboardingBireyselPage() {
                     : "bg-surface-card border-surface-border hover:border-surface-muted"
                 )}
               >
-                <span className="text-2xl shrink-0">{mod.icon}</span>
+                <span className="text-2xl shrink-0"><mod.icon className="h-6 w-6 text-finva-400" /></span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-white">{mod.title}</p>
                   <p className="text-xs text-surface-muted mt-0.5">{mod.desc}</p>
@@ -137,7 +137,7 @@ export default function OnboardingBireyselPage() {
             <div>
               <p className="text-sm font-medium text-white">Demo verilerle başlamak istiyorum</p>
               <p className="text-xs text-surface-muted mt-0.5">
-                Gerçekçi örnek veriler yüklenir, istediğiniz zaman silebilirsiniz
+                Gerçekçi örnek veriler yüklenir, istediğin zaman silebilirsin
               </p>
             </div>
           </label>

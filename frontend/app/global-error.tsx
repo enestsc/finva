@@ -17,9 +17,9 @@ export default function GlobalError({
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10">
               <AlertTriangle className="h-6 w-6 text-red-300" />
             </div>
-            <h1 className="text-2xl font-semibold">Finva su anda bu ekrani acamadi</h1>
+            <h1 className="text-2xl font-semibold">Finva şu anda bu ekranı açamadı</h1>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              Uygulama beklenmedik bir hata aldi. Yeniden denemek sorunu cozerse akisa kaldiginiz yerden devam edebilirsiniz.
+              Uygulama beklenmedik bir hata aldı. Yeniden denemek sorunu çözerse kaldığın yerden devam edebilirsin.
             </p>
             {error?.message ? (
               <p className="mt-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left text-xs text-slate-400">

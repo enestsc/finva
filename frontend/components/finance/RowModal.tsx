@@ -77,6 +77,7 @@ export function RowModal({ table, row, title, defaults, hidden = [], onClose }: 
         data.toplam_maliyet = amount * (Number(form.alis_fiyati) || 0);
         data.guncel_deger = amount * (Number(form.guncel_fiyat) || 0);
         data.kar_zarar = data.guncel_deger - data.toplam_maliyet;
+        if (!row || "guncel_fiyat" in data) data.fiyat_tarihi = new Date().toLocaleDateString("sv-SE");
       }
       return row ? tablesApi.updateRow(table.id, row.id, data) : tablesApi.addRow(table.id, data);
     },

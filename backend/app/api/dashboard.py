@@ -5,7 +5,7 @@ GET /api/dashboard/bireysel -> Bireysel kullanici ozet metrikleri
 GET /api/dashboard/sirket   -> Sirket ozet metrikleri
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -337,7 +337,10 @@ async def sirket_dashboard(
             toplam_personel += calculate_maas(float(row[1] or 0))["toplam_isveren_maliyeti"]
 
         response["aylik_gider_toplami"] += toplam_personel
-        if toplam_personel > 0:
+        # Maas ayin 1'inde odenir: yalnizca onumuzdeki 7 gune denk geliyorsa listele.
+        today = local_today()
+        next_payday = today if today.day == 1 else (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+        if toplam_personel > 0 and (next_payday - today).days <= 7:
             response["bu_hafta_odemeler"].append(
                 {
                     "gider_adi": "Personel maliyeti",

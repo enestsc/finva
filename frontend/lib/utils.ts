@@ -32,6 +32,11 @@ export function money(value: number | string | null | undefined): string {
   return formatCurrency(amount, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
+/** Portfoy fiyatinin girildigi gun (eski kayitlarda olusturulma gunu). */
+export function priceDate(row: { data: Record<string, any>; created_at: string }): string {
+  return String(row.data.fiyat_tarihi ?? row.created_at).slice(0, 10);
+}
+
 /** Grafik ekseni: ₺32 bin */
 export function moneyAxis(value: number): string {
   const sign = value < 0 ? "-" : "";

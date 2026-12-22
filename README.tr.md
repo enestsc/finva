@@ -93,7 +93,8 @@ docker compose exec -T db psql -U finva -d finva_db < backup.sql
 
 Uygulama veritabanına kısıtlı `finva_app` rolüyle bağlanır; böylece sorguda `user_id` filtresi
 unutulsa bile PostgreSQL Row-Level Security kullanıcıları ayırır. Compose içinde `migrate` servisi
-her `up` komutunda migration'ları çalıştırır ve rolü hazırlar. Başka bir ortamda:
+her `up` komutunda migration'ları çalıştırır ve rolü hazırlar. Başka bir ortamda migration'ları yeni
+backend sürümünden **önce** çalıştırın (005 migration'ı olmadan hiçbir giriş çalışmaz):
 
 1. `DATABASE_DIRECT_URL` (yetkili rol) ile `alembic upgrade head`
 2. `APP_DB_PASSWORD=<güçlü parola> python scripts/ensure_app_role.py`
@@ -120,6 +121,9 @@ bir dakika bekleyin (kimlik doğrulama uçlarında istek sınırı var).
 - Her şey elle girilir: banka bağlantısı yoktur; aylık kayıtlar önerilir ama onaysız eklenmez.
 - Bireysel tutarlar yalnızca TL'dir; yatırım fiyatları otomatik çekilmez.
 - Arayüz yalnızca Türkçe.
+- Şifre sıfırlama yok: e-posta sağlayıcısı gerekiyor.
+- Maaş rakamları kaba tahmindir (koda gömülü vergi varsayımları); bordro hesabı değildir.
+- Gizlilik sayfası taslaktır; yayından önce şirket bilgilerinizi ekleyip hukuki inceleme yaptırın.
 
 ## Proje yapısı
 

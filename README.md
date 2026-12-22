@@ -91,7 +91,8 @@ docker compose exec -T db psql -U finva -d finva_db < backup.sql
 
 The app connects as the restricted `finva_app` role, so PostgreSQL Row-Level Security separates users
 even if a query forgets its `user_id` filter. In Compose the `migrate` service runs migrations and
-prepares that role on every `up`. Elsewhere:
+prepares that role on every `up`. Elsewhere, run the migrations **before** starting a new backend
+version (without migration 005 every sign-in fails):
 
 1. `alembic upgrade head` with `DATABASE_DIRECT_URL` (owner role)
 2. `APP_DB_PASSWORD=<strong password> python scripts/ensure_app_role.py`
@@ -119,6 +120,9 @@ It registers throw-away users, so use it on a local database only. Wait a minute
   added without you.
 - Personal finance amounts are TRY only; investment prices are not fetched automatically.
 - The UI is Turkish only.
+- No password reset: that needs an email provider.
+- Salary figures are rough estimates (hard-coded tax assumptions), not a payroll calculation.
+- The privacy page is a draft; add your legal details and have it reviewed before going live.
 
 ## Project layout
 

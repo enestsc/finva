@@ -84,7 +84,7 @@ export function Sidebar({ className, onOpenChat }: SidebarProps) {
       await notificationsApi.markAsRead(notificationId);
       markAsRead(notificationId);
     } catch (error) {
-      toast.error("Bildirim güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar deneyin.");
+      toast.error("Bildirim güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar dene.");
     } finally {
       setActiveNotificationId(null);
     }
@@ -98,7 +98,7 @@ export function Sidebar({ className, onOpenChat }: SidebarProps) {
       markAllAsRead();
       toast.success("Bildirimler temizlendi", "Tüm bildirimler okundu olarak işaretlendi.");
     } catch (error) {
-      toast.error("Bildirimler güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar deneyin.");
+      toast.error("Bildirimler güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar dene.");
     } finally {
       setMarkingAll(false);
     }

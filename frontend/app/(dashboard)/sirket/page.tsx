@@ -102,7 +102,7 @@ export default function SirketDashboardPage() {
       <div>
         <h1 className="text-2xl font-bold text-white">Şirket Genel Bakış</h1>
         <p className="mt-1 text-sm text-gray-400">
-          Tahsilat, gider ve kasa dengenizi tek ekranda izleyin.
+          Tahsilat, gider ve kasa dengeni tek ekranda izle.
         </p>
       </div>
 
@@ -138,7 +138,7 @@ export default function SirketDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
           <div className="mb-4 flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-blue-300" />
             <h2 className="text-sm font-semibold text-white">Aylık Nakit Akışı</h2>
@@ -155,7 +155,7 @@ export default function SirketDashboardPage() {
                 <YAxis
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
                   tickFormatter={moneyAxis}
-                  width={60}
+                  width={72}
                 />
                 <Tooltip
                   formatter={(value: number, name: string) => [
@@ -184,7 +184,7 @@ export default function SirketDashboardPage() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
           <div className="mb-4 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-orange-300" />
             <h2 className="text-sm font-semibold text-white">Gecikme Uyarıları</h2>
@@ -222,7 +222,7 @@ export default function SirketDashboardPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+      <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
         <h2 className="mb-4 text-sm font-semibold text-white">Bu Hafta Ödenecekler</h2>
         {data.bu_hafta_odemeler.length > 0 ? (
           <div className="max-h-[320px] overflow-y-auto scrollbar-thin grid gap-3 md:grid-cols-2 xl:grid-cols-3">

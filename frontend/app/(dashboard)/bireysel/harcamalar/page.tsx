@@ -172,7 +172,7 @@ export default function HarcamalarPage() {
             <AreaChart data={harcama.seri}>
               <CartesianGrid stroke="#374151" strokeDasharray="3 3" />
               <XAxis dataKey="gun" tick={{ fill: "#9CA3AF", fontSize: 11 }} />
-              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={moneyAxis} width={60} />
+              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={moneyAxis} width={72} />
               <Tooltip
                 contentStyle={{ backgroundColor: "#0f172a", border: "1px solid #334155", borderRadius: 12 }}
                 formatter={(v: number) => [money(v), "Toplam"]}

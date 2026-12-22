@@ -18,7 +18,7 @@ const SETUP_STEPS: SetupStep[] = [
   { key: "workspace", label: "Çalışma alanı oluşturuluyor...", duration: 500 },
   { key: "tables", label: "Tablolar hazırlanıyor...", duration: 800 },
   { key: "agent", label: "Ajan yapılandırılıyor...", duration: 600 },
-  { key: "done", label: "Hazır! Dashboard'a yönlendiriliyorsunuz.", duration: 400 },
+  { key: "done", label: "Hazır! Panele yönlendiriliyorsun.", duration: 400 },
 ];
 
 const DEMO_STEP: SetupStep = {

@@ -11,7 +11,7 @@ import { authApi } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 
 const loginSchema = z.object({
-  email: z.string().email("Geçerli bir email adresi girin"),
+  email: z.string().email("Geçerli bir email adresi gir"),
   password: z.string().min(1, "Şifre gereklidir"),
 });
 
@@ -42,7 +42,7 @@ function LoginContent() {
       setAuth(res.user, res.workspace);
       router.push(res.workspace ? (redirect ?? `/${res.workspace.category}`) : "/onboarding/category");
     } catch (err: any) {
-      setError(err.message || "Giriş başarısız. Lütfen tekrar deneyin.");
+      setError(err.message || "Giriş başarısız. Lütfen tekrar dene.");
     }
   };
 
@@ -56,8 +56,8 @@ function LoginContent() {
           </div>
           <span className="text-2xl font-semibold text-white">Finva</span>
         </div>
-        <h1 className="text-2xl font-semibold text-white">Hoş Geldiniz</h1>
-        <p className="text-surface-muted mt-1">Hesabınıza giriş yapın</p>
+        <h1 className="text-2xl font-semibold text-white">Hoş geldin</h1>
+        <p className="text-surface-muted mt-1">Hesabına giriş yap</p>
       </div>
 
       {/* Form kartı */}
@@ -136,7 +136,7 @@ function LoginContent() {
 
       {/* Kayıt linki */}
       <p className="text-center text-sm text-surface-muted">
-        Hesabınız yok mu?{" "}
+        Hesabın yok mu?{" "}
         <Link href="/register" className="text-finva-400 hover:text-finva-300 font-medium transition-colors">
           Kayıt Ol
         </Link>

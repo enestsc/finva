@@ -293,9 +293,9 @@ async def build_fallback_data_context(state: OrchestratorState) -> str:
     for table_name in relevant:
         rows = await _get_table_rows_raw(workspace_id, user_id, table_name, db)
         if not rows:
-            lines.append(f"\n{table_name}: kayit yok")
+            lines.append(f"\n{table_name}: kayıt yok")
             continue
-        lines.append(f"\n{table_name} ({len(rows)} kayit):")
+        lines.append(f"\n{table_name} ({len(rows)} kayıt):")
         for row in rows[:15]:
             data = {k: v for k, v in row.items() if k != "id" and v is not None}
             lines.append("  " + " | ".join(f"{k}: {v}" for k, v in list(data.items())[:8]))
@@ -511,7 +511,7 @@ async def handle_write_intent(state: OrchestratorState) -> AgentResult:
             db=db,
         )
         return AgentResult(
-            content=f"Bu islem icin onay gerekiyor. {spec['explanation']}",
+            content=f"Bu işlem için onay gerekiyor. {spec['explanation']}",
             sources=[spec["table_name"]],
             tool_name="request_approval_tool",
             metadata={"approval": approval},
@@ -520,7 +520,7 @@ async def handle_write_intent(state: OrchestratorState) -> AgentResult:
     return AgentResult(
         content=(
             "Write isteginizi anladim ama hangi kaydi degistirecegimi netlestiremedim. "
-            "Lutfen kayit adini veya fatura numarasini daha acik yazar misiniz?"
+            "Lütfen kayıt adını veya fatura numarasını daha açık yazar mısınız?"
         ),
         sources=[],
         tool_name="request_approval_tool",
@@ -566,7 +566,7 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
     if not loans and not cards:
         return AgentResult(
             content=(
-                "Bu soruyu cevaplamak icin aktif kredi veya kredi karti verisi bulamadim. "
+                "Bu soruyu cevaplamak için aktif kredi veya kredi kartı verisi bulamadım. "
                 "Veri geldikten sonra toplam borcunuzu net hesaplayabilirim."
             ),
             sources=["krediler", "kredi_kartlari"],
@@ -599,7 +599,7 @@ async def handle_portfolio_return(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "portfoy", state["db"])
     if not rows:
         return AgentResult(
-            content="Portfoy tablonuzda hesaplama yapacak aktif pozisyon bulamadim.",
+            content="Portföy tablonuzda hesaplama yapacak aktif pozisyon bulamadım.",
             sources=["portfoy"],
             tool_name="financial_math_tool",
         )
@@ -628,7 +628,7 @@ async def handle_portfolio_advice(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "portfoy", state["db"])
     if not rows:
         return AgentResult(
-            content="Portfoy tablonuzda analiz yapacak aktif pozisyon bulamadim.",
+            content="Portföy tablonuzda analiz yapacak aktif pozisyon bulamadım.",
             sources=["portfoy"],
             tool_name="financial_math_tool",
         )
@@ -713,7 +713,7 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
         categories["Bekleyen Faturalar"] = unpaid_total
     if not categories:
         return AgentResult(
-            content="Gider kategorilerini hesaplamak icin sabit gider, personel veya fatura verisi bulamadim.",
+            content="Gider kategorilerini hesaplamak için sabit gider, personel veya fatura verisi bulamadım.",
             sources=["sabit_giderler", "personel", "faturalar"],
             tool_name="sql_query_tool",
         )
@@ -724,7 +724,7 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
         pct = (amount / grand_total * 100) if grand_total else 0
         lines.append(f"{i}. {cat}: {format_currency(amount)} (%{pct:.1f})")
     lines.append(f"\nToplam aylik yukumluluk: {format_currency(grand_total)}")
-    lines.append(f"En buyuk gider kategorisi: {sorted_cats[0][0]} — {format_currency(sorted_cats[0][1])}")
+    lines.append(f"En büyük gider kategorisi: {sorted_cats[0][0]} — {format_currency(sorted_cats[0][1])}")
     return AgentResult(
         content="\n".join(lines),
         sources=["sabit_giderler", "personel", "faturalar"],
@@ -735,7 +735,7 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
 async def handle_personnel_lookup(state: OrchestratorState) -> AgentResult:
     personnel = await get_table_rows(state["workspace_id"], state["user_id"], "personel", state["db"])
     if not personnel:
-        return AgentResult(content="Personel tablosunda kayit bulunamadi.", sources=["personel"], tool_name="sql_query_tool")
+        return AgentResult(content="Personel tablosunda kayıt bulunamadı.", sources=["personel"], tool_name="sql_query_tool")
 
     effective = get_effective_intent(state["message"], state.get("history"))
     want_lowest = has_any_keyword(effective, ["en dusuk", "en az", "dusuk maas", "min"])
@@ -782,7 +782,7 @@ async def handle_overdue_invoices(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "faturalar", state["db"])
     if not rows:
         return AgentResult(
-            content="Fatura tablonuzda gecikme analizi yapacak kayit bulamadim.",
+            content="Fatura tablonuzda gecikme analizi yapacak kayıt bulamadım.",
             sources=["faturalar"],
             tool_name="sql_query_tool",
         )
@@ -940,7 +940,7 @@ async def handle_cashflow_advice(state: OrchestratorState) -> AgentResult:
 async def handle_total_net_payroll(state: OrchestratorState) -> AgentResult:
     personnel = await get_table_rows(state["workspace_id"], state["user_id"], "personel", state["db"])
     if not personnel:
-        return AgentResult(content="Personel tablosunda net odeme hesabi yapacak aktif kayit bulamadim.", sources=["personel"], tool_name="financial_math_tool")
+        return AgentResult(content="Personel tablosunda net ödeme hesabı yapacak aktif kayıt bulamadım.", sources=["personel"], tool_name="financial_math_tool")
     total_net = 0.0
     total_employer_cost = 0.0
     active_count = 0
@@ -952,7 +952,7 @@ async def handle_total_net_payroll(state: OrchestratorState) -> AgentResult:
         total_employer_cost += float(salary["toplam_isveren_maliyeti"])
         active_count += 1
     if active_count == 0:
-        return AgentResult(content="Aktif personel kaydi bulunmadigi icin net odeme hesabi yapamadim.", sources=["personel"], tool_name="financial_math_tool")
+        return AgentResult(content="Aktif personel kaydı bulunmadığı için net ödeme hesabı yapamadım.", sources=["personel"], tool_name="financial_math_tool")
     return AgentResult(
         content=f"Aktif {active_count} personel kaydına göre aylık toplam net maaş ödemeniz (yaklaşık) {format_currency(total_net)}. Toplam işveren maliyeti ise {format_currency(total_employer_cost)}.",
         sources=["personel"],

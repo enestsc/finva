@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 import { tablesApi, type RowData } from "@/lib/api";
-import { money, shortDate } from "@/lib/utils";
+import { money, priceDate, shortDate } from "@/lib/utils";
 
 /** Fiyatlar elle girilir; hepsini tek pencerede guncellemek icin. */
 export function PriceUpdateModal({ tableId, rows, onClose }: { tableId: string; rows: RowData[]; onClose: () => void }) {
@@ -15,16 +15,21 @@ export function PriceUpdateModal({ tableId, rows, onClose }: { tableId: string; 
     Object.fromEntries(rows.map((row) => [row.id, String(row.data.guncel_fiyat ?? "")])),
   );
 
+  const [checked, setChecked] = useState(false);
+
   const save = useMutation({
     mutationFn: async () => {
-      // Degismeyen fiyat da yazilir: "bugun kontrol ettim" tarihi guncellenir.
+      const today = new Date().toLocaleDateString("sv-SE");
       for (const row of rows) {
         if (prices[row.id].trim() === "") continue;
         const price = Number(prices[row.id]);
+        // Degismeyen fiyat ancak kullanici dogruladiginda yeni tarih alir.
+        if (price === Number(row.data.guncel_fiyat) && !checked) continue;
         const amount = Number(row.data.miktar) || 0;
         const cost = amount * (Number(row.data.alis_fiyati) || 0);
         await tablesApi.updateRow(tableId, row.id, {
           guncel_fiyat: price,
+          fiyat_tarihi: today,
           toplam_maliyet: cost,
           guncel_deger: amount * price,
           kar_zarar: amount * price - cost,
@@ -63,7 +68,7 @@ export function PriceUpdateModal({ tableId, rows, onClose }: { tableId: string; 
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-white">{row.data.varlik_adi}</span>
                   <span className="block text-xs text-gray-400">
-                    {money(row.data.guncel_fiyat)} · {shortDate(row.updated_at)}
+                    {money(row.data.guncel_fiyat)} · {shortDate(priceDate(row))}
                   </span>
                 </span>
                 <input
@@ -77,6 +82,10 @@ export function PriceUpdateModal({ tableId, rows, onClose }: { tableId: string; 
                 />
               </label>
             ))}
+            <label className="flex items-start gap-2 text-sm text-gray-300">
+              <input checked={checked} className="mt-1" name="checked" onChange={(e) => setChecked(e.target.checked)} type="checkbox" />
+              Değiştirmediğim fiyatları da bugün kontrol ettim
+            </label>
             {save.isError && <p className="text-sm text-red-400">{(save.error as Error).message}</p>}
             <div className="flex justify-end gap-3 pt-2">
               <button className="px-4 py-2 text-sm text-gray-400 hover:text-white" onClick={onClose} type="button">

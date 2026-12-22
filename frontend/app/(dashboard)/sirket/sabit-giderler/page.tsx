@@ -133,10 +133,10 @@ export default function SabitGiderlerPage() {
             <Package className="h-6 w-6 text-orange-300" />
             Sabit Giderler
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Tekrarlayan işletme giderlerini kategori bazında takip edin. Maaş ve SGK primleri personel maliyetine dahildir; burada ayrıca girmeyin.</p>
+          <p className="mt-1 text-sm text-gray-400">Tekrarlayan işletme giderlerini kategori bazında takip et. Maaş ve SGK primleri personel maliyetine dahildir; burada ayrıca girme.</p>
         </div>
         <button
-          className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-500"
+          className="inline-flex items-center gap-2 rounded-lg bg-finva-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-finva-700"
           onClick={() => setShowCreateModal(true)}
           type="button"
         >
@@ -147,7 +147,7 @@ export default function SabitGiderlerPage() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1.8fr]">
         <div className="space-y-4">
-          <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+          <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
             <p className="text-sm text-gray-400">Filtrelenen Aylık Toplam</p>
             <p className="mt-2 text-3xl font-bold text-white">{formatCurrency(total)}</p>
 
@@ -155,7 +155,7 @@ export default function SabitGiderlerPage() {
               <div className="mt-4">
                 <ResponsiveContainer height={240} width="100%">
                   <PieChart>
-                    <Pie data={pieData} dataKey="value" innerRadius={50} nameKey="name" outerRadius={85} paddingAngle={2}>
+                    <Pie stroke="none" data={pieData} dataKey="value" innerRadius={50} nameKey="name" outerRadius={85} paddingAngle={2}>
                       {pieData.map((_, index) => (
                         <Cell fill={COLORS[index % COLORS.length]} key={index} />
                       ))}
@@ -199,13 +199,13 @@ export default function SabitGiderlerPage() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
+        <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-900/60">
           <div className="flex flex-wrap gap-2 border-b border-gray-800 p-4">
             {FILTERS.map((filter) => (
               <button
                 key={filter}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  activeFilter === filter ? "bg-orange-600 text-white" : "bg-gray-900 text-gray-300 hover:bg-gray-800"
+                  activeFilter === filter ? "bg-finva-600 text-white" : "bg-gray-900 text-gray-300 hover:bg-gray-800"
                 }`}
                 onClick={() => setActiveFilter(filter)}
                 type="button"

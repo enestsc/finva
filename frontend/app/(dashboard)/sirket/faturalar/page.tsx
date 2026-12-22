@@ -184,7 +184,7 @@ export default function FaturalarPage() {
             <Receipt className="h-6 w-6 text-blue-300" />
             Faturalar
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Tahsilat, gecikme ve müşteri riskini tek ekranda yönetin.</p>
+          <p className="mt-1 text-sm text-gray-400">Tahsilat, gecikme ve müşteri riskini tek ekranda yönet.</p>
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500"
@@ -196,8 +196,8 @@ export default function FaturalarPage() {
         </button>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-2">
               {STATUS_TABS.map((tab) => (
@@ -233,7 +233,7 @@ export default function FaturalarPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-orange-300" />
             <h2 className="text-sm font-semibold text-white">Müşteri risk analizi</h2>
@@ -263,12 +263,12 @@ export default function FaturalarPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
+      <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-900/60">
         <div className="overflow-x-auto max-h-[520px] overflow-y-auto scrollbar-thin">
           {rowsQuery.isLoading ? (
             <div className="p-8 text-center text-sm text-gray-400">Faturalar yükleniyor...</div>
           ) : filteredRows.length > 0 ? (
-            <table className="w-full min-w-[980px] text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
                 <tr>
                   <th className="px-3 py-3">Fatura No</th>
@@ -283,10 +283,10 @@ export default function FaturalarPage() {
               <tbody>
                 {filteredRows.map((row) => (
                   <tr key={row.id} className="border-b border-gray-900/80 last:border-b-0 hover:bg-gray-900/50">
-                    <td className="px-3 py-3 font-medium text-white">{row.data.fatura_no || "-"}</td>
+                    <td className="whitespace-nowrap px-3 py-3 font-medium text-white">{row.data.fatura_no || "-"}</td>
                     <td className="px-3 py-3 text-gray-300">{row.data.musteri_adi || "-"}</td>
                     <td className="px-3 py-3 text-white">{formatCurrency(row.amount)}</td>
-                    <td className="px-3 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
                     <td className={`px-3 py-3 ${getOverdueClasses(row.overdueDays)}`}>
                       {row.overdueDays > 0 ? `${row.overdueDays} gün` : "0 gün"}
                     </td>
@@ -296,7 +296,7 @@ export default function FaturalarPage() {
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-1">
                         <button className="rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300 hover:bg-gray-800" onClick={() => setDetailRow(row)} type="button">
                           <Eye className="h-3.5 w-3.5" />
                         </button>

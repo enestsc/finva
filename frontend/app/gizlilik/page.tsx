@@ -8,7 +8,7 @@ const SECTIONS = [
   ["Banka bağlantısı", "Finva bankalara bağlanmaz; banka veya kart şifresi, kart numarası istemez."],
   ["Yapay zekâ sağlayıcısı", "Yapay zekâ anahtarı tanımlıysa, açık uçlu sorular ve yanıt için gereken kayıtlar Google Gemini servisine gönderilebilir. Anahtar yoksa hiçbir veri dışarı gitmez."],
   ["Çerezler", "Yalnızca oturum çerezleri kullanılır. Reklam veya izleme çerezi yoktur."],
-  ["Haklarınız", "Ayarlar sayfasından bütün verinizi indirebilir veya hesabınızı kalıcı olarak silebilirsiniz."],
+  ["Hakların", "Ayarlar sayfasından bütün verini indirebilir veya hesabını kalıcı olarak silebilirsin."],
 ];
 
 export default function PrivacyPage() {

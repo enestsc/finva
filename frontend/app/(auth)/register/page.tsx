@@ -65,7 +65,7 @@ export default function RegisterPage() {
       setAuth(res.user, res.workspace);
       router.push("/onboarding/category");
     } catch (err: any) {
-      setError(err.message || "Kayıt başarısız. Lütfen tekrar deneyin.");
+      setError(err.message || "Kayıt başarısız. Lütfen tekrar dene.");
     }
   };
 
@@ -79,8 +79,8 @@ export default function RegisterPage() {
           </div>
           <span className="text-2xl font-semibold text-white">Finva</span>
         </div>
-        <h1 className="text-2xl font-semibold text-white">Hesap Oluşturun</h1>
-        <p className="text-surface-muted mt-1">Finva ile finansal yolculuğunuzu başlatın</p>
+        <h1 className="text-2xl font-semibold text-white">Hesap Oluştur</h1>
+        <p className="text-surface-muted mt-1">Finva ile paranı tek ekrandan takip etmeye başla</p>
       </div>
 
       {/* Form */}
@@ -209,7 +209,7 @@ export default function RegisterPage() {
       </div>
 
       <p className="text-center text-sm text-surface-muted">
-        Zaten hesabınız var mı?{" "}
+        Zaten hesabın var mı?{" "}
         <Link href="/login" className="text-finva-400 hover:text-finva-300 font-medium transition-colors">
           Giriş Yap
         </Link>

@@ -186,7 +186,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
         {messages.length === 0 ? (
           <div className="py-8 text-center">
             <Bot className="mx-auto mb-3 h-12 w-12 text-surface-muted" />
-            <p className="mb-1 text-sm text-surface-muted">Finans sorularınızı doğal Türkçe ile sorabilirsiniz.</p>
+            <p className="mb-1 text-sm text-surface-muted">Sorularını Türkçe sorabilirsin.</p>
 
             <div className="mt-6 space-y-2">
               {SUGGESTED_QUESTIONS[workspace?.category === "sirket" ? "sirket" : "bireysel"].map((question) => (
@@ -230,7 +230,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
                 sendMessage(input);
               }
             }}
-            placeholder={isConnected ? "Finansal sorunuzu yazın..." : "Ajan bağlantısı bekleniyor..."}
+            placeholder={isConnected ? "Sorunu yaz..." : "Ajan bağlantısı bekleniyor..."}
             rows={2}
             value={input}
           />

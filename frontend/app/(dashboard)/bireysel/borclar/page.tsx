@@ -83,7 +83,7 @@ function TableCard({ table }: { table: any }) {
             className="flex items-center gap-2 text-left"
             onClick={() => setExpanded(!expanded)}
           >
-            <span className="text-xl">{table.icon}</span>
+            <CreditCard aria-hidden className="h-5 w-5 text-finva-400" />
             <div>
               <h2 className="text-sm font-semibold text-white">{table.display_name}</h2>
               <p className="text-xs text-gray-400">{rowsData?.total || 0} kayıt</p>
@@ -122,7 +122,7 @@ function TableCard({ table }: { table: any }) {
                 <EmptyState
                   actionLabel="İlk kaydı ekle"
                   className="border-gray-800 bg-transparent py-8"
-                  description="Bu tabloda henüz veri yok. İlk kredi veya kart kaydını ekleyerek takibi başlatabilirsiniz."
+                  description="Bu tabloda henüz veri yok. İlk kredi veya kart kaydını ekleyerek takibi başlatabilirsin."
                   icon={CreditCard}
                   onAction={() => setShowModal(true)}
                   title="Kayıt bulunamadı"
@@ -169,7 +169,7 @@ function TableCard({ table }: { table: any }) {
                         </button>
                         <button
                           onClick={() => {
-                            if (confirm("Bu kaydı silmek istediğinizden emin misiniz?")) {
+                            if (confirm("Bu kaydı silmek istediğinden emin misin?")) {
                               deleteRowMutation.mutate(row.id);
                             }
                           }}
