@@ -38,7 +38,7 @@ jobs:
         run: poetry run mypy app/ --ignore-missing-imports || true
 
       - name: Run tests
-        run: poetry run pytest tests/ -v || true
+        run: poetry run pytest tests/ -v
 
   # ─── Frontend Type Check & Build ─────────────────────────────────────────
   frontend:
@@ -62,7 +62,27 @@ jobs:
         run: npm ci || npm install
 
       - name: Type check
-        run: npm run typecheck || true
+        run: npm run typecheck
 
       - name: Lint
         run: npm run lint || true
+
+  # ─── Uçtan uca: Docker stack + duman testi + RLS ─────────────────────────
+  integration:
+    name: Integration (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env
+        run: ./scripts/setup-env.sh
+      - name: Start stack
+        run: docker compose up -d --build db redis migrate backend
+      - name: Wait for API
+        run: timeout 120 sh -c 'until curl -sf http://localhost:8000/docs >/dev/null; do sleep 2; done'
+      - name: Smoke test
+        run: python3 scripts/smoke_test.py http://localhost:8000
+      - name: Row-Level Security test
+        run: docker compose exec -T backend python scripts/test_rls.py
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 100 migrate backend

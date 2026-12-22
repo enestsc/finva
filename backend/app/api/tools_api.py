@@ -157,8 +157,8 @@ async def early_payoff(
     await set_rls_context(user_id, db)
     if req.kredi_id:
         result = await db.execute(
-            text("SELECT data FROM user_rows WHERE id = :rid AND is_deleted = FALSE"),
-            {"rid": req.kredi_id},
+            text("SELECT data FROM user_rows WHERE id = :rid AND user_id = :uid AND is_deleted = FALSE"),
+            {"rid": req.kredi_id, "uid": user_id},
         )
         row = result.fetchone()
         if not row:
@@ -313,7 +313,7 @@ async def cashflow_projection(
         maas = calculate_maas(float(calisan.get("brut_maas", 0) or 0))
         planlanan_odemeler.append(
             {
-                "tutar": maas["net_maas"],
+                "tutar": maas["toplam_isveren_maliyeti"],
                 "odeme_tarihi": maas_odeme_tarihi.isoformat(),
                 "aciklama": f"Maas - {calisan.get('ad_soyad') or 'Calisan'}",
             }
@@ -349,10 +349,10 @@ async def cashflow_projection(
     )
     if projection["nakit_acigi_var_mi"] and projection["min_bakiye"]:
         projection["oneri"] = (
-            f"{projection['min_bakiye']['tarih']} tarihinde "
-            f"{abs(projection['min_bakiye']['kumulatif']):,.0f} TL acik riski var. "
-            "Tahsilatlari hizlandirin veya odeme takvimini gozden gecirin."
+            f"{date.fromisoformat(str(projection['min_bakiye']['tarih'])):%d.%m.%Y} tarihinde "
+            f"₺{abs(projection['min_bakiye']['kumulatif']):,.0f}".replace(",", ".") + " açık riski var. "
+            "Tahsilatları hızlandır veya ödeme takvimini gözden geçir."
         )
     else:
-        projection["oneri"] = "Secilen donemde kritik nakit acigi riski gorunmuyor."
+        projection["oneri"] = "Seçilen dönemde kritik nakit açığı riski görünmüyor."
     return projection

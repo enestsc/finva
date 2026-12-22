@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import (
     load_der_private_key,
     load_der_public_key,
+    load_pem_private_key,
 )
 from fastapi import HTTPException, status
 from jose import JWTError, jwt
@@ -58,7 +59,11 @@ def _get_private_key() -> str:
 def _get_public_key() -> str:
     key = settings.JWT_PUBLIC_KEY
     if not key:
-        raise ValueError("JWT_PUBLIC_KEY ayarlanmamis!")
+        private = load_pem_private_key(_get_private_key().encode(), password=None)
+        return private.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("utf-8")
     return _normalize_key(key, "-----BEGIN PUBLIC KEY-----", "-----END PUBLIC KEY-----")
 
 
@@ -83,13 +88,14 @@ def create_access_token(
     return jwt.encode(payload, _get_private_key(), algorithm=ALGORITHM)
 
 
-def create_refresh_token(user_id: str) -> str:
+def create_refresh_token(user_id: str, version: int = 0) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
         "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         "iat": now,
         "type": "refresh",
+        "ver": version,
         "jti": str(uuid4()),
     }
     return jwt.encode(payload, _get_private_key(), algorithm=ALGORITHM)
@@ -98,7 +104,7 @@ def create_refresh_token(user_id: str) -> str:
 def verify_token(token: str, expected_type: str = "access") -> dict:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Gecersiz veya suresi dolmus oturum. Lutfen tekrar giris yapin.",
+        detail="Geçersiz veya süresi dolmuş oturum. Lütfen tekrar giriş yap.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:

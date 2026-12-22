@@ -7,7 +7,7 @@ Bu modul websocket katmani icin stabil bir giris yuzeyi sunar.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 

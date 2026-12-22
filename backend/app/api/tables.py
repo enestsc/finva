@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.agents.schema_cache import update_schema_cache
 from app.middleware.rls import get_current_user_id, set_rls_context
+from app.services import ledger
 
 router = APIRouter()
 
@@ -201,7 +202,23 @@ async def fetch_rows_response(
     )
     total = int(count_result.scalar() or 0)
 
-    order_clause = f"data->>'{sort}' {order.upper()}" if sort else f"created_at {order.upper()}"
+    # The sort key is user input: never format it into SQL. Only known column
+    # names are accepted, and the value is passed as a bound parameter.
+    if sort:
+        known = await db.execute(
+            text("SELECT 1 FROM user_columns WHERE table_id = :tid AND name = :name"),
+            {"tid": table_id, "name": sort},
+        )
+        if not known.first():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Gecersiz siralama kolonu.",
+            )
+        params["sort_key"] = sort
+    direction = "ASC" if order == "asc" else "DESC"
+    order_clause = (
+        f"data->>CAST(:sort_key AS text) {direction}" if sort else f"created_at {direction}"
+    )
     rows_result = await db.execute(
         text(
             f"""
@@ -563,6 +580,9 @@ async def create_row(
 ):
     await set_rls_context(user_id, db)
     table = await verify_table_ownership(table_id, user_id, db)
+    data = ledger.public_data(req.data)
+    if table["name"] == ledger.MOVEMENT_TABLE:
+        data = await ledger.apply(data, str(table["workspace_id"]), user_id, db)
     result = await db.execute(
         text(
             """
@@ -575,7 +595,7 @@ async def create_row(
             "tid": table_id,
             "ws_id": table["workspace_id"],
             "uid": user_id,
-            "data": json.dumps(req.data),
+            "data": json.dumps(data),
         },
     )
     row = result.fetchone()
@@ -597,12 +617,18 @@ async def update_row(
     db: AsyncSession = Depends(get_db),
 ):
     await set_rls_context(user_id, db)
-    await verify_table_ownership(table_id, user_id, db)
+    table = await verify_table_ownership(table_id, user_id, db)
+    patch = ledger.public_data(req.data)
+    reposted = False
+    if table["name"] == ledger.MOVEMENT_TABLE:
+        previous = await ledger.locked_row(row_id, table_id, user_id, db)
+        if previous is not None:
+            patch, reposted = await ledger.repost(previous, patch, str(table["workspace_id"]), user_id, db)
     result = await db.execute(
         text(
             """
             UPDATE user_rows
-            SET data = data || cast(:patch as jsonb), updated_at = NOW()
+            SET data = (CASE WHEN CAST(:reposted AS boolean) THEN data - '_islendi' ELSE data END) || cast(:patch as jsonb), updated_at = NOW()
             WHERE id = :rid AND table_id = :tid AND user_id = :uid AND is_deleted = FALSE
             RETURNING id, data, created_at, updated_at
             """
@@ -611,7 +637,8 @@ async def update_row(
             "rid": row_id,
             "tid": table_id,
             "uid": user_id,
-            "patch": json.dumps(req.data),
+            "patch": json.dumps(patch),
+            "reposted": reposted,
         },
     )
     row = result.fetchone()
@@ -634,7 +661,11 @@ async def delete_row(
     db: AsyncSession = Depends(get_db),
 ):
     await set_rls_context(user_id, db)
-    await verify_table_ownership(table_id, user_id, db)
+    table = await verify_table_ownership(table_id, user_id, db)
+    if table["name"] == ledger.MOVEMENT_TABLE:
+        previous = await ledger.locked_row(row_id, table_id, user_id, db)
+        if previous is not None:
+            await ledger.revert(previous, user_id, db)
     result = await db.execute(
         text(
             """

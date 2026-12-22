@@ -4,6 +4,7 @@ __pycache__/
 *.pyo
 .venv/
 .env
+.env.render
 *.egg-info/
 dist/
 build/
@@ -42,6 +43,9 @@ public.key
 
 # Alembic
 backend/alembic/versions/__pycache__/
+
+# Database backups
+backup*.sql
 
 # Test
 .pytest_cache/

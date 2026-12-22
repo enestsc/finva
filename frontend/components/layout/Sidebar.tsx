@@ -9,6 +9,7 @@ import {
   CheckCheck,
   ChevronRight,
   CreditCard,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Package,
@@ -21,20 +22,24 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { notificationsApi } from "@/lib/api";
+import { authApi, notificationsApi } from "@/lib/api";
 import { useAuthStore, useNotificationStore } from "@/lib/store";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 interface SidebarProps {
   className?: string;
+  /** Verilirse (dar masaustu) sohbeti acan dugme gosterilir. */
+  onOpenChat?: () => void;
 }
 
 const BIREYSEL_NAV = [
   { href: "/bireysel", icon: LayoutDashboard, label: "Genel Bakış" },
+  { href: "/bireysel/harcamalar", icon: Receipt, label: "Harcamalar" },
+  { href: "/bireysel/hesaplar", icon: Landmark, label: "Hesaplar & Kartlar" },
   { href: "/bireysel/borclar", icon: CreditCard, label: "Borçlarım" },
   { href: "/bireysel/yatirim", icon: TrendingUp, label: "Yatırımlar" },
-  { href: "/bireysel/butce", icon: Wallet, label: "Bütçe" },
+  { href: "/bireysel/butce", icon: Wallet, label: "Gelir & Gider" },
 ];
 
 const SIRKET_NAV = [
@@ -45,7 +50,7 @@ const SIRKET_NAV = [
   { href: "/sirket/sabit-giderler", icon: Package, label: "Sabit Giderler" },
 ];
 
-export function Sidebar({ className }: SidebarProps) {
+export function Sidebar({ className, onOpenChat }: SidebarProps) {
   const pathname = usePathname();
   const { user, workspace, logout } = useAuthStore();
   const { notifications, unreadCount, setNotifications, markAsRead, markAllAsRead } = useNotificationStore();
@@ -79,7 +84,7 @@ export function Sidebar({ className }: SidebarProps) {
       await notificationsApi.markAsRead(notificationId);
       markAsRead(notificationId);
     } catch (error) {
-      toast.error("Bildirim güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar deneyin.");
+      toast.error("Bildirim güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar dene.");
     } finally {
       setActiveNotificationId(null);
     }
@@ -93,7 +98,7 @@ export function Sidebar({ className }: SidebarProps) {
       markAllAsRead();
       toast.success("Bildirimler temizlendi", "Tüm bildirimler okundu olarak işaretlendi.");
     } catch (error) {
-      toast.error("Bildirimler güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar deneyin.");
+      toast.error("Bildirimler güncellenemedi", error instanceof Error ? error.message : "Lütfen tekrar dene.");
     } finally {
       setMarkingAll(false);
     }
@@ -117,9 +122,23 @@ export function Sidebar({ className }: SidebarProps) {
         ) : null}
       </div>
 
+      {onOpenChat && (
+        <div className="px-3 pt-3 2xl:hidden">
+          <button
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-finva-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-finva-700"
+            onClick={onOpenChat}
+            type="button"
+          >
+            <Sparkles className="h-4 w-4" /> Ajan
+          </button>
+        </div>
+      )}
+
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 scrollbar-thin">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+          // "Genel Bakış" (/bireysel, /sirket) yalnizca tam eslesmede secili olur.
+          const isRoot = item.href.split("/").length === 2;
+          const isActive = pathname === item.href || (!isRoot && pathname.startsWith(item.href + "/"));
           return (
             <Link
               key={item.href}
@@ -214,7 +233,12 @@ export function Sidebar({ className }: SidebarProps) {
 
         <button
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-surface-muted transition-all hover:bg-red-500/10 hover:text-red-400"
-          onClick={() => logout()}
+          onClick={async () => {
+            // Once sunucu: cerez silinmezse oturum acik kalir.
+            await authApi.logout().catch(() => {});
+            logout();
+            window.location.assign("/login");
+          }}
           type="button"
         >
           <LogOut className="h-4 w-4" />

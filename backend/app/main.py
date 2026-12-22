@@ -1,8 +1,13 @@
+import asyncio
+import logging
+
 from fastapi import FastAPI
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
+from app.core.database import engine
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 
@@ -10,7 +15,33 @@ from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.api import auth, onboarding
 
 # Router'lar — Phase 1 / 2 / 3
-from app.api import agent, approvals, company, dashboard, notifications, tables, tools_api
+from app.api import account, agent, approvals, company, dashboard, finance, notifications, tables, tools_api
+
+
+async def warn_if_rls_bypassed() -> None:
+    try:
+        async with engine.connect() as conn:
+            row = await conn.execute(
+                text("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user")
+            )
+            if row.scalar():
+                logger.warning(
+                    "DATABASE_URL uses a superuser/BYPASSRLS role: Row-Level Security is NOT enforced."
+                )
+    except Exception:  # saglik kontrolu baslatmayi engellememeli
+        logger.exception("Could not check the database role")
+
+
+async def run_jobs_periodically() -> None:
+    """Ayri worker'i olmayan barinmada (ucretsiz plan) hatirlatmalari web sureci uretir."""
+    from app.tasks.notifications import run_daily_check
+
+    while True:
+        try:
+            await run_daily_check()
+        except Exception:
+            logger.exception("Reminder check failed")
+        await asyncio.sleep(6 * 60 * 60)  # ayni bildirim ayni gun tekrar eklenmez
 
 
 @asynccontextmanager
@@ -18,10 +49,16 @@ async def lifespan(app: FastAPI):
     """Uygulama başlangıç ve kapanış hook'ları."""
     # Startup
     print(f"🚀 Finva Backend başlatılıyor... [{settings.ENVIRONMENT}]")
+    await warn_if_rls_bypassed()
+    jobs = asyncio.create_task(run_jobs_periodically()) if settings.RUN_JOBS_IN_WEB else None
     yield
     # Shutdown
+    if jobs:
+        jobs.cancel()
     print("👋 Finva Backend kapatılıyor...")
 
+
+logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI(
     title="Finva API",
@@ -45,6 +82,7 @@ app.add_middleware(
 
 # ─── Router'lar ────────────────────────────────────────────────────────────────
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(account.router, prefix="/api/auth", tags=["account"])
 app.include_router(onboarding.router, prefix="/api/onboarding", tags=["onboarding"])
 
 # Phase 1 Router'ları
@@ -54,6 +92,7 @@ app.include_router(tools_api.router, prefix="/api/tools", tags=["tools"])
 app.include_router(company.router, prefix="/api/company", tags=["company"])
 app.include_router(approvals.router, prefix="/api/approvals", tags=["approvals"])
 app.include_router(notifications.router, prefix="/api/notifications", tags=["notifications"])
+app.include_router(finance.router, prefix="/api/finance", tags=["finance"])
 app.include_router(agent.router, prefix="/ws", tags=["agent"])
 
 

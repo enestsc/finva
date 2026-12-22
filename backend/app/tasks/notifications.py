@@ -11,8 +11,9 @@ from typing import Any, Dict, List
 
 from sqlalchemy import text
 
-from app.core.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal, engine, set_rls_context
 from app.tasks.celery_app import celery_app
+from app.tools.finance_calc import due_reminders, local_today
 from app.tools.portfolio_math import calculate_cashflow_projection, calculate_maas
 
 
@@ -21,6 +22,10 @@ def normalize_text(value: str) -> str:
         {"ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "Ç": "c", "Ğ": "g", "İ": "i", "I": "i", "Ö": "o", "Ş": "s", "Ü": "u"}
     )
     return value.translate(mapping).lower().strip()
+
+
+def try_amount(value: float) -> str:
+    return f"₺{value:,.0f}".replace(",", ".")
 
 
 def parse_bool(value: object) -> bool:
@@ -35,7 +40,7 @@ def parse_bool(value: object) -> bool:
 
 async def get_table_rows(workspace_id: str, user_id: str, table_name: str) -> List[Dict[str, Any]]:
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         result = await db.execute(
             text(
                 """
@@ -56,7 +61,7 @@ async def get_table_rows(workspace_id: str, user_id: str, table_name: str) -> Li
 
 async def notification_exists(user_id: str, workspace_id: str, title: str) -> bool:
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         result = await db.execute(
             text(
                 """
@@ -85,7 +90,7 @@ async def insert_notification(
     if await notification_exists(user_id, workspace_id, title):
         return False
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         await db.execute(
             text(
                 """
@@ -109,6 +114,13 @@ async def insert_notification(
 async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: str) -> List[str]:
     created: List[str] = []
     if category != "sirket":
+        cards = await get_table_rows(workspace_id, user_id, "kredi_kartlari")
+        loans = await get_table_rows(workspace_id, user_id, "krediler")
+        for item in due_reminders(cards, loans, local_today()):
+            if await insert_notification(
+                user_id, workspace_id, item["title"], item["body"], item["priority"], {"rule": "due_payment"}
+            ):
+                created.append(item["title"])
         return created
 
     invoices = await get_table_rows(workspace_id, user_id, "faturalar")
@@ -153,7 +165,7 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
             continue
         salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
         planned_payments.append(
-            {"tutar": salary["net_maas"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
+            {"tutar": salary["toplam_isveren_maliyeti"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
         )
 
     current_cash = 0.0
@@ -171,8 +183,8 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
     )
 
     if overdue_total > 0:
-        title = "Gecikmis tahsilat riski"
-        body = f"Gecikmis fatura toplami {overdue_total:,.0f} TL seviyesine ulasti."
+        title = "Gecikmiş tahsilat riski"
+        body = f"Gecikmiş fatura toplamı {try_amount(overdue_total)} oldu."
         inserted = await insert_notification(
             user_id,
             workspace_id,
@@ -186,8 +198,8 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
 
     if projection["nakit_acigi_var_mi"] and projection["min_bakiye"]:
         min_point = projection["min_bakiye"]
-        title = "30 gun icinde nakit acigi riski"
-        body = f"En dusuk bakiye {min_point['tarih']} tarihinde {min_point['kumulatif']:,.0f} TL gorunuyor."
+        title = "30 gün içinde nakit açığı riski"
+        body = f"En düşük bakiye {date.fromisoformat(str(min_point['tarih'])):%d.%m.%Y} tarihinde {try_amount(min_point['kumulatif'])} görünüyor."
         inserted = await insert_notification(
             user_id,
             workspace_id,
@@ -202,18 +214,31 @@ async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: st
     return created
 
 
+def run_in_new_loop(coroutine):
+    """Her gorev yeni bir event loop acar; havuzdaki baglantilar o loop'la kapanmali."""
+
+    async def _main():
+        try:
+            return await coroutine
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(_main())
+
+
+async def run_daily_check() -> dict:
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(text("SELECT id, user_id, category FROM list_workspaces_for_jobs()"))
+        workspaces = result.fetchall()
+    created: List[str] = []
+    for row in workspaces:
+        created.extend(await evaluate_workspace_rules(str(row[1]), str(row[0]), str(row[2] or "")))
+    return {"status": "ok", "created": created, "count": len(created)}
+
+
 @celery_app.task(name="finva.notifications.daily_check")
 def daily_notification_check() -> dict:
-    async def _run() -> dict:
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(text("SELECT id, user_id, category FROM workspaces ORDER BY created_at ASC"))
-            workspaces = result.fetchall()
-        created: List[str] = []
-        for row in workspaces:
-            created.extend(await evaluate_workspace_rules(str(row[1]), str(row[0]), str(row[2] or "")))
-        return {"status": "ok", "created": created, "count": len(created)}
-
-    return asyncio.run(_run())
+    return run_in_new_loop(run_daily_check())
 
 
 @celery_app.task(name="finva.notifications.seed_demo")
@@ -228,5 +253,5 @@ def seed_demo_notification(user_id: str, workspace_id: str) -> dict:
             metadata={"seed": True},
         )
 
-    asyncio.run(_write())
+    run_in_new_loop(_write())
     return {"status": "ok"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { money, priceDate, shortDate } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi } from "@/lib/api";
 import { useState } from "react";
@@ -11,6 +12,8 @@ import {
   ArrowDownRight,
   X,
 } from "lucide-react";
+import { PriceUpdateModal } from "@/components/finance/PriceUpdateModal";
+import { RowModal } from "@/components/finance/RowModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   PieChart,
@@ -23,95 +26,9 @@ import {
 
 // ─── Formatlayıcılar ──────────────────────────────────────────────────────────
 
-function formatCurrency(value: number | string | null | undefined) {
-  const num = parseFloat(String(value || 0));
-  if (isNaN(num)) return "₺0";
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
 
 const CHART_COLORS = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444", "#06B6D4"];
 const VARLIK_TABS = ["Tümü", "Hisse", "Kripto", "Döviz", "Altın", "Fon", "Tahvil"];
-
-// ─── Satır Ekleme Modal (yeniden kullanılabilir) ──────────────────────────────
-
-function AddRowModal({
-  table,
-  onClose,
-  onSave,
-}: {
-  table: any;
-  onClose: () => void;
-  onSave: (data: Record<string, any>) => void;
-}) {
-  const [formData, setFormData] = useState<Record<string, any>>({});
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-semibold text-white">
-            {table.icon} Yeni {table.display_name} Ekle
-          </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-white">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <form
-          onSubmit={(e) => { e.preventDefault(); onSave(formData); }}
-          className="space-y-3"
-        >
-          {table.columns.filter((c: any) => !c.is_hidden).map((col: any) => (
-            <div key={col.id}>
-              <label className="block text-xs text-gray-400 mb-1">
-                {col.display_name}
-                {col.is_required && <span className="text-red-400 ml-1">*</span>}
-              </label>
-              {col.data_type === "select" && col.options ? (
-                <select
-                  className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-sm focus:outline-none focus:border-blue-500"
-                  value={formData[col.name] || ""}
-                  onChange={(e) => setFormData({ ...formData, [col.name]: e.target.value })}
-                  required={col.is_required}
-                >
-                  <option value="">Seçin...</option>
-                  {col.options.map((opt: string) => <option key={opt}>{opt}</option>)}
-                </select>
-              ) : (
-                <input
-                  type={
-                    col.data_type === "date" ? "date" :
-                    ["integer","currency","decimal","percentage"].includes(col.data_type) ? "number" :
-                    "text"
-                  }
-                  step={["decimal","percentage"].includes(col.data_type) ? "any" : undefined}
-                  className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-sm focus:outline-none focus:border-blue-500"
-                  value={formData[col.name] ?? ""}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    [col.name]: ["integer","currency","decimal","percentage"].includes(col.data_type)
-                      ? parseFloat(e.target.value) || 0
-                      : e.target.value
-                  })}
-                  required={col.is_required}
-                  placeholder={col.display_name}
-                />
-              )}
-            </div>
-          ))}
-          <div className="flex justify-end gap-3 pt-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-400 hover:text-white">İptal</button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500">Kaydet</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 // ─── Ana Sayfa ────────────────────────────────────────────────────────────────
 
@@ -137,18 +54,13 @@ export default function YatirimPage() {
     enabled: !!portfoyTable?.id,
   });
 
-  const addRowMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => tablesApi.addRow(portfoyTable!.id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["rows", portfoyTable?.id] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      setShowModal(false);
-    },
-  });
+  const [editRow, setEditRow] = useState<any>(null);
+  const [updatingPrices, setUpdatingPrices] = useState(false);
 
   const deleteRowMutation = useMutation({
     mutationFn: (rowId: string) => tablesApi.deleteRow(portfoyTable!.id, rowId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
       queryClient.invalidateQueries({ queryKey: ["rows", portfoyTable?.id] });
     },
   });
@@ -174,6 +86,11 @@ export default function YatirimPage() {
         s + (parseFloat(r.data.guncel_deger) || parseFloat(r.data.guncel_fiyat) * parseFloat(r.data.miktar) || 0), 0),
   })).filter((d) => d.value > 0);
 
+  // Fiyatlar elle girildigi icin eskiyen kayitlar acikca soylenir.
+  const STALE_DAYS = 7;
+  const isStale = (iso: string) => Date.now() - new Date(iso).getTime() > STALE_DAYS * 86_400_000;
+  const staleCount = allRows.filter((r: any) => isStale(priceDate(r))).length;
+
   if (tablesLoading) {
     return <div className="p-6"><div className="h-64 rounded-xl bg-gray-800/50 animate-pulse" /></div>;
   }
@@ -183,7 +100,7 @@ export default function YatirimPage() {
       <div className="p-6">
         <EmptyState
           className="bg-gray-900/40"
-          description='Onboarding aşamasında "Yatırım Portföyü" modülünü seçerek bu bölümü etkinleştirebilirsiniz.'
+          description='Onboarding aşamasında "Yatırım Portföyü" modülünü seçerek bu bölümü etkinleştirebilirsin.'
           icon={TrendingUp}
           title="Portföy tablosu bulunamadı"
         />
@@ -194,7 +111,7 @@ export default function YatirimPage() {
   return (
     <div className="p-6 space-y-5">
       {/* Başlık */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <TrendingUp className="w-6 h-6 text-emerald-400" />
@@ -204,51 +121,68 @@ export default function YatirimPage() {
             {allRows.length} pozisyon
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {allRows.length > 0 && !search && (
+            <button
+              className="rounded-lg border border-surface-border px-4 py-2 text-sm font-medium text-white hover:bg-white/5"
+              onClick={() => setUpdatingPrices(true)}
+              type="button"
+            >
+              Fiyatları güncelle
+            </button>
+          )}
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-finva-600 text-white text-sm font-medium hover:bg-finva-700 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Varlık Ekle
         </button>
+        </div>
       </div>
 
+      {staleCount > 0 && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+          {staleCount} varlığın fiyatı {STALE_DAYS} günden eski; toplam değer güncel olmayabilir.
+        </p>
+      )}
+
       {/* Özet Kartlar */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
           <p className="text-xs text-gray-400 mb-1">Toplam Değer</p>
-          <p className="text-xl font-bold text-white">{new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(toplam_deger)}</p>
+          <p className="text-xl font-bold text-white">{money(toplam_deger)}</p>
         </div>
         <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
           <p className="text-xs text-gray-400 mb-1">Net Kar/Zarar</p>
           <p className={`text-xl font-bold ${toplam_deger - toplam_maliyet >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-            {toplam_deger - toplam_maliyet >= 0 ? "+" : ""}{new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(toplam_deger - toplam_maliyet)}
+            {toplam_deger - toplam_maliyet >= 0 ? "+" : ""}{money(toplam_deger - toplam_maliyet)}
           </p>
         </div>
         <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
           <p className="text-xs text-gray-400 mb-1">Getiri</p>
           <p className={`text-xl font-bold flex items-center gap-1 ${getiri_pct >= 0 ? "text-emerald-400" : "text-red-400"}`}>
             {getiri_pct >= 0 ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownRight className="w-5 h-5" />}
-            {Math.abs(getiri_pct).toFixed(2).replace(".", ",")}%
+            %{Math.abs(getiri_pct).toFixed(2).replace(".", ",")}
           </p>
         </div>
       </div>
 
       {/* Pie Chart + Tablo */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {/* Dağılım Pie */}
         {pieData.length > 0 && (
           <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
             <p className="text-sm font-medium text-gray-300 mb-3">Varlık Dağılımı</p>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={30} paddingAngle={2}>
+                <Pie stroke="none" data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={30} paddingAngle={2}>
                   {pieData.map((_, i) => (
                     <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(v: number) => [formatCurrency(v), ""]}
+                  formatter={(v: number) => [money(v), ""]}
                   contentStyle={{
                     backgroundColor: "#0f172a",
                     border: "1px solid #334155",
@@ -266,16 +200,16 @@ export default function YatirimPage() {
         )}
 
         {/* Pozisyon Tablosu */}
-        <div className={`rounded-xl bg-gray-900/60 border border-gray-800 overflow-hidden ${pieData.length > 0 ? "xl:col-span-2" : "xl:col-span-3"}`}>
+        <div className={`rounded-xl bg-gray-900/60 border border-gray-800 overflow-hidden`}>
           {/* Sekme Filtreler */}
-          <div className="flex items-center gap-1 px-4 py-3 border-b border-gray-800 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-1 px-4 py-3 border-b border-gray-800">
             {VARLIK_TABS.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setAktifTab(tab)}
                 className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                   aktifTab === tab
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-finva-600 text-white"
                     : "text-gray-400 hover:text-white hover:bg-gray-700"
                 }`}
               >
@@ -283,26 +217,26 @@ export default function YatirimPage() {
               </button>
             ))}
             <div className="ml-auto relative shrink-0">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder="Ara..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1 text-xs bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 w-28"
+                className="pl-8 pr-3 py-1 text-xs bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-finva-600 w-28"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto max-h-[480px] overflow-y-auto scrollbar-thin">
             {rowsLoading ? (
-              <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
+              <div className="py-8 text-center text-gray-400 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
                   actionLabel="Varlık ekle"
                   className="border-gray-800 bg-transparent py-8"
-                  description="Portföyünüz henüz boş. İlk varlığı eklediğinizde dağılım ve getiri kartları canlanır."
+                  description="Portföyün henüz boş. İlk varlığı eklediğinde dağılım ve getiri kartları canlanır."
                   icon={TrendingUp}
                   onAction={() => setShowModal(true)}
                   title="Portföyde varlık yok"
@@ -312,7 +246,7 @@ export default function YatirimPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-800">
-                    {["Varlık", "Tür", "Miktar", "Alış", "Güncel", "Değer", "Getiri", ""].map((h) => (
+                    {["Varlık", "Tür", "Miktar", "Alış", "Güncel", "Değer", "Getiri", "Fiyat tarihi", ""].map((h) => (
                       <th key={h} className="px-4 py-2.5 text-left text-xs font-medium text-gray-400">{h}</th>
                     ))}
                   </tr>
@@ -331,23 +265,29 @@ export default function YatirimPage() {
                         <td className="px-4 py-2.5 font-medium text-white">{row.data.varlik_adi || "-"}</td>
                         <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.varlik_turu || "-"}</td>
                         <td className="px-4 py-2.5 text-gray-300">{miktar.toLocaleString("tr-TR")}</td>
-                        <td className="px-4 py-2.5 text-gray-300">{formatCurrency(alis)}</td>
-                        <td className="px-4 py-2.5 text-gray-300">{formatCurrency(guncel)}</td>
-                        <td className="px-4 py-2.5 text-gray-300">{formatCurrency(deger)}</td>
+                        <td className="px-4 py-2.5 text-gray-300">{money(alis)}</td>
+                        <td className="px-4 py-2.5 text-gray-300">{money(guncel)}</td>
+                        <td className="px-4 py-2.5 text-gray-300">{money(deger)}</td>
                         <td className="px-4 py-2.5">
                           <span className={`flex items-center gap-1 text-xs font-medium ${getiri >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                             {getiri >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
-                            {Math.abs(getiri).toFixed(1)}%
+                            %{Math.abs(getiri).toFixed(1).replace(".", ",")}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className={`whitespace-nowrap px-4 py-2.5 text-xs ${isStale(priceDate(row)) ? "text-amber-300" : "text-gray-400"}`}>
+                          {shortDate(priceDate(row))}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
+                            Düzenle
+                          </button>
                           <button
                             onClick={() => {
-                              if (confirm("Bu varlığı silmek istediğinizden emin misiniz?")) {
+                              if (confirm("Bu varlığı silmek istediğinden emin misin?")) {
                                 deleteRowMutation.mutate(row.id);
                               }
                             }}
-                            className="text-xs text-gray-500 hover:text-red-400"
+                            className="text-xs text-gray-400 hover:text-red-400"
                           >
                             Sil
                           </button>
@@ -362,11 +302,15 @@ export default function YatirimPage() {
         </div>
       </div>
 
-      {showModal && portfoyTable && (
-        <AddRowModal
+      {updatingPrices && portfoyTable && (
+        <PriceUpdateModal onClose={() => setUpdatingPrices(false)} rows={allRows} tableId={portfoyTable.id} />
+      )}
+
+      {(showModal || editRow) && portfoyTable && (
+        <RowModal
           table={portfoyTable}
-          onClose={() => setShowModal(false)}
-          onSave={(data) => addRowMutation.mutate(data)}
+          row={editRow}
+          onClose={() => { setShowModal(false); setEditRow(null); }}
         />
       )}
     </div>

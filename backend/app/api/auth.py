@@ -23,7 +23,7 @@ from app.schemas.auth import (
     RegisterRequest, LoginRequest, AuthResponse,
     UserResponse, WorkspaceResponse, MeResponse, RefreshResponse
 )
-from app.middleware.rls import get_current_user_id
+from app.middleware.rls import get_current_user_id, set_rls_context
 from app.core.config import settings
 
 router = APIRouter()
@@ -32,7 +32,9 @@ router = APIRouter()
 COOKIE_HTTPONLY = True
 COOKIE_SECURE = settings.is_production
 COOKIE_SAMESITE = "none" if settings.is_production else "lax"
-ACCESS_COOKIE_MAX_AGE = 60 * 15       # 15 dakika
+# Cookie 7 gun yasar, icindeki JWT 15 dakikada biter: sayfa acilir, istemci
+# 401 alinca /refresh ile yeniler.
+ACCESS_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 REFRESH_COOKIE_MAX_AGE = 60 * 60 * 24 * 7  # 7 gün
 
 
@@ -95,14 +97,14 @@ async def register(
         user_id=str(user.id),
         email=user.email,
     )
-    refresh_token = create_refresh_token(user_id=str(user.id))
+    refresh_token = create_refresh_token(user_id=str(user.id), version=user.token_version or 0)
 
     set_auth_cookies(response, access_token, refresh_token)
 
     return AuthResponse(
         user=UserResponse.model_validate(user),
         workspace=None,
-        message="Kayıt başarılı. Onboarding'e yönlendiriliyorsunuz.",
+        message="Kayıt başarılı. Kuruluma yönlendiriliyorsun.",
     )
 
 
@@ -134,6 +136,7 @@ async def login(
     user.last_login_at = datetime.now(timezone.utc)
 
     # 4. Workspace bul
+    await set_rls_context(str(user.id), db)
     ws_result = await db.execute(
         select(Workspace).where(Workspace.user_id == user.id)
     )
@@ -147,7 +150,7 @@ async def login(
         category=workspace.category if workspace else None,
         active_modules=workspace.active_modules if workspace else [],
     )
-    refresh_token = create_refresh_token(user_id=str(user.id))
+    refresh_token = create_refresh_token(user_id=str(user.id), version=user.token_version or 0)
 
     set_auth_cookies(response, access_token, refresh_token)
 
@@ -187,7 +190,10 @@ async def refresh_token(
     user = result.scalar_one_or_none()
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Kullanıcı bulunamadı.")
+    if payload.get("ver", 0) != user.token_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Oturum sona erdi.")
 
+    await set_rls_context(str(user.id), db)
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))
     workspace = ws_result.scalars().first()
 
@@ -216,6 +222,8 @@ async def get_ws_token(access_token: Optional[str] = Cookie(default=None)):
     """WebSocket bağlantısı için HTTP-only cookie'den token döner."""
     if not access_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token bulunamadı.")
+    # Suresi dolmus token 401 donmeli: istemci /refresh ile yenileyip tekrar ister.
+    verify_token(access_token)
     return {"token": access_token}
 
 
@@ -230,6 +238,7 @@ async def get_me(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kullanıcı bulunamadı.")
 
+    await set_rls_context(user_id, db)
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))
     workspace = ws_result.scalars().first()
 

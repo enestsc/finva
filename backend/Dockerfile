@@ -19,6 +19,8 @@ RUN poetry config virtualenvs.create false && \
     poetry install --no-root --no-interaction --no-ansi
 
 COPY . .
+# Bayt kodu imajda hazir olsun: kucuk islemcide her acilista derlemek dakika surer
+RUN python -m compileall -q /usr/local/lib/python3.12/site-packages /app > /dev/null || true
 
 EXPOSE 8000
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

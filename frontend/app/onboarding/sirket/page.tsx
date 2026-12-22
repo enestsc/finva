@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, ArrowLeft, ArrowRight, Check, Building2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, Building2, Check, Package, Receipt, Sparkles, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Module {
   key: string;
-  icon: string;
+  icon: React.ElementType;
   title: string;
   desc: string;
   default: boolean;
@@ -17,31 +17,31 @@ interface Module {
 const SIRKET_MODULLER: Module[] = [
   {
     key: "faturalar",
-    icon: "🧾",
+    icon: Receipt,
     title: "Fatura & Tahsilat",
     desc: "Fatura yönetimi, gecikme takibi, tahsilat önceliği",
     default: true,
   },
   {
     key: "nakit_akisi",
-    icon: "💹",
+    icon: BarChart3,
     title: "Nakit Akışı",
     desc: "30-90 günlük projeksiyon, nakit açığı uyarısı",
     default: true,
   },
   {
     key: "personel",
-    icon: "👥",
+    icon: Users,
     title: "Personel & Maaş",
     desc: "Brüt→net hesap, SGK takibi, bordro",
-    default: false,
+    default: true,
   },
   {
     key: "sabit_giderler",
-    icon: "📦",
+    icon: Package,
     title: "Sabit Giderler",
     desc: "Kira, fatura, sigorta takibi",
-    default: false,
+    default: true,
   },
 ];
 
@@ -83,10 +83,10 @@ export default function OnboardingSirketPage() {
             <span className="text-2xl font-semibold text-white">Finva</span>
           </div>
           <h1 className="text-2xl font-bold text-white mb-2">
-            Şirketiniz için modülleri seçin
+            Şirketin için modülleri seç
           </h1>
           <p className="text-surface-muted">
-            İstediğiniz zaman ekleyip çıkarabilirsiniz.
+            Hepsi seçili gelir; istemediklerini kaldır.
           </p>
         </div>
 
@@ -125,7 +125,7 @@ export default function OnboardingSirketPage() {
                     : "bg-surface-card border-surface-border hover:border-surface-muted"
                 )}
               >
-                <span className="text-2xl shrink-0">{mod.icon}</span>
+                <span className="text-2xl shrink-0"><mod.icon className="h-6 w-6 text-finva-400" /></span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-white">{mod.title}</p>
                   <p className="text-xs text-surface-muted mt-0.5">{mod.desc}</p>
@@ -161,7 +161,7 @@ export default function OnboardingSirketPage() {
             <div>
               <p className="text-sm font-medium text-white">Demo verilerle başlamak istiyorum</p>
               <p className="text-xs text-surface-muted mt-0.5">
-                Gerçekçi şirket verileri yüklenir, istediğiniz zaman silebilirsiniz
+                Gerçekçi şirket verileri yüklenir, istediğin zaman silebilirsin
               </p>
             </div>
           </label>

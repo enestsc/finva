@@ -1,0 +1,39 @@
+# Render Blueprint (free plan). Dashboard: New > Blueprint > this repository.
+services:
+  - type: web
+    name: finva-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python scripts/start_prod.py
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_DIRECT_URL # Supabase "Session pooler" connection string
+        sync: false
+      - key: JWT_SECRET_KEY # RS256 private key
+        sync: false
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: finva-redis
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: CORS_ORIGINS
+        value: '["https://finva-iota.vercel.app"]'
+      - key: RUN_JOBS_IN_WEB
+        value: "true"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+  - type: keyvalue
+    name: finva-redis
+    plan: free
+    region: frankfurt
+    ipAllowList: [] # only services inside the Render account

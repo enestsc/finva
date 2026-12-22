@@ -5,19 +5,19 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
-  title: "Finva | Ajan Destekli Finansal Platform",
+  title: "Finva — kişisel ve işletme finansı takibi",
   description:
-    "Bireysel ve sirket finansinizi yonetin. Finva ile dogal Turkce sorular, senaryo analizi ve proaktif finansal tavsiye alin.",
+    "Harcama, banka, kart, yatırım ve işletme nakit akışını tek yerde takip et.",
   keywords: ["finans", "yapay zeka", "butce", "yatirim", "borc yonetimi", "nakit akisi"],
   authors: [{ name: "Finva Team" }],
   openGraph: {
-    title: "Finva | Ajan Destekli Finansal Platform",
-    description: "Finansal verilerinizi AI ile yonetin.",
+    title: "Finva — kişisel ve işletme finansı takibi",
+    description: "Kişisel ve işletme finansını tek yerde takip et.",
     type: "website",
   },
   icons: {

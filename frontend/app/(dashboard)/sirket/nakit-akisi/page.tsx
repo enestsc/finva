@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyAxis } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, CalendarRange, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -69,11 +70,11 @@ export default function NakitAkisiPage() {
             <BarChart3 className="h-6 w-6 text-emerald-300" />
             Nakit Akışı
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Kasa hareketlerini, tahsilatları ve ileriye dönük açık riskini izleyin.</p>
+          <p className="mt-1 text-sm text-gray-400">Kasa hareketlerini, tahsilatları ve ileriye dönük açık riskini izle.</p>
         </div>
         {nakitAkisiTable ? (
           <button
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            className="inline-flex items-center gap-2 rounded-lg bg-finva-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-finva-700"
             onClick={() => setShowModal(true)}
             type="button"
           >
@@ -83,14 +84,14 @@ export default function NakitAkisiPage() {
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
+      <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <CalendarRange className="h-4 w-4 text-gray-400" />
           {RANGE_OPTIONS.map((option) => (
             <button
               key={option}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                dayRange === option ? "bg-emerald-600 text-white" : "bg-gray-900 text-gray-300 hover:bg-gray-800"
+                dayRange === option ? "bg-finva-600 text-white" : "bg-gray-900 text-gray-300 hover:bg-gray-800"
               }`}
               onClick={() => setDayRange(option)}
               type="button"
@@ -101,11 +102,12 @@ export default function NakitAkisiPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[2fr_1fr]">
+        <div className="space-y-4">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
           <h2 className="mb-4 text-sm font-semibold text-white">Projeksiyon eğrisi</h2>
           {projectionQuery.isLoading || !projectionQuery.data ? (
-            <div className="flex h-72 items-center justify-center text-sm text-gray-500">Projeksiyon hesaplanıyor...</div>
+            <div className="flex h-72 items-center justify-center text-sm text-gray-400">Projeksiyon hesaplanıyor...</div>
           ) : (
             <ResponsiveContainer height={280} width="100%">
               <AreaChart data={projectionQuery.data.gunluk_bakiye}>
@@ -117,7 +119,7 @@ export default function NakitAkisiPage() {
                 </defs>
                 <CartesianGrid stroke="#273244" strokeDasharray="3 3" />
                 <XAxis dataKey="tarih" tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => formatShortDate(value)} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => `₺${Math.round(value / 1000)}K`} width={60} />
+                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={moneyAxis} width={72} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#0f172a",
@@ -136,8 +138,25 @@ export default function NakitAkisiPage() {
           )}
         </div>
 
+          <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
+            <h2 className="mb-4 text-sm font-semibold text-white">Negatif günler</h2>
+            {negativeDays.length > 0 ? (
+              <div className="grid gap-2 sm:grid-cols-4">
+                {negativeDays.slice(0, 4).map((day) => (
+                  <div key={day.tarih} className="rounded-xl border border-red-500/20 bg-red-500/10 p-3">
+                    <p className="text-sm font-medium text-white">{formatShortDate(day.tarih)}</p>
+                    <p className="mt-1 text-xs text-red-300">{formatCurrency(day.kumulatif)}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-sm text-gray-400">Seçilen dönemde negatif bakiye görünmüyor.</div>
+            )}
+          </div>
+        </div>
+
         <div className="space-y-4">
-          <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+          <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
             <h2 className="mb-4 text-sm font-semibold text-white">Özet</h2>
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between text-gray-300">
@@ -167,27 +186,11 @@ export default function NakitAkisiPage() {
               </div>
             ) : null}
           </div>
-
-          <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-            <h2 className="mb-4 text-sm font-semibold text-white">Negatif günler</h2>
-            {negativeDays.length > 0 ? (
-              <div className="space-y-2">
-                {negativeDays.slice(0, 6).map((day) => (
-                  <div key={day.tarih} className="rounded-xl border border-red-500/20 bg-red-500/10 p-3">
-                    <p className="text-sm font-medium text-white">{formatShortDate(day.tarih)}</p>
-                    <p className="mt-1 text-xs text-red-300">{formatCurrency(day.kumulatif)}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-sm text-gray-500">Seçilen dönemde negatif bakiye görünmüyor.</div>
-            )}
-          </div>
         </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
           <div className="mb-4 flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-emerald-300" />
             <h2 className="text-sm font-semibold text-white">Beklenen tahsilatlar</h2>
@@ -207,11 +210,11 @@ export default function NakitAkisiPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Beklenen tahsilat bulunmuyor.</div>
+            <div className="text-sm text-gray-400">Beklenen tahsilat bulunmuyor.</div>
           )}
         </div>
 
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
           <div className="mb-4 flex items-center gap-2">
             <TrendingDown className="h-4 w-4 text-red-300" />
             <h2 className="text-sm font-semibold text-white">Planlanan ödemeler</h2>
@@ -231,7 +234,7 @@ export default function NakitAkisiPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Planlanan ödeme bulunmuyor.</div>
+            <div className="text-sm text-gray-400">Planlanan ödeme bulunmuyor.</div>
           )}
         </div>
       </div>

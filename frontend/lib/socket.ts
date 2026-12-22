@@ -1,3 +1,4 @@
+import { fetchWithSession } from "@/lib/api";
 import { create } from "zustand";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
@@ -28,7 +29,7 @@ function clearReconnectTimer(timer: number | null) {
 
 async function fetchWsToken(): Promise<string | null> {
   try {
-    const res = await fetch("/api/auth/ws-token", { credentials: "include" });
+    const res = await fetchWithSession("/api/auth/ws-token");
     if (!res.ok) return null;
     const data = await res.json();
     return data.token ?? null;
@@ -54,10 +55,17 @@ export const useSocketStore = create<SocketState>((set, get) => ({
     if (socket?.readyState === WebSocket.CONNECTING) return;
 
     clearReconnectTimer(reconnectTimer);
+    set({ manualDisconnect: false });
 
     const token = await fetchWsToken();
     if (!token) {
-      console.error("[WebSocket] Auth token alınamadı, bağlantı iptal.");
+      // Uyuyan sunucu gec yanit verebilir: vazgecme, tekrar dene.
+      const attempt = get().reconnectAttempt + 1;
+      const waitMs = RECONNECT_STEPS[Math.min(attempt - 1, RECONNECT_STEPS.length - 1)];
+      const timer = window.setTimeout(() => {
+        if (!get().manualDisconnect) get().connect(workspaceId);
+      }, waitMs);
+      set({ reconnectAttempt: attempt, reconnectTimer: timer });
       return;
     }
 

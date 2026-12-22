@@ -2,8 +2,23 @@
 // Cookie Vercel domain'ine yazılır, middleware görebilir
 const BASE_URL = "";
 
-async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
+// Aynı anda düşen istekler tek bir yenileme çağrısını paylaşır.
+// Yalnızca 401 oturumun bittiği anlamına gelir; 429 veya sunucu hatası çıkış yaptırmaz.
+type Refresh = "ok" | "expired" | "error";
+let refreshing: Promise<Refresh> | null = null;
+
+function refreshSession(): Promise<Refresh> {
+  refreshing ??= fetch(`${BASE_URL}/api/auth/refresh`, { method: "POST", credentials: "include" })
+    .then((r): Refresh => (r.ok ? "ok" : r.status === 401 ? "expired" : "error"))
+    .catch((): Refresh => "error")
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+export async function fetchWithSession(path: string, options?: RequestInit): Promise<Response> {
+  const request = () => fetch(`${BASE_URL}${path}`, {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
@@ -12,7 +27,28 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     ...options,
   });
 
+  const response = await request();
+  if (response.status !== 401 || /\/api\/auth\/(login|register|refresh|logout)/.test(path)) return response;
+  const refreshed = await refreshSession();
+  if (refreshed === "ok") return request();
+  if (refreshed === "error") return response;
+
+  // Oturum gerçekten bitti: kalıcı durumu temizle ve girişe dön.
+  if (typeof window !== "undefined") {
+    await fetch(`${BASE_URL}/api/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {});
+    window.localStorage.removeItem("finva-auth");
+    window.location.assign("/login");
+  }
+  return response;
+}
+
+async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetchWithSession(path, options);
+
   if (!response.ok) {
+    if ([502, 503, 504].includes(response.status)) {
+      throw new Error("Sunucu uyanıyor. Yaklaşık bir dakika sonra tekrar dene.");
+    }
     const error = await response.json().catch(() => ({ detail: "Sunucu hatasi" }));
     let message = "Istek basarisiz";
     if (typeof error?.detail === "string") {
@@ -203,6 +239,19 @@ export const authApi = {
   logout: () => apiFetch("/api/auth/logout", { method: "POST" }),
   refresh: () => apiFetch("/api/auth/refresh", { method: "POST" }),
   me: () => apiFetch("/api/auth/me"),
+  changePassword: (current_password: string, new_password: string) =>
+    apiFetch<{ message: string }>("/api/auth/password", { method: "POST", body: JSON.stringify({ current_password, new_password }) }),
+  deleteAccount: (password: string) =>
+    apiFetch("/api/auth/delete-account", { method: "POST", body: JSON.stringify({ password, confirm: true }) }),
+  exportData: async () => {
+    const response = await fetchWithSession("/api/auth/export");
+    if (!response.ok) throw new Error("Veriler indirilemedi.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = "finva-verilerim.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  },
 };
 
 export const onboardingApi = {
@@ -308,4 +357,65 @@ export const notificationsApi = {
     apiFetch<{ message: string }>(`/api/notifications/${notificationId}/read`, { method: "PATCH" }),
   markAllAsRead: () =>
     apiFetch<{ message: string }>("/api/notifications/read-all", { method: "PATCH" }),
+};
+
+export interface FinanceRow {
+  id: string;
+  [key: string]: any;
+}
+
+export interface RecurringItem {
+  aciklama: string;
+  tur: "Gelir" | "Gider";
+  kategori: string | null;
+  tutar: number;
+  tarih: string;
+  odeme_kaynagi: string | null;
+  bakiyeye_isle: boolean;
+  tekrar: "Aylık";
+}
+
+export interface FinanceSummary {
+  bekleyen_tekrarlar: RecurringItem[];
+  ay: string;
+  harcama: {
+    harcanan: number;
+    butce: number;
+    kalan: number | null;
+    degisim_pct: number | null;
+    seri: Array<{ gun: number; toplam: number }>;
+    kategoriler: Array<{ ad: string; tutar: number }>;
+    gelir: number;
+  };
+  son_harcamalar: FinanceRow[];
+  abonelik_uyarisi: { adet: number; aylik_tasarruf: number; adlar: string[] };
+  banka: { toplam: number; bankalar: Array<{ banka: string; bakiye: number }> };
+  kartlar: Array<{
+    id: string;
+    kart_adi: string;
+    kullanilabilir: number | null;
+    kesim_tarihi: string | null;
+    son_odeme: string | null;
+    kalan_gun: number | null;
+  }>;
+  yaklasan: Array<{ tip: "kart" | "kesim" | "kredi" | "abonelik"; ad: string; tutar: number; tarih: string; kalan_gun: number }>;
+  varlik: { banka: number; yatirim: number; kart_borcu: number; kredi_borcu: number; net: number };
+}
+
+export const financeApi = {
+  summary: (month?: string) =>
+    apiFetch<FinanceSummary>(`/api/finance/summary${month ? `?month=${month}` : ""}`),
+  setBudget: (aylik_butce: number) =>
+    apiFetch("/api/finance/budget", { method: "PUT", body: JSON.stringify({ aylik_butce }) }),
+  payCard: (card_id: string, account_id: string, tutar: number) =>
+    apiFetch("/api/finance/card-payment", { method: "POST", body: JSON.stringify({ card_id, account_id, tutar }) }),
+  downloadCsv: async () => {
+    const response = await fetchWithSession("/api/finance/export.csv");
+    if (!response.ok) throw new Error("Dışa aktarılamadı.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = "finva-hareketler.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  },
 };

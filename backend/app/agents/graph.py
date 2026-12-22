@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Any, Dict, List, Literal, Optional, TypedDict
 
 import google.generativeai as genai
@@ -18,10 +18,12 @@ from app.agents.schema_cache import (
     WorkspaceContext,
     get_workspace_context_cached,
     get_workspace_schema_cached,
-    set_rls_context,
 )
+from app.agents.personal import answer as personal_answer, personal_topic
 from app.agents.types import AgentResult
 from app.core.config import settings
+from app.core.database import set_rls_context
+from app.tools.finance_calc import local_today, to_float
 from app.tools.portfolio_math import calculate_cashflow_projection, calculate_maas, calculate_portfolio_return
 
 
@@ -226,7 +228,7 @@ def build_gemini_prompt(
     )
 
 
-def try_gemini_fallback(
+async def try_gemini_fallback(
     message: str,
     context: WorkspaceContext,
     schema: Dict[str, Any],
@@ -237,11 +239,11 @@ def try_gemini_fallback(
         return None
     genai.configure(api_key=settings.GEMINI_API_KEY)
     prompt = build_gemini_prompt(message, context, schema, history, data_context)
-    model_names = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"]
+    model_names = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
     for model_name in model_names:
         try:
             model = genai.GenerativeModel(model_name=model_name)
-            response = model.generate_content(prompt)
+            response = await model.generate_content_async(prompt, request_options={"timeout": 30})
             text_value = (response.text or "").strip()
             if text_value:
                 return text_value
@@ -284,17 +286,20 @@ async def build_fallback_data_context(state: OrchestratorState) -> str:
         seen[t] = None
     relevant = [t for t in seen if t in available][:3]
 
+    # Genel soru ("paramı nasıl yönetirim?"): tabloların hepsinden son kayıtlar gider.
+    per_table = 15
     if not relevant:
-        return ""
+        relevant = list(context.tables)[:8]
+        per_table = 10
 
     lines: List[str] = []
     for table_name in relevant:
         rows = await _get_table_rows_raw(workspace_id, user_id, table_name, db)
         if not rows:
-            lines.append(f"\n{table_name}: kayit yok")
+            lines.append(f"\n{table_name}: kayıt yok")
             continue
-        lines.append(f"\n{table_name} ({len(rows)} kayit):")
-        for row in rows[:15]:
+        lines.append(f"\n{table_name} ({len(rows)} kayıt):")
+        for row in rows[-per_table:]:
             data = {k: v for k, v in row.items() if k != "id" and v is not None}
             lines.append("  " + " | ".join(f"{k}: {v}" for k, v in list(data.items())[:8]))
     return "\n".join(lines)
@@ -509,7 +514,7 @@ async def handle_write_intent(state: OrchestratorState) -> AgentResult:
             db=db,
         )
         return AgentResult(
-            content=f"Bu islem icin onay gerekiyor. {spec['explanation']}",
+            content=f"Bu işlem için onay gerekiyor. {spec['explanation']}",
             sources=[spec["table_name"]],
             tool_name="request_approval_tool",
             metadata={"approval": approval},
@@ -518,7 +523,7 @@ async def handle_write_intent(state: OrchestratorState) -> AgentResult:
     return AgentResult(
         content=(
             "Write isteginizi anladim ama hangi kaydi degistirecegimi netlestiremedim. "
-            "Lutfen kayit adini veya fatura numarasini daha acik yazar misiniz?"
+            "Lütfen kayıt adını veya fatura numarasını daha açık yazar mısın?"
         ),
         sources=[],
         tool_name="request_approval_tool",
@@ -550,10 +555,10 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
         operational_total = total_net + total_fixed
         return AgentResult(
             content=(
-                "Bu sirket workspace'inde kredi veya kredi karti borcu kaydi gorunmuyor. "
-                f"Ancak aylik operasyonel yukumlulugunuz yaklasik {format_currency(operational_total)}: "
-                f"net maas odemesi {format_currency(total_net)} ve aktif sabit giderler {format_currency(total_fixed)}. "
-                f"Aktif personel sayisi {active_people}."
+                "Bu şirket çalışma alanında kredi veya kredi kartı borcu kaydı görünmüyor. "
+                f"Ancak aylık operasyonel yükümlülüğün yaklaşık {format_currency(operational_total)}: "
+                f"net maaş ödemesi {format_currency(total_net)} ve aktif sabit giderler {format_currency(total_fixed)}. "
+                f"Aktif personel sayısı {active_people}."
             ),
             sources=["personel", "sabit_giderler"],
             tool_name="sql_query_tool",
@@ -564,8 +569,8 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
     if not loans and not cards:
         return AgentResult(
             content=(
-                "Bu soruyu cevaplamak icin aktif kredi veya kredi karti verisi bulamadim. "
-                "Veri geldikten sonra toplam borcunuzu net hesaplayabilirim."
+                "Bu soruyu cevaplamak için aktif kredi veya kredi kartı verisi bulamadım. "
+                "Veri geldikten sonra toplam borcunu net hesaplayabilirim."
             ),
             sources=["krediler", "kredi_kartlari"],
             tool_name="sql_query_tool",
@@ -585,8 +590,8 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
             card_count += 1
     return AgentResult(
         content=(
-            f"Aktif kredi ve kart verilerinize gore toplam borcunuz {format_currency(total)}. "
-            f"{active_loans} aktif kredi ve bakiyesi olan {card_count} kredi karti kaydi bulundu."
+            f"Aktif kredi ve kart verilerine göre toplam borcun {format_currency(total)}. "
+            f"{active_loans} aktif kredi ve bakiyesi olan {card_count} kredi kartı kaydı bulundu."
         ),
         sources=["krediler", "kredi_kartlari"],
         tool_name="sql_query_tool",
@@ -597,7 +602,7 @@ async def handle_portfolio_return(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "portfoy", state["db"])
     if not rows:
         return AgentResult(
-            content="Portfoy tablonuzda hesaplama yapacak aktif pozisyon bulamadim.",
+            content="Portföy tablonuzda hesaplama yapacak aktif pozisyon bulamadım.",
             sources=["portfoy"],
             tool_name="financial_math_tool",
         )
@@ -626,7 +631,7 @@ async def handle_portfolio_advice(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "portfoy", state["db"])
     if not rows:
         return AgentResult(
-            content="Portfoy tablonuzda analiz yapacak aktif pozisyon bulamadim.",
+            content="Portföy tablonuzda analiz yapacak aktif pozisyon bulamadım.",
             sources=["portfoy"],
             tool_name="financial_math_tool",
         )
@@ -657,10 +662,10 @@ async def handle_portfolio_advice(state: OrchestratorState) -> AgentResult:
     advice: Optional[str] = None
     if settings.GEMINI_API_KEY:
         genai.configure(api_key=settings.GEMINI_API_KEY)
-        for model_name in ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"]:
+        for model_name in ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite"]:
             try:
                 model = genai.GenerativeModel(model_name=model_name)
-                response = model.generate_content(gemini_prompt)
+                response = await model.generate_content_async(gemini_prompt, request_options={"timeout": 30})
                 text_value = (response.text or "").strip()
                 if text_value:
                     advice = text_value
@@ -698,10 +703,10 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
         if normalize_text(str(item.get("durum", ""))) not in {"aktif", "izinde"}:
             continue
         salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
-        payroll_total += float(salary["net_maas"])
+        payroll_total += float(salary["toplam_isveren_maliyeti"])
         active_count += 1
     if payroll_total > 0:
-        categories[f"Personel Maaslari ({active_count} kisi)"] = payroll_total
+        categories[f"Personel maaşları ({active_count} kişi)"] = payroll_total
     unpaid_total = sum(
         float(item.get("tutar", 0) or 0)
         for item in invoices
@@ -711,7 +716,7 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
         categories["Bekleyen Faturalar"] = unpaid_total
     if not categories:
         return AgentResult(
-            content="Gider kategorilerini hesaplamak icin sabit gider, personel veya fatura verisi bulamadim.",
+            content="Gider kategorilerini hesaplamak için sabit gider, personel veya fatura verisi bulamadım.",
             sources=["sabit_giderler", "personel", "faturalar"],
             tool_name="sql_query_tool",
         )
@@ -722,7 +727,7 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
         pct = (amount / grand_total * 100) if grand_total else 0
         lines.append(f"{i}. {cat}: {format_currency(amount)} (%{pct:.1f})")
     lines.append(f"\nToplam aylik yukumluluk: {format_currency(grand_total)}")
-    lines.append(f"En buyuk gider kategorisi: {sorted_cats[0][0]} — {format_currency(sorted_cats[0][1])}")
+    lines.append(f"En büyük gider kategorisi: {sorted_cats[0][0]} — {format_currency(sorted_cats[0][1])}")
     return AgentResult(
         content="\n".join(lines),
         sources=["sabit_giderler", "personel", "faturalar"],
@@ -733,7 +738,7 @@ async def handle_expense_breakdown(state: OrchestratorState) -> AgentResult:
 async def handle_personnel_lookup(state: OrchestratorState) -> AgentResult:
     personnel = await get_table_rows(state["workspace_id"], state["user_id"], "personel", state["db"])
     if not personnel:
-        return AgentResult(content="Personel tablosunda kayit bulunamadi.", sources=["personel"], tool_name="sql_query_tool")
+        return AgentResult(content="Personel tablosunda kayıt bulunamadı.", sources=["personel"], tool_name="sql_query_tool")
 
     effective = get_effective_intent(state["message"], state.get("history"))
     want_lowest = has_any_keyword(effective, ["en dusuk", "en az", "dusuk maas", "min"])
@@ -763,7 +768,7 @@ async def handle_personnel_lookup(state: OrchestratorState) -> AgentResult:
         return AgentResult(content="Aktif personel kaydi bulunamadi.", sources=["personel"], tool_name="sql_query_tool")
 
     salary = calculate_maas(float(top.get("brut_maas", 0) or 0))
-    label = "En dusuk" if want_lowest else "En yuksek"
+    label = "En düşük" if want_lowest else "En yüksek"
     pos = top.get("pozisyon") or top.get("unvan") or "Belirtilmemis"
     return AgentResult(
         content=(
@@ -780,7 +785,7 @@ async def handle_overdue_invoices(state: OrchestratorState) -> AgentResult:
     rows = await get_table_rows(state["workspace_id"], state["user_id"], "faturalar", state["db"])
     if not rows:
         return AgentResult(
-            content="Fatura tablonuzda gecikme analizi yapacak kayit bulamadim.",
+            content="Fatura tablonuzda gecikme analizi yapacak kayıt bulamadım.",
             sources=["faturalar"],
             tool_name="sql_query_tool",
         )
@@ -814,9 +819,9 @@ async def handle_overdue_invoices(state: OrchestratorState) -> AgentResult:
             db=state["db"],
         )
         await state["db"].commit()
-        content = f"Gecikmis faturalarinizin toplami {format_currency(total)}. Ilk kayitlar: {'; '.join(overdue_items[:3])}."
+        content = f"Gecikmiş faturalarınızın toplamı {format_currency(total)}. İlk kayıtlar: {'; '.join(overdue_items[:3])}."
     else:
-        content = "Su anda gecikmis fatura gorunmuyor."
+        content = "Şu anda gecikmiş fatura görünmüyor."
     return AgentResult(content=content, sources=["faturalar"], tool_name="sql_query_tool")
 
 
@@ -872,9 +877,9 @@ async def build_cashflow_payload(state: OrchestratorState) -> Dict[str, Any]:
         if normalize_text(str(item.get("durum", ""))) in {"ayrildi", "ayrildi"}:
             continue
         salary = calculate_maas(float(item.get("brut_maas", 0) or 0))
-        payroll_total += float(salary["net_maas"])
+        payroll_total += float(salary["toplam_isveren_maliyeti"])
         planned_payments.append(
-            {"tutar": salary["net_maas"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
+            {"tutar": salary["toplam_isveren_maliyeti"], "odeme_tarihi": salary_date.isoformat(), "aciklama": f"Maas - {item.get('ad_soyad') or 'Calisan'}"}
         )
 
     current_cash = 0.0
@@ -913,9 +918,9 @@ async def handle_cashflow_projection(state: OrchestratorState) -> AgentResult:
             db=state["db"],
         )
         await state["db"].commit()
-        content = f"30 gunluk projeksiyonda nakit acigi riski var. En dusuk nokta {min_point['tarih']} tarihinde {format_currency(float(min_point['kumulatif']))}."
+        content = f"30 günlük projeksiyonda nakit açığı riski var. En düşük nokta {min_point['tarih']} tarihinde {format_currency(float(min_point['kumulatif']))}."
     else:
-        content = "30 gunluk projeksiyonda kritik nakit acigi gorunmuyor."
+        content = "30 günlük projeksiyonda kritik nakit açığı görünmüyor."
     return AgentResult(content=content, sources=["faturalar", "sabit_giderler", "personel", "nakit_akisi"], tool_name="financial_math_tool")
 
 
@@ -924,13 +929,13 @@ async def handle_cashflow_advice(state: OrchestratorState) -> AgentResult:
     projection = payload["projection"]
     min_point = projection.get("min_bakiye") or {"tarih": date.today().isoformat(), "kumulatif": 0.0}
     top_overdues = sorted(payload["overdue_items"], key=lambda row: row["tutar"], reverse=True)[:2]
-    overdue_hint = ", ".join(f"{row['musteri']} {format_currency(row['tutar'])}" for row in top_overdues) or "gecikmis tahsilat bulunmuyor"
+    overdue_hint = ", ".join(f"{row['musteri']} {format_currency(row['tutar'])}" for row in top_overdues) or "gecikmiş tahsilat bulunmuyor"
     content = (
-        f"Nakit aciginiz kritik esikte; en dusuk nokta {format_short_date(str(min_point['tarih']))} tarihinde {format_currency(float(min_point['kumulatif']))}. "
-        f"Bu tabloda ilk baski maas odemeleri {format_currency(payload['payroll_total'])} ve aktif sabit giderler {format_currency(payload['fixed_total'])}. "
-        f"Gecikmis tahsilatlarin toplami {format_currency(payload['overdue_total'])}; once {overdue_hint} tahsilatini hizlandirin. "
-        "Ikinci olarak 7-10 gun icinde zorunlu olmayan giderleri erteleyin veya parcali odeyin. "
-        "Ucuncu olarak maas, SGK ve buyuk gider cikislarini tahsilat tarihleriyle yeniden takvimleyin; gerekirse kisa vadeli tahsilat avansi veya limit tamponu olusturun."
+        f"Nakit açığın kritik eşikte; en düşük nokta {format_short_date(str(min_point['tarih']))} tarihinde {format_currency(float(min_point['kumulatif']))}. "
+        f"Bu tabloda ilk baskı maaş ödemeleri {format_currency(payload['payroll_total'])} ve aktif sabit giderler {format_currency(payload['fixed_total'])}. "
+        f"Gecikmiş tahsilatların toplamı {format_currency(payload['overdue_total'])}; önce {overdue_hint} tahsilatını hızlandır. "
+        "İkinci olarak 7-10 gün içinde zorunlu olmayan giderleri ertele veya parçalı öde. "
+        "Üçüncü olarak maaş, SGK ve büyük gider çıkışlarını tahsilat tarihleriyle yeniden takvimle; gerekirse kısa vadeli tahsilat avansı veya limit tamponu oluştur."
     )
     return AgentResult(content=content, sources=["faturalar", "sabit_giderler", "personel", "nakit_akisi"], tool_name="business_analysis_tool")
 
@@ -938,7 +943,7 @@ async def handle_cashflow_advice(state: OrchestratorState) -> AgentResult:
 async def handle_total_net_payroll(state: OrchestratorState) -> AgentResult:
     personnel = await get_table_rows(state["workspace_id"], state["user_id"], "personel", state["db"])
     if not personnel:
-        return AgentResult(content="Personel tablosunda net odeme hesabi yapacak aktif kayit bulamadim.", sources=["personel"], tool_name="financial_math_tool")
+        return AgentResult(content="Personel tablosunda net ödeme hesabı yapacak aktif kayıt bulamadım.", sources=["personel"], tool_name="financial_math_tool")
     total_net = 0.0
     total_employer_cost = 0.0
     active_count = 0
@@ -950,9 +955,9 @@ async def handle_total_net_payroll(state: OrchestratorState) -> AgentResult:
         total_employer_cost += float(salary["toplam_isveren_maliyeti"])
         active_count += 1
     if active_count == 0:
-        return AgentResult(content="Aktif personel kaydi bulunmadigi icin net odeme hesabi yapamadim.", sources=["personel"], tool_name="financial_math_tool")
+        return AgentResult(content="Aktif personel kaydı bulunmadığı için net ödeme hesabı yapamadım.", sources=["personel"], tool_name="financial_math_tool")
     return AgentResult(
-        content=f"Aktif {active_count} personel kaydina gore aylik toplam net maas odemeniz {format_currency(total_net)}. Toplam isveren maliyeti ise {format_currency(total_employer_cost)}.",
+        content=f"Aktif {active_count} personel kaydına göre aylık toplam net maaş ödemeniz (yaklaşık) {format_currency(total_net)}. Toplam işveren maliyeti ise {format_currency(total_employer_cost)}.",
         sources=["personel"],
         tool_name="financial_math_tool",
     )
@@ -971,8 +976,12 @@ async def route_intent_node(state: OrchestratorState) -> OrchestratorState:
     normalized = normalize_text(message)
     history = state.get("history") or []
 
+    context = state.get("context")
+    personal = context is not None and context.category == "bireysel" and personal_topic(normalized)
     if is_greeting(message):
         route = "smalltalk"
+    elif personal:
+        route = "personal"
     elif has_any_keyword_word(message, ["isaretle", "sil", "guncelle"]) and has_any_keyword(message, ["odendi", "fatura", "gider", "personel", "kredi"]):
         route = "approval"
     elif "portfoy" in normalized and (is_advice_request(message) or has_any_keyword(message, ["hangisi", "cikarayim", "satayim", "kotu", "gelisim", "iyilestir", "onerirsin", "ne yapmali"])):
@@ -1008,6 +1017,7 @@ def next_node(state: OrchestratorState) -> str:
     route = state["route"]
     mapping = {
         "approval": "approval_node",
+        "personal": "personal_node",
         "portfolio": "portfolio_node",
         "portfolio_advice": "portfolio_advice_node",
         "expense_breakdown": "expense_breakdown_node",
@@ -1021,6 +1031,20 @@ def next_node(state: OrchestratorState) -> str:
         "fallback": "fallback_node",
     }
     return mapping.get(route, "fallback_node")
+
+
+async def personal_node(state: OrchestratorState) -> OrchestratorState:
+    topic = personal_topic(normalize_text(state["message"]))
+    names = ["banka_hesaplari", "gelir_gider", "abonelikler", "kredi_kartlari", "krediler"]
+    tables = {
+        name: await get_table_rows(state["workspace_id"], state["user_id"], name, state["db"])
+        for name in names
+    }
+    budget = await state["db"].execute(
+        text("SELECT settings->>'aylik_butce' FROM workspaces WHERE id = :ws AND user_id = :uid"),
+        {"ws": state["workspace_id"], "uid": state["user_id"]},
+    )
+    return {"result": personal_answer(topic or "banks", tables, to_float(budget.scalar()), local_today())}
 
 
 async def approval_node(state: OrchestratorState) -> OrchestratorState:
@@ -1065,14 +1089,14 @@ async def net_payroll_node(state: OrchestratorState) -> OrchestratorState:
 
 async def fallback_node(state: OrchestratorState) -> OrchestratorState:
     data_context = await build_fallback_data_context(state)
-    gemini_reply = try_gemini_fallback(
+    gemini_reply = await try_gemini_fallback(
         state["message"], state["context"], state["schema"], state.get("history"), data_context
     )
     return {
         "result": AgentResult(
             content=gemini_reply or (
                 "Bu konuda veri bulunamadi veya yanit uretilemedi. "
-                "Toplam borc, portfoy getirisi, gecikmis faturalar, nakit akisi, personel maaslari ve gider kategorilerini sorabilirsiniz."
+                "Toplam borç, portföy getirisi, gecikmiş faturalar, nakit akışı, personel maaşları ve gider kategorilerini sorabilirsin."
             ),
             sources=[],
             tool_name="gemini_orchestrator" if gemini_reply else "orchestrator",
@@ -1085,6 +1109,7 @@ def build_graph():
     graph.add_node("load_context", load_context_node)
     graph.add_node("route_intent", route_intent_node)
     graph.add_node("approval_node", approval_node)
+    graph.add_node("personal_node", personal_node)
     graph.add_node("debt_node", debt_node)
     graph.add_node("portfolio_node", portfolio_node)
     graph.add_node("portfolio_advice_node", portfolio_advice_node)
@@ -1099,6 +1124,7 @@ def build_graph():
     graph.add_edge("load_context", "route_intent")
     graph.add_conditional_edges("route_intent", next_node)
     graph.add_edge("approval_node", END)
+    graph.add_edge("personal_node", END)
     graph.add_edge("debt_node", END)
     graph.add_edge("portfolio_node", END)
     graph.add_edge("portfolio_advice_node", END)

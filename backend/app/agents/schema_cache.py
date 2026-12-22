@@ -5,7 +5,7 @@ Workspace schema cache helpers.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, List
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,10 +20,6 @@ class WorkspaceContext:
 
 _WORKSPACE_CONTEXT_CACHE: dict[tuple[str, str], WorkspaceContext] = {}
 _WORKSPACE_SCHEMA_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
-
-
-async def set_rls_context(user_id: str, db: AsyncSession) -> None:
-    await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
 
 
 async def build_workspace_context(workspace_id: str, user_id: str, db: AsyncSession) -> WorkspaceContext:

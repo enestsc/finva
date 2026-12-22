@@ -161,14 +161,14 @@ export default function FaturalarPage() {
   const highRiskCustomers = delayQuery.data?.analiz.slice(0, 3) || [];
 
   if (tablesQuery.isLoading) {
-    return <div className="p-6 text-sm text-gray-400">Fatura modulu yukleniyor...</div>;
+    return <div className="p-6 text-sm text-gray-400">Fatura modülü yükleniyor...</div>;
   }
 
   if (!faturalarTable) {
     return (
       <div className="p-6">
         <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-950/60 p-8 text-center">
-          <Receipt className="mx-auto mb-3 h-10 w-10 text-gray-600" />
+          <Receipt className="mx-auto mb-3 h-10 w-10 text-gray-400" />
           <h2 className="text-lg font-semibold text-white">Fatura tablosu bulunamadı</h2>
           <p className="mt-2 text-sm text-gray-400">Onboarding sırasında bu modülü seçince burada kayıtlar görünecek.</p>
         </div>
@@ -184,7 +184,7 @@ export default function FaturalarPage() {
             <Receipt className="h-6 w-6 text-blue-300" />
             Faturalar
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Tahsilat, gecikme ve müşteri riskini tek ekranda yönetin.</p>
+          <p className="mt-1 text-sm text-gray-400">Tahsilat, gecikme ve müşteri riskini tek ekranda yönet.</p>
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500"
@@ -196,8 +196,8 @@ export default function FaturalarPage() {
         </button>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
+      <div className="space-y-4">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-2">
               {STATUS_TABS.map((tab) => (
@@ -214,7 +214,7 @@ export default function FaturalarPage() {
               ))}
             </div>
             <label className="relative block">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 className="w-full rounded-lg border border-gray-700 bg-gray-900 py-2 pl-10 pr-3 text-sm text-white focus:border-blue-500 focus:outline-none lg:w-72"
                 placeholder="Müşteri veya fatura ara..."
@@ -233,13 +233,13 @@ export default function FaturalarPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-orange-300" />
             <h2 className="text-sm font-semibold text-white">Müşteri risk analizi</h2>
           </div>
           {highRiskCustomers.length > 0 ? (
-            <div className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-3">
               {highRiskCustomers.map((item) => (
                 <div key={item.musteri} className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                   <div className="flex items-start justify-between gap-3">
@@ -250,7 +250,7 @@ export default function FaturalarPage() {
                       </p>
                     </div>
                     <span className={`rounded-full border px-2 py-1 text-xs ${getRiskClasses(item.risk)}`}>
-                      {item.risk}
+                      {{ kritik: "kritik", yuksek: "yüksek", orta: "orta", dusuk: "düşük" }[item.risk as string] ?? item.risk}
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-red-300">{formatCurrency(item.gecikmis_tutar)}</p>
@@ -258,45 +258,45 @@ export default function FaturalarPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Riskli müşteri kaydı görünmüyor.</div>
+            <div className="text-sm text-gray-400">Riskli müşteri kaydı görünmüyor.</div>
           )}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
+      <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-900/60">
         <div className="overflow-x-auto max-h-[520px] overflow-y-auto scrollbar-thin">
           {rowsQuery.isLoading ? (
-            <div className="p-8 text-center text-sm text-gray-500">Faturalar yükleniyor...</div>
+            <div className="p-8 text-center text-sm text-gray-400">Faturalar yükleniyor...</div>
           ) : filteredRows.length > 0 ? (
-            <table className="w-full min-w-[980px] text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
                 <tr>
-                  <th className="px-4 py-3">Fatura No</th>
-                  <th className="px-4 py-3">Müşteri</th>
-                  <th className="px-4 py-3">Tutar</th>
-                  <th className="px-4 py-3">Vade</th>
-                  <th className="px-4 py-3">Gecikme</th>
-                  <th className="px-4 py-3">Durum</th>
-                  <th className="px-4 py-3 text-right">İşlem</th>
+                  <th className="px-3 py-3">Fatura No</th>
+                  <th className="px-3 py-3">Müşteri</th>
+                  <th className="px-3 py-3">Tutar</th>
+                  <th className="px-3 py-3">Vade</th>
+                  <th className="px-3 py-3">Gecikme</th>
+                  <th className="px-3 py-3">Durum</th>
+                  <th className="px-3 py-3 text-right">İşlem</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRows.map((row) => (
                   <tr key={row.id} className="border-b border-gray-900/80 last:border-b-0 hover:bg-gray-900/50">
-                    <td className="px-4 py-3 font-medium text-white">{row.data.fatura_no || "-"}</td>
-                    <td className="px-4 py-3 text-gray-300">{row.data.musteri_adi || "-"}</td>
-                    <td className="px-4 py-3 text-white">{formatCurrency(row.amount)}</td>
-                    <td className="px-4 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
-                    <td className={`px-4 py-3 ${getOverdueClasses(row.overdueDays)}`}>
+                    <td className="whitespace-nowrap px-3 py-3 font-medium text-white">{row.data.fatura_no || "-"}</td>
+                    <td className="px-3 py-3 text-gray-300">{row.data.musteri_adi || "-"}</td>
+                    <td className="px-3 py-3 text-white">{formatCurrency(row.amount)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-gray-300">{formatShortDate(row.data.vade_tarihi)}</td>
+                    <td className={`px-3 py-3 ${getOverdueClasses(row.overdueDays)}`}>
                       {row.overdueDays > 0 ? `${row.overdueDays} gün` : "0 gün"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <span className={`rounded-full border px-2 py-1 text-xs ${getStatusClasses(row.derivedStatus)}`}>
                         {row.derivedStatus}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
+                    <td className="px-3 py-3">
+                      <div className="flex justify-end gap-1">
                         <button className="rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300 hover:bg-gray-800" onClick={() => setDetailRow(row)} type="button">
                           <Eye className="h-3.5 w-3.5" />
                         </button>
@@ -342,7 +342,7 @@ export default function FaturalarPage() {
               </tbody>
             </table>
           ) : (
-            <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun fatura bulunamadı.</div>
+            <div className="p-8 text-center text-sm text-gray-400">Filtreye uygun fatura bulunamadı.</div>
           )}
         </div>
       </div>
@@ -379,7 +379,7 @@ export default function FaturalarPage() {
             <div className="grid gap-4 md:grid-cols-2">
               {Object.entries(detailRow.data).map(([key, value]) => (
                 <div key={key} className="rounded-xl border border-gray-800 bg-gray-900/70 p-4">
-                  <p className="text-xs uppercase tracking-wide text-gray-500">{key}</p>
+                  <p className="text-xs uppercase tracking-wide text-gray-400">{key}</p>
                   <p className="mt-2 text-sm text-white">{String(value ?? "-")}</p>
                 </div>
               ))}

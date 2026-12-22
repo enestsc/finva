@@ -1,6 +1,7 @@
 import uuid
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session
 from app.core.config import settings
 
 
@@ -9,8 +10,8 @@ engine = create_async_engine(
     settings.database_url_async,
     echo=settings.ENVIRONMENT == "development",
     pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
+    pool_size=settings.DB_POOL_SIZE,
+    max_overflow=settings.DB_MAX_OVERFLOW,
     connect_args={
         "prepared_statement_cache_size": 0,
         "statement_cache_size": 0,
@@ -26,6 +27,23 @@ AsyncSessionLocal = async_sessionmaker(
     autocommit=False,
     autoflush=False,
 )
+
+
+_SET_USER = text("SELECT set_config('app.current_user_id', :user_id, TRUE)")
+
+
+@event.listens_for(Session, "after_begin")
+def _apply_rls_user(session: Session, transaction, connection) -> None:
+    # Ayar transaction'a ozeldir: her commit'ten sonra yeniden uygulanmali.
+    user_id = session.info.get("rls_user_id")
+    if user_id:
+        connection.execute(_SET_USER, {"user_id": user_id})
+
+
+async def set_rls_context(user_id: str, db: AsyncSession) -> None:
+    """Bu session'daki tum sorgulari RLS icin user_id ile isaretler."""
+    db.info["rls_user_id"] = str(user_id)
+    await db.execute(_SET_USER, {"user_id": str(user_id)})
 
 
 class Base(DeclarativeBase):

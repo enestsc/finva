@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, User, Building2, ArrowRight } from "lucide-react";
+import { ArrowRight, Building2, Sparkles, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface CategoryCard {
   key: "bireysel" | "sirket";
   icon: typeof User;
-  emoji: string;
+  emoji: React.ElementType;
   title: string;
   description: string;
   features: string[];
@@ -21,9 +21,9 @@ const CATEGORIES: CategoryCard[] = [
   {
     key: "bireysel",
     icon: User,
-    emoji: "🧑",
+    emoji: User,
     title: "Bireysel",
-    description: "Kişisel finanslarınızı yönetin",
+    description: "Kişisel paranı yönet",
     features: ["Borç & Kredi Takibi", "Yatırım Portföyü", "Kişisel Bütçe"],
     color: "from-blue-600/20 to-blue-900/10",
     borderColor: "border-blue-500/30 hover:border-blue-500/60",
@@ -31,7 +31,7 @@ const CATEGORIES: CategoryCard[] = [
   {
     key: "sirket",
     icon: Building2,
-    emoji: "🏢",
+    emoji: Building2,
     title: "Şirket",
     description: "KOBİ ve girişimler için iş finansı",
     features: ["Fatura & Tahsilat", "Nakit Akışı", "Personel & Maaş"],
@@ -63,10 +63,10 @@ export default function OnboardingCategoryPage() {
             <span className="text-2xl font-semibold text-white">Finva</span>
           </div>
           <h1 className="text-3xl font-bold text-white mb-3">
-            Finva'ya Hoş Geldiniz! 🎉
+            Finva'ya hoş geldin
           </h1>
           <p className="text-surface-muted text-lg">
-            Finansal yolculuğunuza başlamadan önce size en uygun deneyimi hazırlayalım.
+            Başlamadan önce sana uygun deneyimi hazırlayalım.
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export default function OnboardingCategoryPage() {
               )}
             >
               {/* İkon */}
-              <div className="text-4xl mb-4">{cat.emoji}</div>
+              <cat.emoji className="mb-4 h-9 w-9 text-finva-400" />
 
               <h2 className="text-xl font-bold text-white mb-1">{cat.title}</h2>
               <p className="text-surface-muted text-sm mb-4">{cat.description}</p>
@@ -111,10 +111,6 @@ export default function OnboardingCategoryPage() {
             </motion.button>
           ))}
         </div>
-
-        <p className="text-center text-xs text-surface-muted mt-6">
-          İstediğiniz zaman kategori ve modül değiştirebilirsiniz
-        </p>
       </div>
     </div>
   );

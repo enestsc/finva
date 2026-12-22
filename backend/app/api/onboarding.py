@@ -11,11 +11,13 @@ from pydantic import BaseModel
 from typing import List, Optional
 import uuid
 import json
+from datetime import date, timedelta
 
 from app.core.database import get_db
 from app.agents.schema_cache import update_schema_cache
-from app.middleware.rls import get_current_user_id
+from app.middleware.rls import get_current_user_id, set_rls_context
 from app.models.workspace import Workspace
+from app.tools.finance_calc import local_today
 
 router = APIRouter()
 
@@ -34,6 +36,8 @@ class OnboardingSetupResponse(BaseModel):
     redirect: str
     message: str
 
+
+EXPENSE_CATEGORIES = ["Market", "Faturalar", "Yemek", "Abonelik", "Ulaşım", "Kira", "Sağlık", "Eğlence", "Maaş", "Diğer"]
 
 # ─── Onboarding Template Verileri (DB'ye yüklü olmak yerine inline) ──────────
 
@@ -70,8 +74,9 @@ TEMPLATES = {
                         {"name": "banka", "display_name": "Banka", "data_type": "text", "position": 1},
                         {"name": "limit", "display_name": "Limit (₺)", "data_type": "currency", "position": 2},
                         {"name": "guncel_borc", "display_name": "Güncel Borç (₺)", "data_type": "currency", "position": 3},
-                        {"name": "son_odeme_tarihi", "display_name": "Son Ödeme Tarihi", "data_type": "date", "position": 4},
                         {"name": "asgari_odeme", "display_name": "Asgari Ödeme (₺)", "data_type": "currency", "position": 5},
+                        {"name": "hesap_kesim_gunu", "display_name": "Hesap Kesim Günü (1-31)", "data_type": "integer", "position": 6},
+                        {"name": "son_odeme_gunu", "display_name": "Son Ödeme Günü (1-31)", "data_type": "integer", "position": 7},
                     ]
                 }
             ]
@@ -108,10 +113,37 @@ TEMPLATES = {
                     "columns": [
                         {"name": "aciklama", "display_name": "Açıklama", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
                         {"name": "tur", "display_name": "Tür", "data_type": "select", "options": ["Gelir", "Gider"], "position": 1},
-                        {"name": "kategori", "display_name": "Kategori", "data_type": "select", "options": ["Maaş", "Kira", "Market", "Ulaşım", "Sağlık", "Eğlence", "Diğer"], "position": 2},
+                        {"name": "kategori", "display_name": "Kategori", "data_type": "select", "options": EXPENSE_CATEGORIES, "position": 2},
                         {"name": "tutar", "display_name": "Tutar (₺)", "data_type": "currency", "is_required": True, "position": 3},
                         {"name": "tarih", "display_name": "Tarih", "data_type": "date", "position": 4},
                         {"name": "tekrar", "display_name": "Tekrar", "data_type": "select", "options": ["Tek Seferlik", "Aylık", "Yıllık"], "position": 5},
+                        {"name": "odeme_kaynagi", "display_name": "Banka / Kart", "data_type": "text", "position": 6},
+                        {"name": "bakiyeye_isle", "display_name": "Hesap bakiyesine / kart borcuna işle", "data_type": "boolean", "position": 7},
+                    ]
+                },
+                {
+                    "name": "banka_hesaplari",
+                    "display_name": "Banka Hesapları",
+                    "icon": "🏛️",
+                    "color": "#0891B2",
+                    "columns": [
+                        {"name": "banka", "display_name": "Banka", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "hesap_adi", "display_name": "Hesap Adı", "data_type": "text", "position": 1},
+                        {"name": "hesap_turu", "display_name": "Hesap Türü", "data_type": "select", "options": ["Vadesiz", "Vadeli", "Döviz", "Nakit"], "position": 2},
+                        {"name": "bakiye", "display_name": "Bakiye (₺)", "data_type": "currency", "is_required": True, "position": 3},
+                    ]
+                },
+                {
+                    "name": "abonelikler",
+                    "display_name": "Abonelikler",
+                    "icon": "🔁",
+                    "color": "#DC2626",
+                    "columns": [
+                        {"name": "ad", "display_name": "Abonelik", "data_type": "text", "is_required": True, "is_primary": True, "position": 0},
+                        {"name": "aylik_tutar", "display_name": "Aylık Tutar (₺)", "data_type": "currency", "is_required": True, "position": 1},
+                        {"name": "odeme_gunu", "display_name": "Ödeme Günü (1-31)", "data_type": "integer", "position": 2},
+                        {"name": "son_kullanim", "display_name": "En Son Ne Zaman Kullandın?", "data_type": "date", "position": 3},
+                        {"name": "durum", "display_name": "Durum", "data_type": "select", "options": ["Aktif", "İptal"], "position": 4},
                     ]
                 }
             ]
@@ -196,6 +228,141 @@ TEMPLATES = {
 }
 
 
+# Demo dates were authored relative to this day; they are shifted to "today" on load
+# so that due dates and cash-flow projections never look stale.
+DEMO_ANCHOR_DATE = date(2026, 5, 19)
+DEMO_SHIFTED_FIELDS = ("baslangic_tarihi", "bitis_tarihi", "son_odeme_tarihi", "tarih", "vade_tarihi")
+
+
+def shift_demo_dates(row: dict) -> dict:
+    offset: timedelta = local_today() - DEMO_ANCHOR_DATE
+    return {
+        key: (date.fromisoformat(value) + offset).isoformat() if key in DEMO_SHIFTED_FIELDS else value
+        for key, value in row.items()
+    }
+
+
+async def add_column_from_config(
+    col: dict, table_id: str, workspace_id: str, user_id: str, db: AsyncSession
+) -> None:
+    options = col.get("options")
+    await db.execute(
+        text("""
+            INSERT INTO user_columns
+            (table_id, workspace_id, user_id, name, display_name, data_type,
+             is_required, is_primary, options, position)
+            VALUES
+            (:table_id, :ws_id, :user_id, :name, :display_name, :data_type,
+             :is_required, :is_primary, cast(:options as jsonb), :position)
+        """),
+        {
+            "table_id": table_id,
+            "ws_id": workspace_id,
+            "user_id": user_id,
+            "name": col["name"],
+            "display_name": col["display_name"],
+            "data_type": col["data_type"],
+            "is_required": col.get("is_required", False),
+            "is_primary": col.get("is_primary", False),
+            "options": json.dumps(options, ensure_ascii=False) if options else None,
+            "position": col.get("position", 0),
+        },
+    )
+
+
+async def create_table_from_config(
+    config: dict, workspace_id: str, user_id: str, db: AsyncSession
+) -> str:
+    result = await db.execute(
+        text("""
+            INSERT INTO user_tables (workspace_id, user_id, name, display_name, icon, color, is_system)
+            VALUES (:ws_id, :user_id, :name, :display_name, :icon, :color, TRUE)
+            RETURNING id
+        """),
+        {
+            "ws_id": workspace_id,
+            "user_id": user_id,
+            "name": config["name"],
+            "display_name": config["display_name"],
+            "icon": config.get("icon", "📊"),
+            "color": config.get("color", "#1A56DB"),
+        },
+    )
+    table_id = str(result.scalar_one())
+    for col in config.get("columns", []):
+        await add_column_from_config(col, table_id, workspace_id, user_id, db)
+    return table_id
+
+
+async def ensure_personal_tables(workspace_id: str, user_id: str, db: AsyncSession) -> bool:
+    """Eksik bireysel tablo ve kolonlari ekler (eski hesaplar icin de). Idempotent."""
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext(:ws_id))"), {"ws_id": workspace_id}
+    )
+    changed = False
+    for module in TEMPLATES["bireysel"].values():
+        for config in module["tables"]:
+            found = await db.execute(
+                text("SELECT id FROM user_tables WHERE workspace_id = :ws AND user_id = :uid AND name = :name LIMIT 1"),
+                {"ws": workspace_id, "uid": user_id, "name": config["name"]},
+            )
+            table_id = found.scalar()
+            if table_id is None:
+                await create_table_from_config(config, workspace_id, user_id, db)
+                changed = True
+                continue
+            existing = await db.execute(
+                text("SELECT name FROM user_columns WHERE table_id = :tid"), {"tid": str(table_id)}
+            )
+            names = {row[0] for row in existing.fetchall()}
+            for col in config["columns"]:
+                if col["name"] not in names:
+                    await add_column_from_config(col, str(table_id), workspace_id, user_id, db)
+                    changed = True
+                elif col["name"] == "kategori":
+                    await db.execute(
+                        text("UPDATE user_columns SET options = cast(:options as jsonb) WHERE table_id = :tid AND name = 'kategori' AND NOT COALESCE(options, '[]'::jsonb) @> cast(:options as jsonb)"),
+                        {"tid": str(table_id), "options": json.dumps(col["options"], ensure_ascii=False)},
+                    )
+    return changed
+
+
+DEMO_CURRENT_TABLES = ("gelir_gider", "banka_hesaplari", "abonelikler")
+
+
+def demo_expenses(today: date) -> list[dict]:
+    """Bu ay (bugune kadar) ve gecen ay icin ornek gelir/gider satirlari."""
+    this_month = today.replace(day=1)
+    last_month = (this_month - timedelta(days=1)).replace(day=1)
+    plan = [
+        (1, "Kira", "Kira", 18000, "Akbank"),
+        (2, "Market alışverişi", "Market", 2450, "Akbank Axess"),
+        (5, "Elektrik faturası", "Faturalar", 860, "İş Bankası"),
+        (7, "Akşam yemeği", "Yemek", 940, "Garanti Bonus"),
+        (9, "Akaryakıt", "Ulaşım", 1900, "Akbank Axess"),
+        (12, "Market alışverişi", "Market", 3120, "Akbank Axess"),
+        (14, "Kahve", "Yemek", 180, "Nakit"),
+        (3, "Spor salonu", "Abonelik", 450, "Garanti Bonus"),
+        (8, "Netflix", "Abonelik", 230, "Garanti Bonus"),
+        (20, "Bulut depolama", "Abonelik", 130, "Garanti Bonus"),
+        (18, "Eczane", "Sağlık", 520, "İş Bankası"),
+        (20, "Doğalgaz faturası", "Faturalar", 1340, "İş Bankası"),
+        (24, "Sinema", "Eğlence", 420, "Garanti Bonus"),
+        (27, "Taksi", "Ulaşım", 320, "Nakit"),
+    ]
+    rows = []
+    for start, factor in ((last_month, 1.06), (this_month, 1.0)):
+        rows.append({"aciklama": "Maaş", "tur": "Gelir", "kategori": "Maaş", "tutar": 75000,
+                     "tarih": start.isoformat(), "tekrar": "Aylık"})
+        for day, title, category, amount, source in plan:
+            when = start.replace(day=day)
+            if when <= today:
+                rows.append({"aciklama": title, "tur": "Gider", "kategori": category,
+                             "tutar": round(amount * factor), "tarih": when.isoformat(),
+                             "tekrar": "Tek Seferlik", "odeme_kaynagi": source})
+    return rows
+
+
 @router.post("/setup", response_model=OnboardingSetupResponse, status_code=status.HTTP_201_CREATED)
 async def setup_onboarding(
     req: OnboardingSetupRequest,
@@ -212,6 +379,8 @@ async def setup_onboarding(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Geçersiz kategori. 'bireysel' veya 'sirket' olmalıdır.",
         )
+
+    await set_rls_context(user_id, db)
 
     # Mevcut workspace kontrolü
     existing_ws = await db.execute(
@@ -234,57 +403,16 @@ async def setup_onboarding(
     db.add(workspace)
     await db.flush()  # workspace.id üret
 
-    # 2. Her modül için tabloları oluştur
-    category_templates = TEMPLATES.get(req.category, {})
-    for module_key in req.modules:
-        module_template = category_templates.get(module_key)
-        if not module_template:
-            continue  # Bilinmeyen modül → atla
-
-        for table_config in module_template["tables"]:
-            # user_tables kaydı
-            table_result = await db.execute(
-                text("""
-                    INSERT INTO user_tables (workspace_id, user_id, name, display_name, icon, color, is_system)
-                    VALUES (:ws_id, :user_id, :name, :display_name, :icon, :color, TRUE)
-                    RETURNING id
-                """),
-                {
-                    "ws_id": str(workspace.id),
-                    "user_id": user_id,
-                    "name": table_config["name"],
-                    "display_name": table_config["display_name"],
-                    "icon": table_config.get("icon", "📊"),
-                    "color": table_config.get("color", "#1A56DB"),
-                }
-            )
-            table_id = table_result.scalar_one()
-
-            # user_columns kayıtları
-            for col in table_config.get("columns", []):
-                options_json = json.dumps(col["options"], ensure_ascii=False) if "options" in col and col["options"] else None
-                await db.execute(
-                    text("""
-                        INSERT INTO user_columns
-                        (table_id, workspace_id, user_id, name, display_name, data_type,
-                         is_required, is_primary, options, position)
-                        VALUES
-                        (:table_id, :ws_id, :user_id, :name, :display_name, :data_type,
-                         :is_required, :is_primary, cast(:options as jsonb), :position)
-                    """),
-                    {
-                        "table_id": str(table_id),
-                        "ws_id": str(workspace.id),
-                        "user_id": user_id,
-                        "name": col["name"],
-                        "display_name": col["display_name"],
-                        "data_type": col["data_type"],
-                        "is_required": col.get("is_required", False),
-                        "is_primary": col.get("is_primary", False),
-                        "options": options_json,
-                        "position": col.get("position", 0),
-                    }
-                )
+    # 2. Tablolari olustur. Bireysel alanlar her zaman tum tablolari alir.
+    if req.category == "bireysel":
+        await ensure_personal_tables(str(workspace.id), user_id, db)
+    else:
+        for module_key in req.modules:
+            module_template = TEMPLATES["sirket"].get(module_key)
+            if not module_template:
+                continue  # Bilinmeyen modül → atla
+            for table_config in module_template["tables"]:
+                await create_table_from_config(table_config, str(workspace.id), user_id, db)
 
     # 3. Hoş geldiniz bildirimi
     await db.execute(
@@ -295,8 +423,8 @@ async def setup_onboarding(
         {
             "user_id": user_id,
             "ws_id": str(workspace.id),
-            "title": "Finva'ya Hoş Geldiniz! 🎉",
-            "body": "Ajanınız hazır. Sağ panelden finansal sorularınızı sorabilirsiniz.",
+            "title": "Finva'ya hoş geldin",
+            "body": "Ajanın hazır. Ajan panelinden sorularını sorabilirsin.",
         }
     )
 
@@ -313,16 +441,16 @@ async def setup_onboarding(
             "krediler": [
                 {"banka": "Akbank", "kredi_turu": "Konut", "anapara": 1500000, "kalan_bakiye": 1240000,
                  "aylik_faiz_orani": 2.89, "aylik_taksit": 12450, "vade_ay": 120, "kalan_taksit": 100,
-                 "baslangic_tarihi": "2023-04-01", "bitis_tarihi": "2033-04-01", "durum": "Aktif"},
+                 "baslangic_tarihi": "2023-04-01", "bitis_tarihi": "2033-04-01", "odeme_gunu": 15, "durum": "Aktif"},
                 {"banka": "Garanti BBVA", "kredi_turu": "Taşıt", "anapara": 450000, "kalan_bakiye": 285000,
                  "aylik_faiz_orani": 3.25, "aylik_taksit": 11800, "vade_ay": 36, "kalan_taksit": 24,
-                 "baslangic_tarihi": "2024-01-01", "bitis_tarihi": "2027-01-01", "durum": "Aktif"},
+                 "baslangic_tarihi": "2024-01-01", "bitis_tarihi": "2027-01-01", "odeme_gunu": 1, "durum": "Aktif"},
             ],
             "kredi_kartlari": [
                 {"kart_adi": "Akbank Axess", "banka": "Akbank", "limit": 60000, "guncel_borc": 14250,
-                 "asgari_odeme": 1425, "son_odeme_tarihi": "2026-06-05", "durum": "Aktif"},
+                 "asgari_odeme": 1425, "hesap_kesim_gunu": 26, "son_odeme_gunu": 5, "durum": "Aktif"},
                 {"kart_adi": "Garanti Bonus", "banka": "Garanti BBVA", "limit": 45000, "guncel_borc": 8900,
-                 "asgari_odeme": 890, "son_odeme_tarihi": "2026-06-12", "durum": "Aktif"},
+                 "asgari_odeme": 890, "hesap_kesim_gunu": 2, "son_odeme_gunu": 12, "durum": "Aktif"},
             ],
             "portfoy": [
                 {"varlik_adi": "THYAO", "varlik_turu": "Hisse", "miktar": 1500,
@@ -336,23 +464,22 @@ async def setup_onboarding(
                 {"varlik_adi": "BTC", "varlik_turu": "Kripto", "miktar": 0.15,
                  "alis_fiyati": 1800000, "guncel_fiyat": 2650000, "toplam_maliyet": 270000, "guncel_deger": 397500},
             ],
-            "gelir_gider": [
-                {"aciklama": "Maaş", "tur": "Gelir", "kategori": "Maaş", "tutar": 45000,
-                 "tarih": "2026-05-01", "tekrar": "Aylık"},
-                {"aciklama": "Freelance Proje", "tur": "Gelir", "kategori": "Serbest Meslek", "tutar": 8500,
-                 "tarih": "2026-05-10", "tekrar": "Değişken"},
-                {"aciklama": "Market & Gıda", "tur": "Gider", "kategori": "Yaşam Giderleri", "tutar": 6500,
-                 "tarih": "2026-05-01", "tekrar": "Aylık"},
-                {"aciklama": "Kira", "tur": "Gider", "kategori": "Barınma", "tutar": 18000,
-                 "tarih": "2026-05-01", "tekrar": "Aylık"},
-                {"aciklama": "Ulaşım & Yakıt", "tur": "Gider", "kategori": "Ulaşım", "tutar": 3200,
-                 "tarih": "2026-05-01", "tekrar": "Aylık"},
-                {"aciklama": "Elektrik & Su & Doğalgaz", "tur": "Gider", "kategori": "Faturalar", "tutar": 2100,
-                 "tarih": "2026-05-05", "tekrar": "Aylık"},
-                {"aciklama": "Abonelikler (Netflix, Spotify vb.)", "tur": "Gider", "kategori": "Eğlence", "tutar": 850,
-                 "tarih": "2026-05-10", "tekrar": "Aylık"},
+            "gelir_gider": demo_expenses(local_today()),
+            "banka_hesaplari": [
+                {"banka": "Akbank", "hesap_adi": "Maaş hesabı", "hesap_turu": "Vadesiz", "bakiye": 38450},
+                {"banka": "Garanti BBVA", "hesap_adi": "Birikim", "hesap_turu": "Vadeli", "bakiye": 125000},
+                {"banka": "İş Bankası", "hesap_adi": "Günlük", "hesap_turu": "Vadesiz", "bakiye": 7820},
+            ],
+            "abonelikler": [
+                {"ad": "Netflix", "aylik_tutar": 230, "odeme_gunu": 8, "son_kullanim": (local_today() - timedelta(days=3)).isoformat(), "durum": "Aktif"},
+                {"ad": "Spor salonu", "aylik_tutar": 450, "odeme_gunu": 3, "son_kullanim": (local_today() - timedelta(days=95)).isoformat(), "durum": "Aktif"},
+                {"ad": "Bulut depolama", "aylik_tutar": 130, "odeme_gunu": 20, "son_kullanim": (local_today() - timedelta(days=70)).isoformat(), "durum": "Aktif"},
             ],
         }
+        await db.execute(
+            text("""UPDATE workspaces SET settings = COALESCE(settings, '{}'::jsonb) || '{"aylik_butce": 45000}'::jsonb WHERE id = :ws_id"""),
+            {"ws_id": str(workspace.id)},
+        )
 
         for table_name, rows in DEMO_ROWS.items():
             tid = table_map.get(table_name)
@@ -368,7 +495,7 @@ async def setup_onboarding(
                         "tid": tid,
                         "ws_id": str(workspace.id),
                         "uid": user_id,
-                        "data": json.dumps(row_data, ensure_ascii=False),
+                        "data": json.dumps(row_data if table_name in DEMO_CURRENT_TABLES else shift_demo_dates(row_data), ensure_ascii=False),
                     }
                 )
 
@@ -405,7 +532,6 @@ async def setup_onboarding(
                 {"gider_adi": "Elektrik", "kategori": "Fatura", "aylik_tutar": 28000, "odeme_gunu": 15, "durum": "Aktif"},
                 {"gider_adi": "Doğalgaz", "kategori": "Fatura", "aylik_tutar": 12000, "odeme_gunu": 15, "durum": "Aktif"},
                 {"gider_adi": "Muhasebe Hizmeti", "kategori": "Diğer", "aylik_tutar": 8500, "odeme_gunu": 5, "durum": "Aktif"},
-                {"gider_adi": "SGK İşveren Payı", "kategori": "Sigorta", "aylik_tutar": 52000, "odeme_gunu": 23, "durum": "Aktif"},
             ],
         }
 
@@ -423,7 +549,7 @@ async def setup_onboarding(
                         "tid": tid,
                         "ws_id": str(workspace.id),
                         "uid": user_id,
-                        "data": json.dumps(row_data, ensure_ascii=False),
+                        "data": json.dumps(shift_demo_dates(row_data), ensure_ascii=False),
                     }
                 )
 

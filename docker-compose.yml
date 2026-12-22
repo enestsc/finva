@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   # ─── PostgreSQL ───────────────────────────────────
   db:
@@ -14,7 +12,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U finva -d finva_db" ]
       interval: 10s
@@ -27,12 +25,29 @@ services:
     container_name: finva_redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # ─── Migrations + restricted app role (runs once, then exits) ───
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://finva:finva_dev_password@db:5432/finva_db
+      DATABASE_DIRECT_URL: postgresql+asyncpg://finva:finva_dev_password@db:5432/finva_db
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-finva_app_dev}
+      PYTHONPATH: /app
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && python scripts/ensure_app_role.py"
 
   # ─── FastAPI Backend ──────────────────────────────
   backend:
@@ -42,8 +57,8 @@ services:
     container_name: finva_backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
+      DATABASE_URL: postgresql+asyncpg://finva_app:${APP_DB_PASSWORD:-finva_app_dev}@db:5432/finva_db
       REDIS_URL: ${REDIS_URL}
       REDBEAT_REDIS_URL: ${REDBEAT_REDIS_URL}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
@@ -59,12 +74,14 @@ services:
     volumes:
       - ./backend:/app
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
   # ─── Celery Worker ────────────────────────────────
@@ -75,16 +92,17 @@ services:
     container_name: finva_celery_worker
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+      DATABASE_URL: postgresql+asyncpg://finva_app:${APP_DB_PASSWORD:-finva_app_dev}@db:5432/finva_db
       REDIS_URL: ${REDIS_URL}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       PYTHONPATH: /app
     volumes:
       - ./backend:/app
     depends_on:
-      - db
-      - redis
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     command: celery -A app.tasks.celery_app worker --loglevel=info
 
   # ─── Celery Beat (Scheduler) ──────────────────────
@@ -95,8 +113,7 @@ services:
     container_name: finva_celery_beat
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+      DATABASE_URL: postgresql+asyncpg://finva_app:${APP_DB_PASSWORD:-finva_app_dev}@db:5432/finva_db
       REDIS_URL: ${REDIS_URL}
       REDBEAT_REDIS_URL: ${REDBEAT_REDIS_URL}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
@@ -104,8 +121,10 @@ services:
     volumes:
       - ./backend:/app
     depends_on:
-      - db
-      - redis
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     command: celery -A app.tasks.celery_app beat --loglevel=info --scheduler redbeat.RedBeatScheduler
 
   # ─── Next.js Frontend ─────────────────────────────
@@ -116,6 +135,8 @@ services:
     container_name: finva_frontend
     restart: unless-stopped
     environment:
+      # Server-side proxy target: inside Docker the backend is not on localhost
+      BACKEND_URL: http://backend:8000
       NEXT_PUBLIC_API_URL: http://localhost:8000
       NEXT_PUBLIC_WS_URL: ws://localhost:8000
       NODE_ENV: development
@@ -135,7 +156,7 @@ services:
     container_name: finva_adminer
     restart: unless-stopped
     ports:
-      - "8001:8080"
+      - "127.0.0.1:${ADMINER_PORT:-8001}:8080"
     depends_on:
       - db
 

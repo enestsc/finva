@@ -1,21 +1,14 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock3, X } from "lucide-react";
 
 import type { TableColumn, WorkspaceTable } from "@/lib/api";
+import { money } from "@/lib/utils";
 
-export function formatCurrency(value: number | string | null | undefined) {
-  const num = parseFloat(String(value || 0));
-  if (Number.isNaN(num)) return "₺0";
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
+export const formatCurrency = money;
 
 export function formatShortDate(value: string | null | undefined) {
   if (!value) return "-";
@@ -103,16 +96,17 @@ export function CompanyRowModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
-      <motion.div
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-6 shadow-2xl"
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
-        transition={{ duration: 0.2 }}
-      >
+    <Dialog.Root onOpenChange={(open) => !open && onClose()} open>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed left-1/2 top-1/2 z-50 max-h-[92vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-700 bg-gray-950 p-6 shadow-2xl"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
         <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">{title}</h3>
-          <button className="text-gray-400 transition-colors hover:text-white" onClick={onClose} type="button">
+          <Dialog.Title className="text-lg font-semibold text-white">{title}</Dialog.Title>
+          <button aria-label="Kapat" className="text-gray-400 transition-colors hover:text-white" onClick={onClose} type="button">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -185,15 +179,16 @@ export function CompanyRowModal({
 
           <div className="md:col-span-2 flex justify-end gap-3 pt-2">
             <button className="px-4 py-2 text-sm text-gray-400 transition-colors hover:text-white" onClick={onClose} type="button">
-              Iptal
+              İptal
             </button>
             <button className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500" type="submit">
               {submitLabel}
             </button>
           </div>
         </form>
-      </motion.div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -233,18 +228,18 @@ export function ApprovalModal({
             <h3 className="text-lg font-semibold text-white">{title}</h3>
             <p className="mt-2 text-sm text-gray-300">{explanation}</p>
           </div>
-          <button className="text-gray-500 transition-colors hover:text-white" onClick={onReject} type="button">
+          <button className="text-gray-400 transition-colors hover:text-white" onClick={onReject} type="button">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {currentData ? (
           <div className="mb-4 rounded-xl border border-gray-800 bg-gray-900/70 p-4">
-            <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">Mevcut kayıt</p>
+            <p className="mb-2 text-xs uppercase tracking-wide text-gray-400">Mevcut kayıt</p>
             <div className="grid gap-2 text-sm text-gray-300 md:grid-cols-2">
               {Object.entries(currentData).map(([key, value]) => (
                 <div key={key}>
-                  <span className="text-gray-500">{key}</span>
+                  <span className="text-gray-400">{key}</span>
                   <div className="text-white">{String(value ?? "-")}</div>
                 </div>
               ))}

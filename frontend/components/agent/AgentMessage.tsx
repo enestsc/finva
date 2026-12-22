@@ -30,6 +30,24 @@ interface AgentMessageProps {
   onApprovalResolved: (message: string) => void;
 }
 
+const SOURCE_LABELS: Record<string, string> = {
+  banka_hesaplari: "Banka hesapları",
+  gelir_gider: "Gelir ve gider",
+  abonelikler: "Abonelikler",
+  kredi_kartlari: "Kredi kartları",
+  krediler: "Krediler",
+  portfoy: "Yatırımlar",
+  faturalar: "Faturalar",
+  nakit_akisi: "Nakit akışı",
+  sabit_giderler: "Sabit giderler",
+  personel: "Personel",
+};
+
+/** Model **kalin** isareti kullanir; yalnizca onu cevirir, HTML eklenmez. */
+function withBold(text: string) {
+  return text.split(/\*\*([^*\n]+)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
 export function AgentMessage({ message, onApprovalResolved }: AgentMessageProps) {
   return (
     <div key={message.id} className={cn("flex gap-2", message.role === "user" ? "flex-row-reverse" : "flex-row")}>
@@ -47,13 +65,8 @@ export function AgentMessage({ message, onApprovalResolved }: AgentMessageProps)
             : "rounded-tl-sm border border-surface-border bg-white/5 text-white",
         )}
       >
-        {message.tool_name ? (
-          <div className="mb-1 flex items-center gap-1 text-xs text-surface-muted">
-            <span className="rounded bg-surface-border px-1.5 py-0.5 font-mono text-finva-400">{message.tool_name}</span>
-          </div>
-        ) : null}
-        <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
-        {message.sources?.length ? <p className="mt-2 text-xs text-surface-muted">Kaynak: {message.sources.join(", ")}</p> : null}
+        <p className="whitespace-pre-wrap leading-relaxed">{withBold(message.content)}</p>
+        {message.sources?.length ? <p className="mt-2 text-xs text-surface-muted">Kaynak: {message.sources.map((source) => SOURCE_LABELS[source] ?? source).join(", ")}</p> : null}
         {message.metadata?.approval ? (
           <ApprovalCard approval={message.metadata.approval} onResolved={onApprovalResolved} />
         ) : null}

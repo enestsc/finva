@@ -28,7 +28,7 @@ const config: Config = {
           DEFAULT: "#0F172A",  // ana arka plan
           card:    "#1E293B",  // kart arka planı
           border:  "#334155",  // border rengi
-          muted:   "#475569",  // yardımcı metin
+          muted:   "#94A3B8",  // yardımcı metin
         },
         // Durum renkleri
         positive: "#10B981",   // Artış, pozitif
@@ -39,7 +39,7 @@ const config: Config = {
 
       // ─── Tipografi ────────────────────────────────────────────────────────
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "monospace"],
       },
 

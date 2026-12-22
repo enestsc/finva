@@ -32,12 +32,15 @@ interface Message {
   };
 }
 
-const SUGGESTED_QUESTIONS = [
-  "Toplam borcum ne kadar?",
-  "Portföyümün getirisi nedir?",
-  "Gecikmiş faturalarım hangileri?",
-  "30 günlük nakit akışım nasıl?",
-];
+const SUGGESTED_QUESTIONS = {
+  bireysel: [
+    "Hangi bankada ne kadar param var?",
+    "Bu ay ne kadar harcadım?",
+    "Yaklaşan ödemelerim ne zaman?",
+    "Toplam borcum ne kadar?",
+  ],
+  sirket: ["Toplam borcum ne kadar?", "Gecikmiş faturalarım hangileri?", "30 günlük nakit akışım nasıl?"],
+};
 
 function mapHistoryMessage(item: Record<string, unknown>): Message {
   return {
@@ -183,11 +186,10 @@ export function ChatPanel({ className }: ChatPanelProps) {
         {messages.length === 0 ? (
           <div className="py-8 text-center">
             <Bot className="mx-auto mb-3 h-12 w-12 text-surface-muted" />
-            <p className="mb-1 text-sm text-surface-muted">Finans sorularınızı doğal Türkçe ile sorabilirsiniz.</p>
-            <p className="text-xs text-surface-muted/60">Phase 3 ilk dilim: websocket ajan akışı aktif</p>
+            <p className="mb-1 text-sm text-surface-muted">Sorularını Türkçe sorabilirsin.</p>
 
             <div className="mt-6 space-y-2">
-              {SUGGESTED_QUESTIONS.map((question) => (
+              {SUGGESTED_QUESTIONS[workspace?.category === "sirket" ? "sirket" : "bireysel"].map((question) => (
                 <button
                   key={question}
                   className="w-full rounded-lg border border-surface-border px-3 py-2 text-left text-xs text-surface-muted transition-all hover:border-finva-600/50 hover:bg-white/5 hover:text-white"
@@ -228,7 +230,7 @@ export function ChatPanel({ className }: ChatPanelProps) {
                 sendMessage(input);
               }
             }}
-            placeholder={isConnected ? "Finansal sorunuzu yazın..." : "Ajan bağlantısı bekleniyor..."}
+            placeholder={isConnected ? "Sorunu yaz..." : "Ajan bağlantısı bekleniyor..."}
             rows={2}
             value={input}
           />

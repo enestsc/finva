@@ -1,5 +1,6 @@
 "use client";
 
+import { money } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi, toolsApi } from "@/lib/api";
 import { useState } from "react";
@@ -15,20 +16,11 @@ import {
   Clock,
   X,
 } from "lucide-react";
+import { RowModal } from "@/components/finance/RowModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 // ─── Formatlayıcılar ──────────────────────────────────────────────────────────
 
-function formatCurrency(value: number | string | null | undefined) {
-  const num = parseFloat(String(value || 0));
-  if (isNaN(num)) return "₺0";
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
 
 function formatPct(value: number | string | null | undefined) {
   const num = parseFloat(String(value || 0));
@@ -54,112 +46,6 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ─── Satır Ekleme Modal ───────────────────────────────────────────────────────
-
-function AddRowModal({
-  table,
-  onClose,
-  onSave,
-}: {
-  table: any;
-  onClose: () => void;
-  onSave: (data: Record<string, any>) => void;
-}) {
-  const [formData, setFormData] = useState<Record<string, any>>({});
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(formData);
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-            <span>{table.icon}</span> Yeni {table.display_name} Ekle
-          </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-white">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {table.columns.map((col: any) => (
-            <div key={col.id}>
-              <label className="block text-xs text-gray-400 mb-1">
-                {col.display_name}
-                {col.is_required && <span className="text-red-400 ml-1">*</span>}
-              </label>
-              {col.data_type === "select" && col.options ? (
-                <select
-                  className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-sm focus:outline-none focus:border-blue-500"
-                  value={formData[col.name] || ""}
-                  onChange={(e) => setFormData({ ...formData, [col.name]: e.target.value })}
-                  required={col.is_required}
-                >
-                  <option value="">Seçin...</option>
-                  {col.options.map((opt: string) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              ) : col.data_type === "boolean" ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id={col.name}
-                    checked={!!formData[col.name]}
-                    onChange={(e) => setFormData({ ...formData, [col.name]: e.target.checked })}
-                    className="rounded"
-                  />
-                  <label htmlFor={col.name} className="text-sm text-gray-300">Evet</label>
-                </div>
-              ) : (
-                <input
-                  type={
-                    col.data_type === "date" ? "date" :
-                    col.data_type === "integer" || col.data_type === "currency" ||
-                    col.data_type === "decimal" || col.data_type === "percentage" ? "number" :
-                    "text"
-                  }
-                  step={col.data_type === "decimal" || col.data_type === "percentage" ? "0.01" : undefined}
-                  className="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-sm focus:outline-none focus:border-blue-500"
-                  value={formData[col.name] || ""}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    [col.name]: col.data_type === "integer" || col.data_type === "currency" ||
-                      col.data_type === "decimal" || col.data_type === "percentage"
-                      ? parseFloat(e.target.value) || 0
-                      : e.target.value
-                  })}
-                  required={col.is_required}
-                  placeholder={col.display_name}
-                />
-              )}
-            </div>
-          ))}
-
-          <div className="flex justify-end gap-3 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors"
-            >
-              İptal
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-500 transition-colors"
-            >
-              Kaydet
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 // ─── Tablo Kartı ─────────────────────────────────────────────────────────────
 
 function TableCard({ table }: { table: any }) {
@@ -174,46 +60,40 @@ function TableCard({ table }: { table: any }) {
     enabled: !!table.id,
   });
 
-  const addRowMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => tablesApi.addRow(table.id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["rows", table.id] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      setShowModal(false);
-    },
-  });
+  const [editRow, setEditRow] = useState<any>(null);
 
   const deleteRowMutation = useMutation({
     mutationFn: (rowId: string) => tablesApi.deleteRow(table.id, rowId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
       queryClient.invalidateQueries({ queryKey: ["rows", table.id] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 
-  const visibleCols = table.columns.filter((c: any) => !c.is_hidden).slice(0, 6);
+  const visibleCols = table.columns.filter((c: any) => !c.is_hidden).slice(0, 7);
   const rows = rowsData?.rows || [];
 
   return (
     <>
       <div className="rounded-xl bg-gray-900/60 border border-gray-800 overflow-hidden">
         {/* Kart Başlığı */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-800">
           <button
             className="flex items-center gap-2 text-left"
             onClick={() => setExpanded(!expanded)}
           >
-            <span className="text-xl">{table.icon}</span>
+            <CreditCard aria-hidden className="h-5 w-5 text-finva-400" />
             <div>
               <h2 className="text-sm font-semibold text-white">{table.display_name}</h2>
               <p className="text-xs text-gray-400">{rowsData?.total || 0} kayıt</p>
             </div>
-            <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expanded ? "rotate-180" : ""}`} />
+            <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
           </button>
 
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder="Ara..."
@@ -236,13 +116,13 @@ function TableCard({ table }: { table: any }) {
         {expanded && (
           <div className="overflow-x-auto max-h-[336px] overflow-y-auto scrollbar-thin">
             {isLoading ? (
-              <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
+              <div className="py-8 text-center text-gray-400 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
                   actionLabel="İlk kaydı ekle"
                   className="border-gray-800 bg-transparent py-8"
-                  description="Bu tabloda henüz veri yok. İlk kredi veya kart kaydını ekleyerek takibi başlatabilirsiniz."
+                  description="Bu tabloda henüz veri yok. İlk kredi veya kart kaydını ekleyerek takibi başlatabilirsin."
                   icon={CreditCard}
                   onAction={() => setShowModal(true)}
                   title="Kayıt bulunamadı"
@@ -269,7 +149,7 @@ function TableCard({ table }: { table: any }) {
                           <td key={col.id} className="px-4 py-2.5 text-gray-300">
                             {col.data_type === "currency" ? (
                               <span className={parseFloat(val) < 0 ? "text-red-400" : ""}>
-                                {formatCurrency(val)}
+                                {money(val)}
                               </span>
                             ) : col.data_type === "percentage" ? (
                               formatPct(val)
@@ -283,14 +163,17 @@ function TableCard({ table }: { table: any }) {
                           </td>
                         );
                       })}
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                        <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
+                          Düzenle
+                        </button>
                         <button
                           onClick={() => {
-                            if (confirm("Bu kaydı silmek istediğinizden emin misiniz?")) {
+                            if (confirm("Bu kaydı silmek istediğinden emin misin?")) {
                               deleteRowMutation.mutate(row.id);
                             }
                           }}
-                          className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+                          className="text-xs text-gray-400 hover:text-red-400 transition-colors"
                         >
                           Sil
                         </button>
@@ -304,11 +187,11 @@ function TableCard({ table }: { table: any }) {
         )}
       </div>
 
-      {showModal && (
-        <AddRowModal
+      {(showModal || editRow) && table && (
+        <RowModal
           table={table}
-          onClose={() => setShowModal(false)}
-          onSave={(data) => addRowMutation.mutate(data)}
+          row={editRow}
+          onClose={() => { setShowModal(false); setEditRow(null); }}
         />
       )}
     </>

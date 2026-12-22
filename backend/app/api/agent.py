@@ -8,19 +8,26 @@ import json
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import text
 
 from app.agents.runtime import generate_agent_reply
-from app.core.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal, set_rls_context
+from app.middleware.rate_limit import RateLimitMiddleware, get_redis
 from app.security.auth import verify_token
 
 router = APIRouter()
 
 SESSION_HISTORY: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+
+def forget_user(user_id: str) -> None:
+    """Hesap silinince bellekteki sohbet gecmisi de silinir."""
+    for key in [k for k in SESSION_HISTORY if k.startswith(f"{user_id}:")]:
+        SESSION_HISTORY.pop(key, None)
 
 
 def extract_cookie_token(cookie_header: Optional[str]) -> Optional[str]:
@@ -59,10 +66,7 @@ async def log_agent_event(
     tool_output: Optional[Dict[str, Any]] = None,
 ) -> None:
     async with AsyncSessionLocal() as db:
-        await db.execute(
-            text("SELECT set_user_context(:user_id)"),
-            {"user_id": user_id},
-        )
+        await set_rls_context(user_id, db)
         await db.execute(
             text(
                 """
@@ -88,7 +92,7 @@ async def log_agent_event(
 
 async def validate_workspace(workspace_id: str, user_id: str) -> bool:
     async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT set_user_context(:user_id)"), {"user_id": user_id})
+        await set_rls_context(user_id, db)
         result = await db.execute(
             text(
                 """
@@ -101,6 +105,19 @@ async def validate_workspace(workspace_id: str, user_id: str) -> bool:
             {"workspace_id": workspace_id, "user_id": user_id},
         )
         return result.fetchone() is not None
+
+
+async def allow_agent_query(user_id: str) -> bool:
+    """HTTP middleware WebSocket'i gormez; sinir burada uygulanir."""
+    try:
+        redis = await get_redis()
+        key = f"rl:agent:user:{user_id}"
+        count = await redis.incr(key)
+        if count == 1:
+            await redis.expire(key, RateLimitMiddleware.WINDOW)
+        return count <= RateLimitMiddleware.AGENT_LIMIT
+    except Exception:  # Redis yoksa sohbet calismaya devam eder
+        return True
 
 
 @router.websocket("/agent/{workspace_id}")
@@ -122,13 +139,14 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
         return
 
     session_id = extract_query_param(websocket, "session_id") or str(uuid.uuid4())
+    history_key = f"{user_id}:{session_id}"  # oturum kimligi tek basina yetki degil
     await websocket.accept()
     sent = await safe_send_json(
         websocket,
         {
             "type": "connected",
             "session_id": session_id,
-            "history": SESSION_HISTORY.get(session_id, []),
+            "history": SESSION_HISTORY.get(history_key, []),
         },
     )
     if not sent:
@@ -153,6 +171,9 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
             content = str(payload.get("content", "") or "").strip()
             if not content:
                 continue
+            if not await allow_agent_query(user_id):
+                await safe_send_json(websocket, {"type": "error", "message": "Çok fazla soru gönderildi. Bir dakika bekle."})
+                continue
 
             user_event = {
                 "id": str(uuid.uuid4()),
@@ -160,7 +181,7 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 "content": content,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
-            SESSION_HISTORY[session_id].append(user_event)
+            SESSION_HISTORY[history_key].append(user_event)
             await log_agent_event(user_id, workspace_id, session_id, "user", content)
 
             sent = await safe_send_json(
@@ -175,12 +196,13 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 return
 
             async with AsyncSessionLocal() as db:
+                await set_rls_context(user_id, db)
                 result = await generate_agent_reply(
                     content,
                     workspace_id,
                     user_id,
                     db,
-                    history=SESSION_HISTORY.get(session_id, []),
+                    history=SESSION_HISTORY.get(history_key, []),
                 )
 
             assistant_event = {
@@ -192,7 +214,7 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
                 "metadata": result.metadata,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
-            SESSION_HISTORY[session_id].append(assistant_event)
+            SESSION_HISTORY[history_key].append(assistant_event)
             await log_agent_event(
                 user_id,
                 workspace_id,

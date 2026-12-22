@@ -6,6 +6,7 @@ Phase 3'te ajan görevleri burada tanımlanacak.
 """
 
 from celery import Celery
+from celery.signals import worker_ready
 from app.core.config import settings
 
 
@@ -45,6 +46,12 @@ celery_app.conf.update(
     },
     **_ssl_opts,
 )
+
+
+@worker_ready.connect
+def check_reminders_on_start(**_: object) -> None:
+    """Acilista bir kez kontrol et; ayni gun ayni bildirim tekrar eklenmez."""
+    celery_app.send_task("finva.notifications.daily_check")
 
 
 @celery_app.task(name="finva.health_check")

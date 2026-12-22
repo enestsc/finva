@@ -55,7 +55,8 @@ def do_run_migrations(connection: Connection) -> None:
 async def run_async_migrations() -> None:
     """Async engine ile migration çalıştır."""
     configuration = config.get_section(config.config_ini_section, {})
-    configuration["sqlalchemy.url"] = settings.database_url_async
+    # Migration yetkili rolle calisir; uygulama rolu (finva_app) sema degistiremez.
+    configuration["sqlalchemy.url"] = get_sync_url().replace("postgresql://", "postgresql+asyncpg://", 1)
 
     import uuid
     connectable = async_engine_from_config(
