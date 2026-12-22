@@ -228,7 +228,7 @@ def build_gemini_prompt(
     )
 
 
-def try_gemini_fallback(
+async def try_gemini_fallback(
     message: str,
     context: WorkspaceContext,
     schema: Dict[str, Any],
@@ -239,11 +239,11 @@ def try_gemini_fallback(
         return None
     genai.configure(api_key=settings.GEMINI_API_KEY)
     prompt = build_gemini_prompt(message, context, schema, history, data_context)
-    model_names = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"]
+    model_names = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
     for model_name in model_names:
         try:
             model = genai.GenerativeModel(model_name=model_name)
-            response = model.generate_content(prompt)
+            response = await model.generate_content_async(prompt, request_options={"timeout": 30})
             text_value = (response.text or "").strip()
             if text_value:
                 return text_value
@@ -286,8 +286,11 @@ async def build_fallback_data_context(state: OrchestratorState) -> str:
         seen[t] = None
     relevant = [t for t in seen if t in available][:3]
 
+    # Genel soru ("paramı nasıl yönetirim?"): tabloların hepsinden son kayıtlar gider.
+    per_table = 15
     if not relevant:
-        return ""
+        relevant = list(context.tables)[:8]
+        per_table = 10
 
     lines: List[str] = []
     for table_name in relevant:
@@ -296,7 +299,7 @@ async def build_fallback_data_context(state: OrchestratorState) -> str:
             lines.append(f"\n{table_name}: kayıt yok")
             continue
         lines.append(f"\n{table_name} ({len(rows)} kayıt):")
-        for row in rows[:15]:
+        for row in rows[-per_table:]:
             data = {k: v for k, v in row.items() if k != "id" and v is not None}
             lines.append("  " + " | ".join(f"{k}: {v}" for k, v in list(data.items())[:8]))
     return "\n".join(lines)
@@ -659,10 +662,10 @@ async def handle_portfolio_advice(state: OrchestratorState) -> AgentResult:
     advice: Optional[str] = None
     if settings.GEMINI_API_KEY:
         genai.configure(api_key=settings.GEMINI_API_KEY)
-        for model_name in ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"]:
+        for model_name in ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite"]:
             try:
                 model = genai.GenerativeModel(model_name=model_name)
-                response = model.generate_content(gemini_prompt)
+                response = await model.generate_content_async(gemini_prompt, request_options={"timeout": 30})
                 text_value = (response.text or "").strip()
                 if text_value:
                     advice = text_value
@@ -1086,7 +1089,7 @@ async def net_payroll_node(state: OrchestratorState) -> OrchestratorState:
 
 async def fallback_node(state: OrchestratorState) -> OrchestratorState:
     data_context = await build_fallback_data_context(state)
-    gemini_reply = try_gemini_fallback(
+    gemini_reply = await try_gemini_fallback(
         state["message"], state["context"], state["schema"], state.get("history"), data_context
     )
     return {

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Gizlilik (taslak) — Finva", robots
 const SECTIONS = [
   ["Hangi veriler tutulur", "E-posta, ad soyad, şifrenin geri çevrilemeyen özeti ve senin girdiğin finansal kayıtlar, sohbet mesajları ile bildirimler."],
   ["Banka bağlantısı", "Finva bankalara bağlanmaz; banka veya kart şifresi, kart numarası istemez."],
-  ["Yapay zekâ sağlayıcısı", "Yapay zekâ anahtarı tanımlıysa, açık uçlu sorular ve yanıt için gereken kayıtlar Google Gemini servisine gönderilebilir. Anahtar yoksa hiçbir veri dışarı gitmez."],
+  ["Yapay zekâ sağlayıcısı", "Yapay zekâ anahtarı tanımlıysa, açık uçlu sorun ve ilgili kayıtların Google Gemini servisine gönderilir; genel sorularda tablolarındaki son kayıtlar da buna dahildir. Anahtar yoksa hiçbir veri dışarı gitmez."],
   ["Çerezler", "Yalnızca oturum çerezleri kullanılır. Reklam veya izleme çerezi yoktur."],
   ["Hakların", "Ayarlar sayfasından bütün verini indirebilir veya hesabını kalıcı olarak silebilirsin."],
 ];

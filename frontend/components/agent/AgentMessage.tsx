@@ -43,6 +43,11 @@ const SOURCE_LABELS: Record<string, string> = {
   personel: "Personel",
 };
 
+/** Model **kalin** isareti kullanir; yalnizca onu cevirir, HTML eklenmez. */
+function withBold(text: string) {
+  return text.split(/\*\*([^*\n]+)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
 export function AgentMessage({ message, onApprovalResolved }: AgentMessageProps) {
   return (
     <div key={message.id} className={cn("flex gap-2", message.role === "user" ? "flex-row-reverse" : "flex-row")}>
@@ -60,7 +65,7 @@ export function AgentMessage({ message, onApprovalResolved }: AgentMessageProps)
             : "rounded-tl-sm border border-surface-border bg-white/5 text-white",
         )}
       >
-        <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
+        <p className="whitespace-pre-wrap leading-relaxed">{withBold(message.content)}</p>
         {message.sources?.length ? <p className="mt-2 text-xs text-surface-muted">Kaynak: {message.sources.map((source) => SOURCE_LABELS[source] ?? source).join(", ")}</p> : null}
         {message.metadata?.approval ? (
           <ApprovalCard approval={message.metadata.approval} onResolved={onApprovalResolved} />
