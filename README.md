@@ -33,6 +33,7 @@ All screenshots show built-in demo data.
   of upcoming card, loan and subscription payments
 - Optionally post a movement to a bank balance or card debt; pay a card from an account
 - One-click suggestions for monthly entries, and CSV export
+- In-app reminders 5 days before a card due date and 3 days before a loan instalment
 - Balance, spending, subscription and due-date questions are answered without an AI key
 - Personal and company workspaces with selectable modules
 - User-defined tables and columns

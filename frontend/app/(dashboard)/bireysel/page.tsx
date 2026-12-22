@@ -230,7 +230,7 @@ export default function BireyselDashboardPage() {
               ? `Gelirin ${formatPct(tasarruf_orani)} · taksit ${money(aylik_taksit_toplami)}`
               : borc_gelir_orani > 0 ? `Taksit ${money(aylik_taksit_toplami)}` : "Bu ay gelir girilmedi"
           }
-          title="Ay sonu tahmini"
+          title="Taksitler sonrası kalan"
           value={money(net_tasarruf)}
         />
       </div>
@@ -245,7 +245,9 @@ export default function BireyselDashboardPage() {
             {yaklasan.slice(0, 6).map((odeme, i) => (
               <li
                 className={`flex items-center justify-between gap-3 rounded-lg border p-3 ${
-                  odeme.kalan_gun <= 5
+                  odeme.tip === "kesim"
+                    ? "border-gray-700 bg-gray-800/50"
+                    : odeme.kalan_gun <= 5
                     ? "border-red-500/20 bg-red-500/10"
                     : odeme.kalan_gun <= 14
                       ? "border-amber-500/20 bg-amber-500/10"

@@ -32,7 +32,7 @@ export default function DashboardLayout({
   return (
     <div className="flex min-h-screen bg-surface">
       <div className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[280px] lg:shrink-0">
-        <Sidebar className="w-full" />
+        <Sidebar className="w-full" onOpenChat={() => setChatOpen(true)} />
       </div>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
@@ -84,18 +84,8 @@ export default function DashboardLayout({
           </button>
         </div>
 
-        <main className="min-w-0 flex-1 overflow-auto pb-24 scrollbar-thin 2xl:pb-0">{children}</main>
+        <main className="min-w-0 flex-1 overflow-auto scrollbar-thin">{children}</main>
       </div>
-
-      {!chatOpen && (
-        <button
-          className="fixed bottom-5 right-5 z-30 hidden items-center gap-2 rounded-full bg-finva-600 px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-finva-700 lg:flex 2xl:hidden"
-          onClick={() => setChatOpen(true)}
-          type="button"
-        >
-          <Sparkles className="h-4 w-4" /> Ajan
-        </button>
-      )}
 
       {chatOpen && <div aria-hidden className="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm 2xl:hidden" onClick={() => setChatOpen(false)} />}
 

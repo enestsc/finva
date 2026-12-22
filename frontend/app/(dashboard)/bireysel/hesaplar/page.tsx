@@ -116,14 +116,16 @@ export default function HesaplarPage() {
           <ul>
             {yaklasan.map((item, index) => (
               <li className="flex flex-wrap items-center gap-3 border-b border-gray-800/60 px-5 py-2.5 text-sm" key={index}>
-                <span className="w-16 font-semibold text-white">{shortDate(item.tarih)}</span>
+                <span className="w-16 font-semibold text-white sm:w-24 sm:whitespace-nowrap">{shortDate(item.tarih)}</span>
                 <span className="hidden w-28 text-xs text-gray-400 sm:inline">{PAYMENT_LABELS[item.tip]}</span>
-                <span className="min-w-0 flex-1 truncate text-gray-200">
+                <span className="min-w-0 flex-1 text-gray-200 sm:truncate">
                   {item.ad}
-                  <span className="block text-xs text-gray-400 sm:hidden">{PAYMENT_LABELS[item.tip]}</span>
+                  <span className="block text-xs text-gray-400 sm:hidden">
+                    {PAYMENT_LABELS[item.tip]} · <span className={item.kalan_gun <= 5 ? "text-red-400" : ""}>{daysLeft(item.kalan_gun)}</span>
+                  </span>
                 </span>
                 <span className={`hidden text-xs sm:inline ${item.kalan_gun <= 5 ? "text-red-400" : "text-gray-400"}`}>{daysLeft(item.kalan_gun)}</span>
-                <span className="w-20 text-right font-semibold text-white sm:w-28">{item.tip === "kesim" ? "—" : money(item.tutar)}</span>
+                <span className="whitespace-nowrap text-right font-semibold text-white sm:w-28">{item.tip === "kesim" ? "—" : money(item.tutar)}</span>
               </li>
             ))}
           </ul>

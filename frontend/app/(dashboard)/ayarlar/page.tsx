@@ -2,7 +2,6 @@
 
 import { useAuthStore } from "@/lib/store";
 import { authApi } from "@/lib/api";
-import { useRouter } from "next/navigation";
 import { Settings, User, Bell, LogOut, Shield, ChevronRight } from "lucide-react";
 
 const MODULE_LABELS: Record<string, string> = {
@@ -17,8 +16,8 @@ const MODULE_LABELS: Record<string, string> = {
 
 // backend/app/tasks/notifications.py ile ayni kalmali.
 const PERSONAL_REMINDERS = [
-  { label: "Kredi kartı son ödeme", desc: "Son ödeme gününe 5 gün kala (günde bir kontrol edilir)" },
-  { label: "Kredi taksiti", desc: "Ödeme gününe 3 gün kala (günde bir kontrol edilir)" },
+  { label: "Kredi kartı son ödeme", desc: "Son ödeme gününe 5 gün kala (uygulama açılışında ve günde bir kontrol edilir)" },
+  { label: "Kredi taksiti", desc: "Ödeme gününe 3 gün kala (uygulama açılışında ve günde bir kontrol edilir)" },
 ];
 const COMPANY_REMINDERS = [
   { label: "Gecikmiş tahsilat", desc: "Vadesi geçen fatura olduğunda" },
@@ -27,14 +26,13 @@ const COMPANY_REMINDERS = [
 
 export default function AyarlarPage() {
   const { user, workspace, logout } = useAuthStore();
-  const router = useRouter();
 
   const handleLogout = async () => {
     try {
       await authApi.logout();
     } finally {
       logout();
-      router.push("/login");
+      window.location.assign("/login");
     }
   };
 

@@ -424,7 +424,7 @@ async def setup_onboarding(
             "user_id": user_id,
             "ws_id": str(workspace.id),
             "title": "Finva'ya Hoş Geldiniz! 🎉",
-            "body": "Ajanınız hazır. Sağ panelden finansal sorularınızı sorabilirsiniz.",
+            "body": "Ajanınız hazır. Ajan panelinden finansal sorularınızı sorabilirsiniz.",
         }
     )
 

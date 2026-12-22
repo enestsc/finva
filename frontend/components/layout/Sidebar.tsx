@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 
 interface SidebarProps {
   className?: string;
+  /** Verilirse (dar masaustu) sohbeti acan dugme gosterilir. */
+  onOpenChat?: () => void;
 }
 
 const BIREYSEL_NAV = [
@@ -48,7 +50,7 @@ const SIRKET_NAV = [
   { href: "/sirket/sabit-giderler", icon: Package, label: "Sabit Giderler" },
 ];
 
-export function Sidebar({ className }: SidebarProps) {
+export function Sidebar({ className, onOpenChat }: SidebarProps) {
   const pathname = usePathname();
   const { user, workspace, logout } = useAuthStore();
   const { notifications, unreadCount, setNotifications, markAsRead, markAllAsRead } = useNotificationStore();
@@ -119,6 +121,18 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         ) : null}
       </div>
+
+      {onOpenChat && (
+        <div className="px-3 pt-3 2xl:hidden">
+          <button
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-finva-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-finva-700"
+            onClick={onOpenChat}
+            type="button"
+          >
+            <Sparkles className="h-4 w-4" /> Ajan
+          </button>
+        </div>
+      )}
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 scrollbar-thin">
         {navItems.map((item) => {

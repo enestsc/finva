@@ -49,11 +49,19 @@ export default function ButcePage() {
 
   const { data: rowsData } = useQuery({
     queryKey: ["rows", gelirGiderTable?.id],
-    queryFn: () => tablesApi.getRows(gelirGiderTable!.id, { limit: 200 }),
+    queryFn: async () => {
+      // Sunucu sayfa basina en fazla 200 satir verir; toplamlar icin hepsi gerekir.
+      const first = await tablesApi.getRows(gelirGiderTable!.id, { limit: 200 });
+      for (let page = 2; page <= first.pages; page++) {
+        first.rows.push(...(await tablesApi.getRows(gelirGiderTable!.id, { limit: 200, page })).rows);
+      }
+      return first;
+    },
     enabled: !!gelirGiderTable?.id,
   });
 
   const [editRow, setEditRow] = useState<any>(null);
+  const [month, setMonth] = useState(() => new Date().toLocaleDateString("sv-SE").slice(0, 7));
 
   const deleteRowMutation = useMutation({
     mutationFn: (rowId: string) => tablesApi.deleteRow(gelirGiderTable!.id, rowId),
@@ -62,8 +70,8 @@ export default function ButcePage() {
     },
   });
 
-  // En yeni kayit ustte.
-  const rows = [...(rowsData?.rows || [])].sort((a: any, z: any) => String(z.data.tarih ?? "").localeCompare(String(a.data.tarih ?? "")));
+  // Secili ayin kayitlari, en yeni ustte.
+  const rows = (rowsData?.rows || []).filter((r: any) => String(r.data.tarih ?? "").startsWith(month)).sort((a: any, z: any) => String(z.data.tarih ?? "").localeCompare(String(a.data.tarih ?? "")));
   const gelirler = rows.filter((r: any) => r.data.tur === "Gelir");
   const giderler = rows.filter((r: any) => r.data.tur === "Gider");
   const toplamGelir = gelirler.reduce((s: number, r: any) => s + (parseFloat(r.data.tutar) || 0), 0);
@@ -103,14 +111,22 @@ export default function ButcePage() {
 
   return (
     <div className="p-6 space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <Wallet className="w-6 h-6 text-amber-400" />
             Kişisel Bütçe
           </h1>
-          <p className="text-sm text-gray-400 mt-1">{rows.length} kayıt</p>
+          <p className="text-sm text-gray-400 mt-1">Bu ayda {rows.length} kayıt</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            aria-label="Ay"
+            className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white [color-scheme:dark]"
+            onChange={(e) => e.target.value && setMonth(e.target.value)}
+            type="month"
+            value={month}
+          />
         <button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-500 transition-colors"
@@ -118,6 +134,7 @@ export default function ButcePage() {
           <Plus className="w-4 h-4" />
           Kayıt Ekle
         </button>
+        </div>
       </div>
 
       {/* Özet Kartlar */}

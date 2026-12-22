@@ -148,6 +148,12 @@ export function RowModal({ table, row, title, defaults, hidden = [], onClose }: 
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
         <Dialog.Content
           aria-describedby={undefined}
+          // Disari tiklamak yarim formu silmesin; Esc, X ve Iptal kapatir.
+          onInteractOutside={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).querySelector<HTMLElement>("form input, form select")?.focus();
+          }}
           className="fixed left-1/2 top-1/2 z-50 max-h-[92vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-2xl"
         >
         <div className="mb-5 flex items-center justify-between">
