@@ -104,7 +104,7 @@ async def register(
     return AuthResponse(
         user=UserResponse.model_validate(user),
         workspace=None,
-        message="Kayıt başarılı. Onboarding'e yönlendiriliyorsunuz.",
+        message="Kayıt başarılı. Kuruluma yönlendiriliyorsun.",
     )
 
 

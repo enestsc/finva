@@ -12,7 +12,7 @@ import { useAuthStore } from "@/lib/store";
 
 const registerSchema = z.object({
   full_name: z.string().min(2, "İsim en az 2 karakter olmalıdır").max(100),
-  email: z.string().email("Geçerli bir email adresi girin"),
+  email: z.string().email("Geçerli bir email adresi gir"),
   password: z
     .string()
     .min(8, "En az 8 karakter")

@@ -51,6 +51,12 @@ def next_monthly_date(day: Any, today: date) -> Optional[date]:
     return candidate
 
 
+def due_within(day: Any, today: date, days: int = 7) -> Optional[date]:
+    """Aylik odemenin onumuzdeki `days` gundeki tarihi; ay sonunu dogru atlar."""
+    due = next_monthly_date(day, today)
+    return due if due and (due - today).days <= days else None
+
+
 def _expenses(rows: List[Dict[str, Any]], year: int, month: int) -> List[Dict[str, Any]]:
     result = []
     for row in rows:

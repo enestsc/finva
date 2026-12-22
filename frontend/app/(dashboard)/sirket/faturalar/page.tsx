@@ -196,7 +196,7 @@ export default function FaturalarPage() {
         </button>
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="space-y-4">
         <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-2">
@@ -239,7 +239,7 @@ export default function FaturalarPage() {
             <h2 className="text-sm font-semibold text-white">Müşteri risk analizi</h2>
           </div>
           {highRiskCustomers.length > 0 ? (
-            <div className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-3">
               {highRiskCustomers.map((item) => (
                 <div key={item.musteri} className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                   <div className="flex items-start justify-between gap-3">

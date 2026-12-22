@@ -351,7 +351,7 @@ async def cashflow_projection(
         projection["oneri"] = (
             f"{date.fromisoformat(str(projection['min_bakiye']['tarih'])):%d.%m.%Y} tarihinde "
             f"₺{abs(projection['min_bakiye']['kumulatif']):,.0f}".replace(",", ".") + " açık riski var. "
-            "Tahsilatları hızlandırın veya ödeme takvimini gözden geçirin."
+            "Tahsilatları hızlandır veya ödeme takvimini gözden geçir."
         )
     else:
         projection["oneri"] = "Seçilen dönemde kritik nakit açığı riski görünmüyor."

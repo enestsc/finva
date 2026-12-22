@@ -12,12 +12,12 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Finva — kişisel ve işletme finansı takibi",
   description:
-    "Harcama, banka, kart, yatırım ve işletme nakit akışını tek yerde takip edin.",
+    "Harcama, banka, kart, yatırım ve işletme nakit akışını tek yerde takip et.",
   keywords: ["finans", "yapay zeka", "butce", "yatirim", "borc yonetimi", "nakit akisi"],
   authors: [{ name: "Finva Team" }],
   openGraph: {
     title: "Finva — kişisel ve işletme finansı takibi",
-    description: "Kişisel ve işletme finansını tek yerde takip edin.",
+    description: "Kişisel ve işletme finansını tek yerde takip et.",
     type: "website",
   },
   icons: {

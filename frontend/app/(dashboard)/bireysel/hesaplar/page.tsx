@@ -196,7 +196,7 @@ export default function HesaplarPage() {
                     <dd className="text-right text-white">{shortDate(status?.kesim_tarihi)}</dd>
                     <dt className="text-gray-400">Son ödeme</dt>
                     <dd className="text-right text-white">
-                      {status?.son_odeme ? shortDate(status.son_odeme) : "Son ödeme gününü girin"} <span className="text-xs text-gray-400">{daysLeft(status?.kalan_gun ?? null)}</span>
+                      {status?.son_odeme ? shortDate(status.son_odeme) : "Son ödeme gününü gir"} <span className="text-xs text-gray-400">{daysLeft(status?.kalan_gun ?? null)}</span>
                     </dd>
                   </dl>
                   {paying?.cardId === row.id ? (

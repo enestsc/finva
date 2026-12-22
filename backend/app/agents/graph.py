@@ -520,7 +520,7 @@ async def handle_write_intent(state: OrchestratorState) -> AgentResult:
     return AgentResult(
         content=(
             "Write isteginizi anladim ama hangi kaydi degistirecegimi netlestiremedim. "
-            "Lütfen kayıt adını veya fatura numarasını daha açık yazar mısınız?"
+            "Lütfen kayıt adını veya fatura numarasını daha açık yazar mısın?"
         ),
         sources=[],
         tool_name="request_approval_tool",
@@ -552,10 +552,10 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
         operational_total = total_net + total_fixed
         return AgentResult(
             content=(
-                "Bu sirket workspace'inde kredi veya kredi kartı borcu kaydı görünmüyor. "
-                f"Ancak aylik operasyonel yukumlulugunuz yaklasik {format_currency(operational_total)}: "
-                f"net maas odemesi {format_currency(total_net)} ve aktif sabit giderler {format_currency(total_fixed)}. "
-                f"Aktif personel sayisi {active_people}."
+                "Bu şirket çalışma alanında kredi veya kredi kartı borcu kaydı görünmüyor. "
+                f"Ancak aylık operasyonel yükümlülüğün yaklaşık {format_currency(operational_total)}: "
+                f"net maaş ödemesi {format_currency(total_net)} ve aktif sabit giderler {format_currency(total_fixed)}. "
+                f"Aktif personel sayısı {active_people}."
             ),
             sources=["personel", "sabit_giderler"],
             tool_name="sql_query_tool",
@@ -567,7 +567,7 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
         return AgentResult(
             content=(
                 "Bu soruyu cevaplamak için aktif kredi veya kredi kartı verisi bulamadım. "
-                "Veri geldikten sonra toplam borcunuzu net hesaplayabilirim."
+                "Veri geldikten sonra toplam borcunu net hesaplayabilirim."
             ),
             sources=["krediler", "kredi_kartlari"],
             tool_name="sql_query_tool",
@@ -587,8 +587,8 @@ async def handle_total_debt(state: OrchestratorState) -> AgentResult:
             card_count += 1
     return AgentResult(
         content=(
-            f"Aktif kredi ve kart verilerinize gore toplam borcunuz {format_currency(total)}. "
-            f"{active_loans} aktif kredi ve bakiyesi olan {card_count} kredi karti kaydi bulundu."
+            f"Aktif kredi ve kart verilerine göre toplam borcun {format_currency(total)}. "
+            f"{active_loans} aktif kredi ve bakiyesi olan {card_count} kredi kartı kaydı bulundu."
         ),
         sources=["krediler", "kredi_kartlari"],
         tool_name="sql_query_tool",
@@ -926,13 +926,13 @@ async def handle_cashflow_advice(state: OrchestratorState) -> AgentResult:
     projection = payload["projection"]
     min_point = projection.get("min_bakiye") or {"tarih": date.today().isoformat(), "kumulatif": 0.0}
     top_overdues = sorted(payload["overdue_items"], key=lambda row: row["tutar"], reverse=True)[:2]
-    overdue_hint = ", ".join(f"{row['musteri']} {format_currency(row['tutar'])}" for row in top_overdues) or "gecikmis tahsilat bulunmuyor"
+    overdue_hint = ", ".join(f"{row['musteri']} {format_currency(row['tutar'])}" for row in top_overdues) or "gecikmiş tahsilat bulunmuyor"
     content = (
-        f"Nakit aciginiz kritik esikte; en dusuk nokta {format_short_date(str(min_point['tarih']))} tarihinde {format_currency(float(min_point['kumulatif']))}. "
-        f"Bu tabloda ilk baski maas odemeleri {format_currency(payload['payroll_total'])} ve aktif sabit giderler {format_currency(payload['fixed_total'])}. "
-        f"Gecikmis tahsilatlarin toplami {format_currency(payload['overdue_total'])}; once {overdue_hint} tahsilatini hizlandirin. "
-        "Ikinci olarak 7-10 gun icinde zorunlu olmayan giderleri erteleyin veya parcali odeyin. "
-        "Ucuncu olarak maas, SGK ve buyuk gider cikislarini tahsilat tarihleriyle yeniden takvimleyin; gerekirse kisa vadeli tahsilat avansi veya limit tamponu olusturun."
+        f"Nakit açığın kritik eşikte; en düşük nokta {format_short_date(str(min_point['tarih']))} tarihinde {format_currency(float(min_point['kumulatif']))}. "
+        f"Bu tabloda ilk baskı maaş ödemeleri {format_currency(payload['payroll_total'])} ve aktif sabit giderler {format_currency(payload['fixed_total'])}. "
+        f"Gecikmiş tahsilatların toplamı {format_currency(payload['overdue_total'])}; önce {overdue_hint} tahsilatını hızlandır. "
+        "İkinci olarak 7-10 gün içinde zorunlu olmayan giderleri ertele veya parçalı öde. "
+        "Üçüncü olarak maaş, SGK ve büyük gider çıkışlarını tahsilat tarihleriyle yeniden takvimle; gerekirse kısa vadeli tahsilat avansı veya limit tamponu oluştur."
     )
     return AgentResult(content=content, sources=["faturalar", "sabit_giderler", "personel", "nakit_akisi"], tool_name="business_analysis_tool")
 
@@ -1093,7 +1093,7 @@ async def fallback_node(state: OrchestratorState) -> OrchestratorState:
         "result": AgentResult(
             content=gemini_reply or (
                 "Bu konuda veri bulunamadi veya yanit uretilemedi. "
-                "Toplam borc, portfoy getirisi, gecikmis faturalar, nakit akisi, personel maaslari ve gider kategorilerini sorabilirsiniz."
+                "Toplam borç, portföy getirisi, gecikmiş faturalar, nakit akışı, personel maaşları ve gider kategorilerini sorabilirsin."
             ),
             sources=[],
             tool_name="gemini_orchestrator" if gemini_reply else "orchestrator",

@@ -103,6 +103,7 @@ export default function NakitAkisiPage() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[2fr_1fr]">
+        <div className="space-y-4">
         <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
           <h2 className="mb-4 text-sm font-semibold text-white">Projeksiyon eğrisi</h2>
           {projectionQuery.isLoading || !projectionQuery.data ? (
@@ -137,6 +138,23 @@ export default function NakitAkisiPage() {
           )}
         </div>
 
+          <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
+            <h2 className="mb-4 text-sm font-semibold text-white">Negatif günler</h2>
+            {negativeDays.length > 0 ? (
+              <div className="grid gap-2 sm:grid-cols-4">
+                {negativeDays.slice(0, 4).map((day) => (
+                  <div key={day.tarih} className="rounded-xl border border-red-500/20 bg-red-500/10 p-3">
+                    <p className="text-sm font-medium text-white">{formatShortDate(day.tarih)}</p>
+                    <p className="mt-1 text-xs text-red-300">{formatCurrency(day.kumulatif)}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-sm text-gray-400">Seçilen dönemde negatif bakiye görünmüyor.</div>
+            )}
+          </div>
+        </div>
+
         <div className="space-y-4">
           <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
             <h2 className="mb-4 text-sm font-semibold text-white">Özet</h2>
@@ -167,22 +185,6 @@ export default function NakitAkisiPage() {
                 {projectionQuery.data.oneri}
               </div>
             ) : null}
-          </div>
-
-          <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
-            <h2 className="mb-4 text-sm font-semibold text-white">Negatif günler</h2>
-            {negativeDays.length > 0 ? (
-              <div className="space-y-2">
-                {negativeDays.slice(0, 4).map((day) => (
-                  <div key={day.tarih} className="rounded-xl border border-red-500/20 bg-red-500/10 p-3">
-                    <p className="text-sm font-medium text-white">{formatShortDate(day.tarih)}</p>
-                    <p className="mt-1 text-xs text-red-300">{formatCurrency(day.kumulatif)}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-sm text-gray-400">Seçilen dönemde negatif bakiye görünmüyor.</div>
-            )}
           </div>
         </div>
       </div>

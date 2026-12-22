@@ -90,7 +90,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             if current > limit:
                 return JSONResponse(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={"detail": "Çok fazla istek gönderildi. Lütfen bekleyin."},
+                    content={"detail": "Çok fazla istek gönderildi. Lütfen bekle."},
                     headers={"Retry-After": str(self.WINDOW)},
                 )
         except Exception:

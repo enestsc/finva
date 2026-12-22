@@ -15,7 +15,7 @@ async def get_current_user_id(
     if not access_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Oturum bulunamadı. Lütfen giriş yapın.",
+            detail="Oturum bulunamadı. Lütfen giriş yap.",
         )
     payload = verify_token(access_token)
     return payload["sub"]

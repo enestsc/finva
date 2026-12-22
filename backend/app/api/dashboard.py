@@ -5,7 +5,7 @@ GET /api/dashboard/bireysel -> Bireysel kullanici ozet metrikleri
 GET /api/dashboard/sirket   -> Sirket ozet metrikleri
 """
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.tools.finance_calc import card_status, local_today, month_summary
+from app.tools.finance_calc import card_status, local_today, month_summary, due_within
 from app.tools.portfolio_math import calculate_maas
 from app.middleware.rls import get_current_user_id, set_rls_context
 
@@ -297,23 +297,18 @@ async def sirket_dashboard(
                 FROM user_rows
                 WHERE table_id = :tid AND is_deleted = FALSE
                 AND data->>'durum' = 'Aktif'
-                AND (data->>'odeme_gunu')::int BETWEEN :today_day AND :week_end
-                ORDER BY (data->>'odeme_gunu')::int ASC
-                LIMIT 5
                 """
             ),
-            {
-                "tid": sabit_id,
-                "today_day": local_today().day,
-                "week_end": min(local_today().day + 7, 31),
-            },
+            {"tid": sabit_id},
         )
-        for row in hafta_rows.fetchall():
+        today = local_today()
+        due_rows = [(due_within(row[2], today), row) for row in hafta_rows.fetchall()]
+        for _, row in sorted((item for item in due_rows if item[0]), key=lambda item: item[0])[:5]:
             response["bu_hafta_odemeler"].append(
                 {
                     "gider_adi": row[0],
                     "tutar": float(row[1] or 0),
-                    "odeme_gunu": row[2],
+                    "odeme_gunu": int(float(row[2])),
                     "kategori": "Sabit Gider",
                 }
             )
@@ -337,10 +332,8 @@ async def sirket_dashboard(
             toplam_personel += calculate_maas(float(row[1] or 0))["toplam_isveren_maliyeti"]
 
         response["aylik_gider_toplami"] += toplam_personel
-        # Maas ayin 1'inde odenir: yalnizca onumuzdeki 7 gune denk geliyorsa listele.
-        today = local_today()
-        next_payday = today if today.day == 1 else (today.replace(day=1) + timedelta(days=32)).replace(day=1)
-        if toplam_personel > 0 and (next_payday - today).days <= 7:
+        # Maas ayin 1'inde odenir.
+        if toplam_personel > 0 and due_within(1, local_today()):
             response["bu_hafta_odemeler"].append(
                 {
                     "gider_adi": "Personel maliyeti",

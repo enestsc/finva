@@ -172,7 +172,7 @@ async def agent_socket(websocket: WebSocket, workspace_id: str) -> None:
             if not content:
                 continue
             if not await allow_agent_query(user_id):
-                await safe_send_json(websocket, {"type": "error", "message": "Cok fazla soru gonderildi. Bir dakika bekleyin."})
+                await safe_send_json(websocket, {"type": "error", "message": "Çok fazla soru gönderildi. Bir dakika bekle."})
                 continue
 
             user_event = {
