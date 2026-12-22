@@ -3,7 +3,7 @@ SQLAlchemy User modeli
 """
 
 import uuid
-from sqlalchemy import Boolean, Text, TIMESTAMP
+from sqlalchemy import Boolean, Integer, Text, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import text
@@ -30,3 +30,4 @@ class User(Base):
     )
     last_login_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="TRUE")
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

@@ -97,7 +97,7 @@ async def register(
         user_id=str(user.id),
         email=user.email,
     )
-    refresh_token = create_refresh_token(user_id=str(user.id))
+    refresh_token = create_refresh_token(user_id=str(user.id), version=user.token_version or 0)
 
     set_auth_cookies(response, access_token, refresh_token)
 
@@ -150,7 +150,7 @@ async def login(
         category=workspace.category if workspace else None,
         active_modules=workspace.active_modules if workspace else [],
     )
-    refresh_token = create_refresh_token(user_id=str(user.id))
+    refresh_token = create_refresh_token(user_id=str(user.id), version=user.token_version or 0)
 
     set_auth_cookies(response, access_token, refresh_token)
 
@@ -190,6 +190,8 @@ async def refresh_token(
     user = result.scalar_one_or_none()
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Kullanıcı bulunamadı.")
+    if payload.get("ver", 0) != user.token_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Oturum sona erdi.")
 
     await set_rls_context(str(user.id), db)
     ws_result = await db.execute(select(Workspace).where(Workspace.user_id == user.id))

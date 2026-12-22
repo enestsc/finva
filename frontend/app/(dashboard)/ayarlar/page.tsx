@@ -2,6 +2,7 @@
 
 import { useAuthStore } from "@/lib/store";
 import { authApi } from "@/lib/api";
+import { AccountSecurity } from "@/components/settings/AccountSecurity";
 import { Settings, User, Bell, LogOut, Shield, ChevronRight } from "lucide-react";
 
 const MODULE_LABELS: Record<string, string> = {
@@ -109,6 +110,8 @@ export default function AyarlarPage() {
           ))}
         </ul>
       </div>
+
+      <AccountSecurity />
 
       {/* Çıkış Yap */}
       <button

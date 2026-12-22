@@ -236,6 +236,19 @@ export const authApi = {
   logout: () => apiFetch("/api/auth/logout", { method: "POST" }),
   refresh: () => apiFetch("/api/auth/refresh", { method: "POST" }),
   me: () => apiFetch("/api/auth/me"),
+  changePassword: (current_password: string, new_password: string) =>
+    apiFetch<{ message: string }>("/api/auth/password", { method: "POST", body: JSON.stringify({ current_password, new_password }) }),
+  deleteAccount: (password: string) =>
+    apiFetch("/api/auth/delete-account", { method: "POST", body: JSON.stringify({ password, confirm: true }) }),
+  exportData: async () => {
+    const response = await fetchWithSession("/api/auth/export");
+    if (!response.ok) throw new Error("Veriler indirilemedi.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = "finva-verilerim.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  },
 };
 
 export const onboardingApi = {

@@ -14,7 +14,7 @@ from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.api import auth, onboarding
 
 # Router'lar — Phase 1 / 2 / 3
-from app.api import agent, approvals, company, dashboard, finance, notifications, tables, tools_api
+from app.api import account, agent, approvals, company, dashboard, finance, notifications, tables, tools_api
 
 
 async def warn_if_rls_bypassed() -> None:
@@ -66,6 +66,7 @@ app.add_middleware(
 
 # ─── Router'lar ────────────────────────────────────────────────────────────────
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(account.router, prefix="/api/auth", tags=["account"])
 app.include_router(onboarding.router, prefix="/api/onboarding", tags=["onboarding"])
 
 # Phase 1 Router'ları

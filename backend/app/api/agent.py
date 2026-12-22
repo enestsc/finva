@@ -24,6 +24,12 @@ router = APIRouter()
 SESSION_HISTORY: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
 
+def forget_user(user_id: str) -> None:
+    """Hesap silinince bellekteki sohbet gecmisi de silinir."""
+    for key in [k for k in SESSION_HISTORY if k.startswith(f"{user_id}:")]:
+        SESSION_HISTORY.pop(key, None)
+
+
 def extract_cookie_token(cookie_header: Optional[str]) -> Optional[str]:
     if not cookie_header:
         return None

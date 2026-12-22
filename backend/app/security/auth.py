@@ -83,13 +83,14 @@ def create_access_token(
     return jwt.encode(payload, _get_private_key(), algorithm=ALGORITHM)
 
 
-def create_refresh_token(user_id: str) -> str:
+def create_refresh_token(user_id: str, version: int = 0) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
         "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         "iat": now,
         "type": "refresh",
+        "ver": version,
         "jti": str(uuid4()),
     }
     return jwt.encode(payload, _get_private_key(), algorithm=ALGORITHM)
