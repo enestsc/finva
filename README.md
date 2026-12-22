@@ -101,6 +101,18 @@ version (without migration 005 every sign-in fails):
 
 Compose ports listen on `127.0.0.1` only and use development passwords.
 
+### Free hosting (Vercel + Render + Supabase)
+
+1. **Supabase:** create a project with the Data API turned off; copy the *Session pooler* connection string.
+2. **Render:** New > Blueprint > this repository (`render.yaml`). Paste that string (with the database
+   password in it) as `DATABASE_DIRECT_URL` and an RS256 private key as `JWT_SECRET_KEY`.
+   Migrations and the restricted role are set up on start. Add `GEMINI_API_KEY` later if you want free-form questions.
+3. **Vercel:** set `BACKEND_URL=https://<service>.onrender.com` and
+   `NEXT_PUBLIC_WS_URL=wss://<service>.onrender.com`, then redeploy.
+
+The free service sleeps after 15 idle minutes (the first request then takes about a minute), and Supabase
+pauses free projects after a week of little use.
+
 ## Tests
 
 With the stack running:

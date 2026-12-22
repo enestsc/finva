@@ -226,18 +226,19 @@ def run_in_new_loop(coroutine):
     return asyncio.run(_main())
 
 
+async def run_daily_check() -> dict:
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(text("SELECT id, user_id, category FROM list_workspaces_for_jobs()"))
+        workspaces = result.fetchall()
+    created: List[str] = []
+    for row in workspaces:
+        created.extend(await evaluate_workspace_rules(str(row[1]), str(row[0]), str(row[2] or "")))
+    return {"status": "ok", "created": created, "count": len(created)}
+
+
 @celery_app.task(name="finva.notifications.daily_check")
 def daily_notification_check() -> dict:
-    async def _run() -> dict:
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(text("SELECT id, user_id, category FROM list_workspaces_for_jobs()"))
-            workspaces = result.fetchall()
-        created: List[str] = []
-        for row in workspaces:
-            created.extend(await evaluate_workspace_rules(str(row[1]), str(row[0]), str(row[2] or "")))
-        return {"status": "ok", "created": created, "count": len(created)}
-
-    return run_in_new_loop(_run())
+    return run_in_new_loop(run_daily_check())
 
 
 @celery_app.task(name="finva.notifications.seed_demo")

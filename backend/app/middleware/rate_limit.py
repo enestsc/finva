@@ -1,4 +1,5 @@
 import hashlib
+import logging
 
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
@@ -62,6 +63,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         path = request.url.path
+
+        if settings.LOG_FORWARDED_FOR and path.startswith("/api/auth"):
+            logging.getLogger("uvicorn.error").info(
+                "forwarded-for: %s", request.headers.get("x-forwarded-for", "")
+            )
 
         # Rate limit key ve limit belirleme
         # Only credential-changing POSTs get the strict limit; /me and /ws-token

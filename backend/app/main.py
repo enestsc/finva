@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from fastapi import FastAPI
@@ -31,14 +32,29 @@ async def warn_if_rls_bypassed() -> None:
         logger.exception("Could not check the database role")
 
 
+async def run_jobs_periodically() -> None:
+    """Ayri worker'i olmayan barinmada (ucretsiz plan) hatirlatmalari web sureci uretir."""
+    from app.tasks.notifications import run_daily_check
+
+    while True:
+        try:
+            await run_daily_check()
+        except Exception:
+            logger.exception("Reminder check failed")
+        await asyncio.sleep(6 * 60 * 60)  # ayni bildirim ayni gun tekrar eklenmez
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Uygulama başlangıç ve kapanış hook'ları."""
     # Startup
     print(f"🚀 Finva Backend başlatılıyor... [{settings.ENVIRONMENT}]")
     await warn_if_rls_bypassed()
+    jobs = asyncio.create_task(run_jobs_periodically()) if settings.RUN_JOBS_IN_WEB else None
     yield
     # Shutdown
+    if jobs:
+        jobs.cancel()
     print("👋 Finva Backend kapatılıyor...")
 
 

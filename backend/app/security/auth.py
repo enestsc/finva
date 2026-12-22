@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import (
     load_der_private_key,
     load_der_public_key,
+    load_pem_private_key,
 )
 from fastapi import HTTPException, status
 from jose import JWTError, jwt
@@ -58,7 +59,11 @@ def _get_private_key() -> str:
 def _get_public_key() -> str:
     key = settings.JWT_PUBLIC_KEY
     if not key:
-        raise ValueError("JWT_PUBLIC_KEY ayarlanmamis!")
+        private = load_pem_private_key(_get_private_key().encode(), password=None)
+        return private.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("utf-8")
     return _normalize_key(key, "-----BEGIN PUBLIC KEY-----", "-----END PUBLIC KEY-----")
 
 

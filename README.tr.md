@@ -103,6 +103,18 @@ backend sürümünden **önce** çalıştırın (005 migration'ı olmadan hiçbi
 
 Compose portları yalnızca `127.0.0.1` üzerinde açılır ve geliştirme parolaları kullanır.
 
+### Ücretsiz barındırma (Vercel + Render + Supabase)
+
+1. **Supabase:** Data API kapalı bir proje açın; *Session pooler* bağlantı adresini kopyalayın.
+2. **Render:** New > Blueprint > bu depo (`render.yaml`). O adresi (içinde veritabanı parolasıyla)
+   `DATABASE_DIRECT_URL`, bir RS256 özel anahtarını da `JWT_SECRET_KEY` olarak yapıştırın.
+   Migration'lar ve kısıtlı rol açılışta hazırlanır. Serbest sorular için sonradan `GEMINI_API_KEY` ekleyin.
+3. **Vercel:** `BACKEND_URL=https://<servis>.onrender.com` ve
+   `NEXT_PUBLIC_WS_URL=wss://<servis>.onrender.com` ayarlayıp yeniden yayınlayın.
+
+Ücretsiz servis 15 dakika boş kalınca uyur (ilk istek yaklaşık bir dakika sürer); Supabase az kullanılan
+ücretsiz projeleri bir hafta sonra duraklatır.
+
 ## Testler
 
 Servisler çalışırken:

@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     # Uygulamanin onundeki guvenilen proxy sayisi (hiz siniri icin istemci IP'si)
     TRUSTED_PROXY_HOPS: int = 0
+    # Ayri Celery worker'i yoksa True: zamanlanmis isler web surecinde calisir
+    RUN_JOBS_IN_WEB: bool = False
+    # Yonetilen Postgres havuzlayicilari az baglantiya izin verir
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    # Proxy sayisini olcmek icin gecici: kimlik isteklerinde X-Forwarded-For loglanir
+    LOG_FORWARDED_FOR: bool = False
     CORS_ORIGINS: str = '["http://localhost:3000"]'
 
     @property

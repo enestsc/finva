@@ -10,8 +10,8 @@ engine = create_async_engine(
     settings.database_url_async,
     echo=settings.ENVIRONMENT == "development",
     pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
+    pool_size=settings.DB_POOL_SIZE,
+    max_overflow=settings.DB_MAX_OVERFLOW,
     connect_args={
         "prepared_statement_cache_size": 0,
         "statement_cache_size": 0,

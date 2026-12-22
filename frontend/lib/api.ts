@@ -46,6 +46,9 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetchWithSession(path, options);
 
   if (!response.ok) {
+    if ([502, 503, 504].includes(response.status)) {
+      throw new Error("Sunucu uyanıyor. Yaklaşık bir dakika sonra tekrar dene.");
+    }
     const error = await response.json().catch(() => ({ detail: "Sunucu hatasi" }));
     let message = "Istek basarisiz";
     if (typeof error?.detail === "string") {

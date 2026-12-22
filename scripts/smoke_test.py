@@ -195,6 +195,14 @@ s, b = me("POST", "/api/auth/delete-account", {"password": who["password"], "con
 check("account: delete", s == 200, (s, b))
 check("account: deleted user cannot refresh", me("POST", "/api/auth/refresh")[0] == 401)
 
+# Chat token endpoint must refuse an invalid or expired cookie so the client refreshes
+try:
+    urllib.request.urlopen(urllib.request.Request(BASE + "/api/auth/ws-token", headers={"Cookie": "access_token=expired"}))
+    ws_status = 200
+except urllib.error.HTTPError as exc:
+    ws_status = exc.code
+check("chat: stale cookie gets 401", ws_status == 401, ws_status)
+
 s, b = client()("GET", "/api/tables")
 check("unauthenticated request is rejected", s == 401, (s, b))
 print(f"\n{len(failures)} failure(s)")
