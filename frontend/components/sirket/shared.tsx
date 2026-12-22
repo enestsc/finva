@@ -233,18 +233,18 @@ export function ApprovalModal({
             <h3 className="text-lg font-semibold text-white">{title}</h3>
             <p className="mt-2 text-sm text-gray-300">{explanation}</p>
           </div>
-          <button className="text-gray-500 transition-colors hover:text-white" onClick={onReject} type="button">
+          <button className="text-gray-400 transition-colors hover:text-white" onClick={onReject} type="button">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {currentData ? (
           <div className="mb-4 rounded-xl border border-gray-800 bg-gray-900/70 p-4">
-            <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">Mevcut kayıt</p>
+            <p className="mb-2 text-xs uppercase tracking-wide text-gray-400">Mevcut kayıt</p>
             <div className="grid gap-2 text-sm text-gray-300 md:grid-cols-2">
               {Object.entries(currentData).map(([key, value]) => (
                 <div key={key}>
-                  <span className="text-gray-500">{key}</span>
+                  <span className="text-gray-400">{key}</span>
                   <div className="text-white">{String(value ?? "-")}</div>
                 </div>
               ))}

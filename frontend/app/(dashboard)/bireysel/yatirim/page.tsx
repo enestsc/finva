@@ -1,5 +1,6 @@
 "use client";
 
+import { money } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi } from "@/lib/api";
 import { useState } from "react";
@@ -24,16 +25,6 @@ import {
 
 // ─── Formatlayıcılar ──────────────────────────────────────────────────────────
 
-function formatCurrency(value: number | string | null | undefined) {
-  const num = parseFloat(String(value || 0));
-  if (isNaN(num)) return "₺0";
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
 
 const CHART_COLORS = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444", "#06B6D4"];
 const VARLIK_TABS = ["Tümü", "Hisse", "Kripto", "Döviz", "Altın", "Fon", "Tahvil"];
@@ -133,28 +124,28 @@ export default function YatirimPage() {
       </div>
 
       {/* Özet Kartlar */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
           <p className="text-xs text-gray-400 mb-1">Toplam Değer</p>
-          <p className="text-xl font-bold text-white">{new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(toplam_deger)}</p>
+          <p className="text-xl font-bold text-white">{money(toplam_deger)}</p>
         </div>
         <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
           <p className="text-xs text-gray-400 mb-1">Net Kar/Zarar</p>
           <p className={`text-xl font-bold ${toplam_deger - toplam_maliyet >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-            {toplam_deger - toplam_maliyet >= 0 ? "+" : ""}{new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(toplam_deger - toplam_maliyet)}
+            {toplam_deger - toplam_maliyet >= 0 ? "+" : ""}{money(toplam_deger - toplam_maliyet)}
           </p>
         </div>
         <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
           <p className="text-xs text-gray-400 mb-1">Getiri</p>
           <p className={`text-xl font-bold flex items-center gap-1 ${getiri_pct >= 0 ? "text-emerald-400" : "text-red-400"}`}>
             {getiri_pct >= 0 ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownRight className="w-5 h-5" />}
-            {Math.abs(getiri_pct).toFixed(2).replace(".", ",")}%
+            %{Math.abs(getiri_pct).toFixed(2).replace(".", ",")}
           </p>
         </div>
       </div>
 
       {/* Pie Chart + Tablo */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {/* Dağılım Pie */}
         {pieData.length > 0 && (
           <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-800">
@@ -167,7 +158,7 @@ export default function YatirimPage() {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(v: number) => [formatCurrency(v), ""]}
+                  formatter={(v: number) => [money(v), ""]}
                   contentStyle={{
                     backgroundColor: "#0f172a",
                     border: "1px solid #334155",
@@ -185,9 +176,9 @@ export default function YatirimPage() {
         )}
 
         {/* Pozisyon Tablosu */}
-        <div className={`rounded-xl bg-gray-900/60 border border-gray-800 overflow-hidden ${pieData.length > 0 ? "xl:col-span-2" : "xl:col-span-3"}`}>
+        <div className={`rounded-xl bg-gray-900/60 border border-gray-800 overflow-hidden`}>
           {/* Sekme Filtreler */}
-          <div className="flex items-center gap-1 px-4 py-3 border-b border-gray-800 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-1 px-4 py-3 border-b border-gray-800">
             {VARLIK_TABS.map((tab) => (
               <button
                 key={tab}
@@ -202,7 +193,7 @@ export default function YatirimPage() {
               </button>
             ))}
             <div className="ml-auto relative shrink-0">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder="Ara..."
@@ -215,7 +206,7 @@ export default function YatirimPage() {
 
           <div className="overflow-x-auto max-h-[480px] overflow-y-auto scrollbar-thin">
             {rowsLoading ? (
-              <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
+              <div className="py-8 text-center text-gray-400 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
@@ -250,17 +241,17 @@ export default function YatirimPage() {
                         <td className="px-4 py-2.5 font-medium text-white">{row.data.varlik_adi || "-"}</td>
                         <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.varlik_turu || "-"}</td>
                         <td className="px-4 py-2.5 text-gray-300">{miktar.toLocaleString("tr-TR")}</td>
-                        <td className="px-4 py-2.5 text-gray-300">{formatCurrency(alis)}</td>
-                        <td className="px-4 py-2.5 text-gray-300">{formatCurrency(guncel)}</td>
-                        <td className="px-4 py-2.5 text-gray-300">{formatCurrency(deger)}</td>
+                        <td className="px-4 py-2.5 text-gray-300">{money(alis)}</td>
+                        <td className="px-4 py-2.5 text-gray-300">{money(guncel)}</td>
+                        <td className="px-4 py-2.5 text-gray-300">{money(deger)}</td>
                         <td className="px-4 py-2.5">
                           <span className={`flex items-center gap-1 text-xs font-medium ${getiri >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                             {getiri >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
-                            {Math.abs(getiri).toFixed(1)}%
+                            %{Math.abs(getiri).toFixed(1).replace(".", ",")}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-500 hover:text-blue-400">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
                             Düzenle
                           </button>
                           <button
@@ -269,7 +260,7 @@ export default function YatirimPage() {
                                 deleteRowMutation.mutate(row.id);
                               }
                             }}
-                            className="text-xs text-gray-500 hover:text-red-400"
+                            className="text-xs text-gray-400 hover:text-red-400"
                           >
                             Sil
                           </button>

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { notificationsApi } from "@/lib/api";
+import { authApi, notificationsApi } from "@/lib/api";
 import { useAuthStore, useNotificationStore } from "@/lib/store";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -219,7 +219,12 @@ export function Sidebar({ className }: SidebarProps) {
 
         <button
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-surface-muted transition-all hover:bg-red-500/10 hover:text-red-400"
-          onClick={() => logout()}
+          onClick={async () => {
+            // Once sunucu: cerez silinmezse oturum acik kalir.
+            await authApi.logout().catch(() => {});
+            logout();
+            window.location.assign("/login");
+          }}
           type="button"
         >
           <LogOut className="h-4 w-4" />

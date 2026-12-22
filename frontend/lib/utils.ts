@@ -25,6 +25,29 @@ export function formatCurrency(
   }).format(value);
 }
 
+/** Liste ve kartlarda para: kuruş yoksa gösterilmez (₺12.420 / ₺12.420,50). */
+export function money(value: number | string | null | undefined): string {
+  const amount = Math.round((Number(value) || 0) * 100) / 100;
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return formatCurrency(amount, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** Grafik ekseni: ₺32 bin */
+export function moneyAxis(value: number): string {
+  return Math.abs(value) >= 1000 ? `₺${Math.round(value / 1000)} bin` : `₺${Math.round(value)}`;
+}
+
+/** Kısa tarih: bu yılsa "5 Oca", değilse "5 Oca 2027". */
+export function shortDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(`${iso.slice(0, 10)}T00:00:00`);
+  return date.toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  });
+}
+
 /**
  * Yüzde formatı: %2,89
  */

@@ -13,6 +13,7 @@ from sqlalchemy import text
 
 from app.core.database import AsyncSessionLocal, engine, set_rls_context
 from app.tasks.celery_app import celery_app
+from app.tools.finance_calc import due_reminders, local_today
 from app.tools.portfolio_math import calculate_cashflow_projection, calculate_maas
 
 
@@ -109,6 +110,13 @@ async def insert_notification(
 async def evaluate_workspace_rules(user_id: str, workspace_id: str, category: str) -> List[str]:
     created: List[str] = []
     if category != "sirket":
+        cards = await get_table_rows(workspace_id, user_id, "kredi_kartlari")
+        loans = await get_table_rows(workspace_id, user_id, "krediler")
+        for item in due_reminders(cards, loans, local_today()):
+            if await insert_notification(
+                user_id, workspace_id, item["title"], item["body"], item["priority"], {"rule": "due_payment"}
+            ):
+                created.append(item["title"])
         return created
 
     invoices = await get_table_rows(workspace_id, user_id, "faturalar")

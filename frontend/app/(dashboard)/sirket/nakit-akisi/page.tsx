@@ -105,7 +105,7 @@ export default function NakitAkisiPage() {
         <div className="rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
           <h2 className="mb-4 text-sm font-semibold text-white">Projeksiyon eğrisi</h2>
           {projectionQuery.isLoading || !projectionQuery.data ? (
-            <div className="flex h-72 items-center justify-center text-sm text-gray-500">Projeksiyon hesaplanıyor...</div>
+            <div className="flex h-72 items-center justify-center text-sm text-gray-400">Projeksiyon hesaplanıyor...</div>
           ) : (
             <ResponsiveContainer height={280} width="100%">
               <AreaChart data={projectionQuery.data.gunluk_bakiye}>
@@ -180,7 +180,7 @@ export default function NakitAkisiPage() {
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-gray-500">Seçilen dönemde negatif bakiye görünmüyor.</div>
+              <div className="text-sm text-gray-400">Seçilen dönemde negatif bakiye görünmüyor.</div>
             )}
           </div>
         </div>
@@ -207,7 +207,7 @@ export default function NakitAkisiPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Beklenen tahsilat bulunmuyor.</div>
+            <div className="text-sm text-gray-400">Beklenen tahsilat bulunmuyor.</div>
           )}
         </div>
 
@@ -231,7 +231,7 @@ export default function NakitAkisiPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Planlanan ödeme bulunmuyor.</div>
+            <div className="text-sm text-gray-400">Planlanan ödeme bulunmuyor.</div>
           )}
         </div>
       </div>

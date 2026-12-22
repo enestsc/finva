@@ -80,7 +80,7 @@ export default function RegisterPage() {
           <span className="text-2xl font-semibold text-white">Finva</span>
         </div>
         <h1 className="text-2xl font-semibold text-white">Hesap Oluşturun</h1>
-        <p className="text-surface-muted mt-1">Finava ile finansal yolculuğunuzu başlatın</p>
+        <p className="text-surface-muted mt-1">Finva ile finansal yolculuğunuzu başlatın</p>
       </div>
 
       {/* Form */}

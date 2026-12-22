@@ -36,7 +36,7 @@ def personal_topic(normalized: str) -> Optional[str]:
 
 def _money(value: float) -> str:
     formatted = f"{value:,.2f}".replace(",", "#").replace(".", ",").replace("#", ".")
-    return f"{formatted.removesuffix(',00')} ₺"
+    return f"₺{formatted.removesuffix(',00')}"
 
 
 def answer(

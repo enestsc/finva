@@ -70,11 +70,11 @@ export default function HesaplarPage() {
 
   const actions = (target: WorkspaceTable, row: Row) => (
     <span className="flex gap-3">
-      <button className="text-xs text-gray-500 hover:text-blue-400" onClick={() => setEditing({ table: target, row })} type="button">
+      <button className="text-xs text-gray-400 hover:text-blue-400" onClick={() => setEditing({ table: target, row })} type="button">
         Düzenle
       </button>
       <button
-        className="text-xs text-gray-500 hover:text-red-400"
+        className="text-xs text-gray-400 hover:text-red-400"
         onClick={() => confirm("Bu kayıt silinsin mi?") && remove.mutate({ tableId: target.id, rowId: row.id })}
         type="button"
       >
@@ -83,7 +83,7 @@ export default function HesaplarPage() {
     </span>
   );
 
-  const empty = (text: string) => <p className="p-5 text-sm text-gray-500">{text}</p>;
+  const empty = (text: string) => <p className="p-5 text-sm text-gray-400">{text}</p>;
 
   return (
     <div className="space-y-5 p-6">
@@ -117,10 +117,13 @@ export default function HesaplarPage() {
             {yaklasan.map((item, index) => (
               <li className="flex flex-wrap items-center gap-3 border-b border-gray-800/60 px-5 py-2.5 text-sm" key={index}>
                 <span className="w-16 font-semibold text-white">{shortDate(item.tarih)}</span>
-                <span className="w-28 text-xs text-gray-400">{PAYMENT_LABELS[item.tip]}</span>
-                <span className="min-w-0 flex-1 truncate text-gray-200">{item.ad}</span>
-                <span className={`text-xs ${item.kalan_gun <= 5 ? "text-red-400" : "text-gray-500"}`}>{daysLeft(item.kalan_gun)}</span>
-                <span className="w-28 text-right font-semibold text-white">{item.tip === "kesim" ? "—" : money(item.tutar)}</span>
+                <span className="hidden w-28 text-xs text-gray-400 sm:inline">{PAYMENT_LABELS[item.tip]}</span>
+                <span className="min-w-0 flex-1 truncate text-gray-200">
+                  {item.ad}
+                  <span className="block text-xs text-gray-400 sm:hidden">{PAYMENT_LABELS[item.tip]}</span>
+                </span>
+                <span className={`hidden text-xs sm:inline ${item.kalan_gun <= 5 ? "text-red-400" : "text-gray-400"}`}>{daysLeft(item.kalan_gun)}</span>
+                <span className="w-20 text-right font-semibold text-white sm:w-28">{item.tip === "kesim" ? "—" : money(item.tutar)}</span>
               </li>
             ))}
           </ul>
@@ -176,7 +179,7 @@ export default function HesaplarPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="font-semibold text-white">{row.data.kart_adi}</p>
-                      <p className="text-xs text-gray-500">{row.data.banka}</p>
+                      <p className="text-xs text-gray-400">{row.data.banka}</p>
                     </div>
                     {actions(cardsTable!, row)}
                   </div>
@@ -191,7 +194,7 @@ export default function HesaplarPage() {
                     <dd className="text-right text-white">{shortDate(status?.kesim_tarihi)}</dd>
                     <dt className="text-gray-400">Son ödeme</dt>
                     <dd className="text-right text-white">
-                      {status?.son_odeme ? shortDate(status.son_odeme) : "Son ödeme gününü girin"} <span className="text-xs text-gray-500">{daysLeft(status?.kalan_gun ?? null)}</span>
+                      {status?.son_odeme ? shortDate(status.son_odeme) : "Son ödeme gününü girin"} <span className="text-xs text-gray-400">{daysLeft(status?.kalan_gun ?? null)}</span>
                     </dd>
                   </dl>
                   {paying?.cardId === row.id ? (
@@ -262,9 +265,9 @@ export default function HesaplarPage() {
               <li className="flex flex-wrap items-center gap-3 border-b border-gray-800/60 px-5 py-2.5 text-sm" key={row.id}>
                 <span className="min-w-0 flex-1 truncate text-white">
                   {row.data.ad}
-                  {row.data.durum === "İptal" && <span className="ml-2 text-xs text-gray-500">(iptal)</span>}
+                  {row.data.durum === "İptal" && <span className="ml-2 text-xs text-gray-400">(iptal)</span>}
                 </span>
-                <span className="text-xs text-gray-500">son kullanım {shortDate(row.data.son_kullanim)}</span>
+                <span className="text-xs text-gray-400">son kullanım {shortDate(row.data.son_kullanim)}</span>
                 <span className="font-semibold text-white">{money(row.data.aylik_tutar)}/ay</span>
                 <button className="text-xs text-emerald-400 hover:underline" onClick={() => markUsed.mutate(row.id)} type="button">
                   Bugün kullandım

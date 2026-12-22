@@ -1,5 +1,6 @@
 "use client";
 
+import { money, moneyAxis, shortDate } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi } from "@/lib/api";
 import { useState } from "react";
@@ -28,16 +29,6 @@ import {
 
 // ─── Formatlayıcılar ──────────────────────────────────────────────────────────
 
-function formatCurrency(value: number | string | null | undefined) {
-  const num = parseFloat(String(value || 0));
-  if (isNaN(num)) return "₺0";
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
 
 const GELIR_COLOR = "#10B981";
 const GIDER_COLOR = "#EF4444";
@@ -71,7 +62,8 @@ export default function ButcePage() {
     },
   });
 
-  const rows = rowsData?.rows || [];
+  // En yeni kayit ustte.
+  const rows = [...(rowsData?.rows || [])].sort((a: any, z: any) => String(z.data.tarih ?? "").localeCompare(String(a.data.tarih ?? "")));
   const gelirler = rows.filter((r: any) => r.data.tur === "Gelir");
   const giderler = rows.filter((r: any) => r.data.tur === "Gider");
   const toplamGelir = gelirler.reduce((s: number, r: any) => s + (parseFloat(r.data.tutar) || 0), 0);
@@ -129,25 +121,25 @@ export default function ButcePage() {
       </div>
 
       {/* Özet Kartlar */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
           <p className="text-xs text-gray-400 mb-1">Toplam Gelir</p>
           <p className="text-xl font-bold text-emerald-400 flex items-center gap-1">
             <TrendingUp className="w-4 h-4" />
-            {formatCurrency(toplamGelir)}
+            {money(toplamGelir)}
           </p>
         </div>
         <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20">
           <p className="text-xs text-gray-400 mb-1">Toplam Gider</p>
           <p className="text-xl font-bold text-red-400 flex items-center gap-1">
             <TrendingDown className="w-4 h-4" />
-            {formatCurrency(toplamGider)}
+            {money(toplamGider)}
           </p>
         </div>
         <div className={`p-4 rounded-xl border ${netFark >= 0 ? "bg-emerald-500/10 border-emerald-500/20" : "bg-red-500/10 border-red-500/20"}`}>
           <p className="text-xs text-gray-400 mb-1">Net Tasarruf</p>
           <p className={`text-xl font-bold ${netFark >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-            {netFark >= 0 ? "+" : ""}{formatCurrency(netFark)}
+            {netFark >= 0 ? "+" : ""}{money(netFark)}
           </p>
         </div>
       </div>
@@ -160,9 +152,9 @@ export default function ButcePage() {
             <BarChart data={barData} barSize={48}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis dataKey="name" tick={{ fill: "#9CA3AF", fontSize: 12 }} />
-              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={(v) => `₺${(v / 1000).toFixed(0)}K`} width={55} />
+              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={moneyAxis} width={55} />
               <Tooltip
-                formatter={(v: number) => [formatCurrency(v), "Tutar"]}
+                formatter={(v: number) => [money(v), "Tutar"]}
                 contentStyle={{
                   backgroundColor: "#0f172a",
                   border: "1px solid #334155",
@@ -193,7 +185,7 @@ export default function ButcePage() {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(v: number) => [formatCurrency(v), ""]}
+                  formatter={(v: number) => [money(v), ""]}
                   contentStyle={{
                     backgroundColor: "#0f172a",
                     border: "1px solid #334155",
@@ -246,11 +238,11 @@ export default function ButcePage() {
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.kategori || "-"}</td>
-                    <td className="px-4 py-2.5 font-medium text-white">{formatCurrency(row.data.tutar)}</td>
-                    <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.tarih || "-"}</td>
+                    <td className="px-4 py-2.5 font-medium text-white">{money(row.data.tutar)}</td>
+                    <td className="px-4 py-2.5 text-gray-400 text-xs">{shortDate(row.data.tarih)}</td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{row.data.tekrar || "-"}</td>
                     <td className="px-4 py-2.5 text-right">
-                      <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-500 hover:text-blue-400">
+                      <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
                         Düzenle
                       </button>
                       <button
@@ -259,7 +251,7 @@ export default function ButcePage() {
                             deleteRowMutation.mutate(row.id);
                           }
                         }}
-                        className="text-xs text-gray-500 hover:text-red-400"
+                        className="text-xs text-gray-400 hover:text-red-400"
                       >
                         Sil
                       </button>

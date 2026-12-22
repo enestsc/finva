@@ -5,6 +5,26 @@ import { authApi } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { Settings, User, Bell, LogOut, Shield, ChevronRight } from "lucide-react";
 
+const MODULE_LABELS: Record<string, string> = {
+  borc_takibi: "Borç takibi",
+  yatirim: "Yatırım",
+  butce: "Bütçe",
+  faturalar: "Faturalar",
+  nakit_akisi: "Nakit akışı",
+  personel: "Personel",
+  sabit_giderler: "Sabit giderler",
+};
+
+// backend/app/tasks/notifications.py ile ayni kalmali.
+const PERSONAL_REMINDERS = [
+  { label: "Kredi kartı son ödeme", desc: "Son ödeme gününe 5 gün kala (günde bir kontrol edilir)" },
+  { label: "Kredi taksiti", desc: "Ödeme gününe 3 gün kala (günde bir kontrol edilir)" },
+];
+const COMPANY_REMINDERS = [
+  { label: "Gecikmiş tahsilat", desc: "Vadesi geçen fatura olduğunda" },
+  { label: "Nakit açığı riski", desc: "30 günlük projeksiyonda kasa eksiye düşüyorsa" },
+];
+
 export default function AyarlarPage() {
   const { user, workspace, logout } = useAuthStore();
   const router = useRouter();
@@ -60,11 +80,11 @@ export default function AyarlarPage() {
           <div className="p-5 space-y-3">
             <div className="flex justify-between">
               <span className="text-sm text-gray-400">Kategori</span>
-              <span className="text-sm text-white capitalize">{workspace.category}</span>
+              <span className="text-sm text-white">{workspace.category === "sirket" ? "Şirket" : "Bireysel"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-sm text-gray-400">Aktif Modüller</span>
-              <span className="text-sm text-white">{workspace.active_modules?.join(", ") || "—"}</span>
+              <span className="text-sm text-white">{workspace.active_modules?.map((m) => MODULE_LABELS[m] ?? m).join(", ") || "—"}</span>
             </div>
             {workspace.company_name && (
               <div className="flex justify-between">
@@ -82,23 +102,14 @@ export default function AyarlarPage() {
           <Bell className="w-4 h-4 text-gray-400" />
           <h2 className="text-sm font-semibold text-gray-300">Bildirimler</h2>
         </div>
-        <div className="divide-y divide-gray-800">
-          {[
-            { label: "Kredi taksit hatırlatmaları", desc: "Ödeme gününden 3 gün önce" },
-            { label: "Kredi kartı son ödeme uyarıları", desc: "Son ödeme gününden 5 gün önce" },
-            { label: "Ajan önerileri", desc: "Proaktif finansal tavsiyeler" },
-          ].map((item) => (
-            <div key={item.label} className="flex items-center justify-between px-5 py-3">
-              <div>
-                <p className="text-sm text-white">{item.label}</p>
-                <p className="text-xs text-gray-500">{item.desc}</p>
-              </div>
-              <button className="w-10 h-5 rounded-full bg-blue-600 transition-colors relative">
-                <span className="absolute right-0.5 top-0.5 w-4 h-4 rounded-full bg-white" />
-              </button>
-            </div>
+        <ul className="divide-y divide-gray-800">
+          {(workspace?.category === "sirket" ? COMPANY_REMINDERS : PERSONAL_REMINDERS).map((item) => (
+            <li key={item.label} className="px-5 py-3">
+              <p className="text-sm text-white">{item.label}</p>
+              <p className="text-xs text-gray-400">{item.desc}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
       {/* Çıkış Yap */}

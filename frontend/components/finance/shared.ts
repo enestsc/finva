@@ -1,12 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { financeApi, tablesApi } from "@/lib/api";
+import { money, shortDate } from "@/lib/utils";
 
-export const money = (value: number | string | null | undefined) =>
-  `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(Number(value) || 0)} ₺`;
-
-export const shortDate = (iso: string | null | undefined) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "—";
+export { money, shortDate };
 
 export const daysLeft = (days: number | null) =>
   days == null ? "" : days === 0 ? "bugün" : `${days} gün kaldı`;

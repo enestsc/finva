@@ -1,5 +1,6 @@
 "use client";
 
+import { money } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi, toolsApi } from "@/lib/api";
 import { useState } from "react";
@@ -20,16 +21,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 
 // ─── Formatlayıcılar ──────────────────────────────────────────────────────────
 
-function formatCurrency(value: number | string | null | undefined) {
-  const num = parseFloat(String(value || 0));
-  if (isNaN(num)) return "₺0";
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
 
 function formatPct(value: number | string | null | undefined) {
   const num = parseFloat(String(value || 0));
@@ -80,14 +71,14 @@ function TableCard({ table }: { table: any }) {
     },
   });
 
-  const visibleCols = table.columns.filter((c: any) => !c.is_hidden).slice(0, 6);
+  const visibleCols = table.columns.filter((c: any) => !c.is_hidden).slice(0, 7);
   const rows = rowsData?.rows || [];
 
   return (
     <>
       <div className="rounded-xl bg-gray-900/60 border border-gray-800 overflow-hidden">
         {/* Kart Başlığı */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-800">
           <button
             className="flex items-center gap-2 text-left"
             onClick={() => setExpanded(!expanded)}
@@ -97,12 +88,12 @@ function TableCard({ table }: { table: any }) {
               <h2 className="text-sm font-semibold text-white">{table.display_name}</h2>
               <p className="text-xs text-gray-400">{rowsData?.total || 0} kayıt</p>
             </div>
-            <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expanded ? "rotate-180" : ""}`} />
+            <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
           </button>
 
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder="Ara..."
@@ -125,7 +116,7 @@ function TableCard({ table }: { table: any }) {
         {expanded && (
           <div className="overflow-x-auto max-h-[336px] overflow-y-auto scrollbar-thin">
             {isLoading ? (
-              <div className="py-8 text-center text-gray-500 text-sm">Yükleniyor...</div>
+              <div className="py-8 text-center text-gray-400 text-sm">Yükleniyor...</div>
             ) : rows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
@@ -158,7 +149,7 @@ function TableCard({ table }: { table: any }) {
                           <td key={col.id} className="px-4 py-2.5 text-gray-300">
                             {col.data_type === "currency" ? (
                               <span className={parseFloat(val) < 0 ? "text-red-400" : ""}>
-                                {formatCurrency(val)}
+                                {money(val)}
                               </span>
                             ) : col.data_type === "percentage" ? (
                               formatPct(val)
@@ -172,8 +163,8 @@ function TableCard({ table }: { table: any }) {
                           </td>
                         );
                       })}
-                      <td className="px-4 py-2.5 text-right">
-                        <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-500 hover:text-blue-400">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                        <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
                           Düzenle
                         </button>
                         <button
@@ -182,7 +173,7 @@ function TableCard({ table }: { table: any }) {
                               deleteRowMutation.mutate(row.id);
                             }
                           }}
-                          className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+                          className="text-xs text-gray-400 hover:text-red-400 transition-colors"
                         >
                           Sil
                         </button>

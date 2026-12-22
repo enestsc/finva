@@ -111,10 +111,6 @@ export default function OnboardingCategoryPage() {
             </motion.button>
           ))}
         </div>
-
-        <p className="text-center text-xs text-surface-muted mt-6">
-          İstediğiniz zaman kategori ve modül değiştirebilirsiniz
-        </p>
       </div>
     </div>
   );

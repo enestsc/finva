@@ -1,5 +1,6 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -142,10 +143,15 @@ export function RowModal({ table, row, title, defaults, hidden = [], onClose }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-2xl">
+    <Dialog.Root onOpenChange={(open) => !open && onClose()} open>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed left-1/2 top-1/2 z-50 max-h-[92vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-2xl"
+        >
         <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">{title ?? `${row ? "Düzenle" : "Yeni kayıt"} · ${table.display_name}`}</h3>
+          <Dialog.Title className="text-lg font-semibold text-white">{title ?? `${row ? "Düzenle" : "Yeni kayıt"} · ${table.display_name}`}</Dialog.Title>
           <button aria-label="Kapat" className="text-gray-400 hover:text-white" onClick={onClose} type="button">
             <X className="h-5 w-5" />
           </button>
@@ -180,7 +186,8 @@ export function RowModal({ table, row, title, defaults, hidden = [], onClose }: 
             </button>
           </div>
         </form>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

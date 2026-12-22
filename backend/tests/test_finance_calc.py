@@ -129,7 +129,7 @@ def test_personal_questions_are_answered_from_data():
     assert personal.personal_topic("kartimin son odeme tarihi ne zaman") == "upcoming"
     assert personal.personal_topic("toplam borcum ne kadar") is None
     result = personal.answer("banks", {"banka_hesaplari": [{"banka": "A", "bakiye": 1250.5}]}, 0, date(2026, 12, 22))
-    assert "1.250,50 ₺" in result.content
+    assert "₺1.250,50" in result.content
 
 
 def test_description_edit_does_not_touch_balances():

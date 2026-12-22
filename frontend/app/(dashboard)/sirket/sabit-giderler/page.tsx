@@ -217,7 +217,7 @@ export default function SabitGiderlerPage() {
 
           <div className="overflow-x-auto max-h-[480px] overflow-y-auto scrollbar-thin">
             {rowsQuery.isLoading ? (
-              <div className="p-8 text-center text-sm text-gray-500">Giderler yükleniyor...</div>
+              <div className="p-8 text-center text-sm text-gray-400">Giderler yükleniyor...</div>
             ) : filteredRows.length > 0 ? (
               <table className="w-full min-w-[820px] text-sm">
                 <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
@@ -257,7 +257,7 @@ export default function SabitGiderlerPage() {
                 </tbody>
               </table>
             ) : (
-              <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun gider bulunamadı.</div>
+              <div className="p-8 text-center text-sm text-gray-400">Filtreye uygun gider bulunamadı.</div>
             )}
           </div>
         </div>

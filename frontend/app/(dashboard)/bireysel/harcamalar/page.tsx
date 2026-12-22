@@ -8,6 +8,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { RowModal } from "@/components/finance/RowModal";
 import { money, shortDate, useFinance } from "@/components/finance/shared";
 import { financeApi, tablesApi, type RecurringItem } from "@/lib/api";
+import { moneyAxis } from "@/lib/utils";
 
 const card = "rounded-xl border border-gray-800 bg-gray-900/60 p-5";
 
@@ -164,11 +165,14 @@ export default function HarcamalarPage() {
       <div className="grid gap-4 2xl:grid-cols-5">
         <div className={`${card} 2xl:col-span-3`}>
           <p className="mb-3 text-sm font-semibold text-gray-200">Ay içindeki gidiş</p>
+          {harcama.harcanan === 0 ? (
+            <p className="py-6 text-sm text-gray-400">İlk harcamanı eklediğinde ay içindeki gidiş burada çizilir.</p>
+          ) : (
           <ResponsiveContainer height={200} width="100%">
             <AreaChart data={harcama.seri}>
               <CartesianGrid stroke="#374151" strokeDasharray="3 3" />
               <XAxis dataKey="gun" tick={{ fill: "#9CA3AF", fontSize: 11 }} />
-              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={(v) => `${Math.round(v / 1000)} B`} width={45} />
+              <YAxis tick={{ fill: "#9CA3AF", fontSize: 11 }} tickFormatter={moneyAxis} width={60} />
               <Tooltip
                 contentStyle={{ backgroundColor: "#0f172a", border: "1px solid #334155", borderRadius: 12 }}
                 formatter={(v: number) => [money(v), "Toplam"]}
@@ -177,10 +181,11 @@ export default function HarcamalarPage() {
               <Area dataKey="toplam" fill="#ef444433" stroke="#ef4444" strokeWidth={2} type="monotone" />
             </AreaChart>
           </ResponsiveContainer>
+          )}
         </div>
         <div className={`${card} 2xl:col-span-2`}>
           <p className="mb-3 text-sm font-semibold text-gray-200">Kategoriler</p>
-          {harcama.kategoriler.length === 0 && <p className="text-sm text-gray-500">Bu ay harcama yok.</p>}
+          {harcama.kategoriler.length === 0 && <p className="text-sm text-gray-400">Bu ay harcama yok.</p>}
           <ul className="space-y-3">
             {harcama.kategoriler.map((category) => (
               <li className="flex items-center gap-3 text-sm" key={category.ad}>
@@ -215,21 +220,21 @@ export default function HarcamalarPage() {
           )}
         </div>
         {expenses.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">Henüz harcama yok. “Harcama ekle” ile başla.</p>
+          <p className="p-5 text-sm text-gray-400">Henüz harcama yok. “Harcama ekle” ile başla.</p>
         ) : (
           <ul>
             {(showAll ? expenses : expenses.slice(0, 6)).map((row) => (
               <li className="flex flex-wrap items-center gap-3 border-b border-gray-800/60 px-5 py-3 text-sm" key={row.id}>
-                <span className="w-16 text-xs text-gray-500">{shortDate(row.tarih)}</span>
+                <span className="w-16 text-xs text-gray-400">{shortDate(row.tarih)}</span>
                 <span className="min-w-0 flex-1 truncate text-white">{row.aciklama}</span>
-                <span className="text-xs text-gray-500">{row.odeme_kaynagi}</span>
+                <span className="text-xs text-gray-400">{row.odeme_kaynagi}</span>
                 <span className="rounded bg-red-500/15 px-2 py-0.5 text-xs text-red-300">{row.kategori || "Diğer"}</span>
                 <span className="w-24 text-right font-semibold text-white">{money(row.tutar)}</span>
-                <button className="text-xs text-gray-500 hover:text-blue-400" onClick={() => setEditing({ id: row.id, data: row })} type="button">
+                <button className="text-xs text-gray-400 hover:text-blue-400" onClick={() => setEditing({ id: row.id, data: row })} type="button">
                   Düzenle
                 </button>
                 <button
-                  className="text-xs text-gray-500 hover:text-red-400"
+                  className="text-xs text-gray-400 hover:text-red-400"
                   onClick={() =>
                     movements && confirm("Bu harcama silinsin mi?") && remove.mutate({ tableId: movements.id, rowId: row.id })
                   }

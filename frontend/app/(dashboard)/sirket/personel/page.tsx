@@ -198,7 +198,7 @@ export default function PersonelPage() {
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
         <div className="overflow-x-auto max-h-[520px] overflow-y-auto scrollbar-thin">
           {rowsQuery.isLoading ? (
-            <div className="p-8 text-center text-sm text-gray-500">Personel listesi yükleniyor...</div>
+            <div className="p-8 text-center text-sm text-gray-400">Personel listesi yükleniyor...</div>
           ) : activeRows.length > 0 ? (
             <table className="w-full min-w-[980px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">

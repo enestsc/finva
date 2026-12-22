@@ -168,7 +168,7 @@ export default function FaturalarPage() {
     return (
       <div className="p-6">
         <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-950/60 p-8 text-center">
-          <Receipt className="mx-auto mb-3 h-10 w-10 text-gray-600" />
+          <Receipt className="mx-auto mb-3 h-10 w-10 text-gray-400" />
           <h2 className="text-lg font-semibold text-white">Fatura tablosu bulunamadı</h2>
           <p className="mt-2 text-sm text-gray-400">Onboarding sırasında bu modülü seçince burada kayıtlar görünecek.</p>
         </div>
@@ -214,7 +214,7 @@ export default function FaturalarPage() {
               ))}
             </div>
             <label className="relative block">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 className="w-full rounded-lg border border-gray-700 bg-gray-900 py-2 pl-10 pr-3 text-sm text-white focus:border-blue-500 focus:outline-none lg:w-72"
                 placeholder="Müşteri veya fatura ara..."
@@ -258,7 +258,7 @@ export default function FaturalarPage() {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">Riskli müşteri kaydı görünmüyor.</div>
+            <div className="text-sm text-gray-400">Riskli müşteri kaydı görünmüyor.</div>
           )}
         </div>
       </div>
@@ -266,7 +266,7 @@ export default function FaturalarPage() {
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950/70">
         <div className="overflow-x-auto max-h-[520px] overflow-y-auto scrollbar-thin">
           {rowsQuery.isLoading ? (
-            <div className="p-8 text-center text-sm text-gray-500">Faturalar yükleniyor...</div>
+            <div className="p-8 text-center text-sm text-gray-400">Faturalar yükleniyor...</div>
           ) : filteredRows.length > 0 ? (
             <table className="w-full min-w-[980px] text-sm">
               <thead className="border-b border-gray-800 bg-gray-900/70 text-left text-xs uppercase tracking-wide text-gray-400">
@@ -342,7 +342,7 @@ export default function FaturalarPage() {
               </tbody>
             </table>
           ) : (
-            <div className="p-8 text-center text-sm text-gray-500">Filtreye uygun fatura bulunamadı.</div>
+            <div className="p-8 text-center text-sm text-gray-400">Filtreye uygun fatura bulunamadı.</div>
           )}
         </div>
       </div>
@@ -379,7 +379,7 @@ export default function FaturalarPage() {
             <div className="grid gap-4 md:grid-cols-2">
               {Object.entries(detailRow.data).map(([key, value]) => (
                 <div key={key} className="rounded-xl border border-gray-800 bg-gray-900/70 p-4">
-                  <p className="text-xs uppercase tracking-wide text-gray-500">{key}</p>
+                  <p className="text-xs uppercase tracking-wide text-gray-400">{key}</p>
                   <p className="mt-2 text-sm text-white">{String(value ?? "-")}</p>
                 </div>
               ))}

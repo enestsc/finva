@@ -218,6 +218,30 @@ def upcoming_payments(
     return sorted(items, key=lambda i: (i["tarih"], i["tip"]))
 
 
+# ─── Son odeme hatirlatmalari ────────────────────────────────────────────────
+REMINDER_DAYS = {"kart": 5, "kredi": 3}
+REMINDER_TITLES = {"kart": "Kart son ödemesi", "kredi": "Kredi taksiti"}
+
+
+def due_reminders(cards: List[Dict[str, Any]], loans: List[Dict[str, Any]], today: date) -> List[Dict[str, str]]:
+    """Bildirim gonderilecek yaklasan odemeler (kart 5, kredi 3 gun kala)."""
+    reminders: List[Dict[str, str]] = []
+    for item in upcoming_payments(cards, loans, [], today):
+        days = item["kalan_gun"]
+        if item["tip"] not in REMINDER_DAYS or days > REMINDER_DAYS[item["tip"]]:
+            continue
+        amount = f"{item['tutar']:,.2f}".translate(str.maketrans(",.", ".,"))
+        when = "bugün" if days == 0 else f"{days} gün sonra"
+        reminders.append(
+            {
+                "title": f"{REMINDER_TITLES[item['tip']]}: {item['ad']}",
+                "body": f"₺{amount} ödemenin son günü {when}.",
+                "priority": "high" if days <= 1 else "medium",
+            }
+        )
+    return reminders
+
+
 # ─── Bakiyeye isleme ─────────────────────────────────────────────────────────
 
 

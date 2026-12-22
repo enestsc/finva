@@ -177,7 +177,7 @@ export default function SirketDashboardPage() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex h-64 items-center justify-center text-sm text-gray-500">
+            <div className="flex h-64 items-center justify-center text-sm text-gray-400">
               Nakit akışı verisi henüz yok.
             </div>
           )}
@@ -214,7 +214,7 @@ export default function SirketDashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="flex h-64 items-center justify-center text-sm text-gray-500">
+            <div className="flex h-64 items-center justify-center text-sm text-gray-400">
               Şu anda gecikme uyarısı yok.
             </div>
           )}
@@ -236,7 +236,7 @@ export default function SirketDashboardPage() {
             ))}
           </div>
         ) : (
-          <div className="text-sm text-gray-500">Önümüzdeki 7 gün için planlı ödeme görünmüyor.</div>
+          <div className="text-sm text-gray-400">Önümüzdeki 7 gün için planlı ödeme görünmüyor.</div>
         )}
       </div>
     </div>
