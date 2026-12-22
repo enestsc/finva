@@ -34,7 +34,7 @@ const BIREYSEL_MODULLER: Module[] = [
     icon: "💰",
     title: "Kişisel Bütçe",
     desc: "Gelir-gider takibi, kategori analizi",
-    default: false,
+    default: true,
   },
 ];
 
@@ -78,7 +78,7 @@ export default function OnboardingBireyselPage() {
             Hangi modülleri kullanmak istersiniz?
           </h1>
           <p className="text-surface-muted">
-            İstediğiniz zaman ekleyip çıkarabilirsiniz.
+            Hepsi seçili gelir; istemediklerinizi kaldırın.
           </p>
         </div>
 

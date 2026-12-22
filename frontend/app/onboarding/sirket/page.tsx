@@ -34,14 +34,14 @@ const SIRKET_MODULLER: Module[] = [
     icon: "👥",
     title: "Personel & Maaş",
     desc: "Brüt→net hesap, SGK takibi, bordro",
-    default: false,
+    default: true,
   },
   {
     key: "sabit_giderler",
     icon: "📦",
     title: "Sabit Giderler",
     desc: "Kira, fatura, sigorta takibi",
-    default: false,
+    default: true,
   },
 ];
 
@@ -86,7 +86,7 @@ export default function OnboardingSirketPage() {
             Şirketiniz için modülleri seçin
           </h1>
           <p className="text-surface-muted">
-            İstediğiniz zaman ekleyip çıkarabilirsiniz.
+            Hepsi seçili gelir; istemediklerinizi kaldırın.
           </p>
         </div>
 
