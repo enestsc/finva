@@ -11,6 +11,8 @@ summarise it and a chat agent answers questions about it.
 
 ## Screenshots
 
+![Landing page](docs/screenshots/landing.png)
+
 | Expense tracker | Accounts & cards |
 |---|---|
 | ![Expense tracker](docs/screenshots/harcama-takibi.png) | ![Accounts and cards](docs/screenshots/hesaplar.png) |
@@ -34,6 +36,8 @@ All screenshots show built-in demo data.
 - Optionally post a movement to a bank balance or card debt; pay a card from an account
 - One-click suggestions for monthly entries, and CSV export
 - In-app reminders 5 days before a card due date and 3 days before a loan instalment
+- Public landing page; change password, download all your data, or delete the account
+- Portfolio prices are entered by hand, updated in one dialog and flagged when older than 7 days
 - Balance, spending, subscription and due-date questions are answered without an AI key
 - Personal and company workspaces with selectable modules
 - User-defined tables and columns

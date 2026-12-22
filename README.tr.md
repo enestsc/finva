@@ -11,6 +11,8 @@ panolar bunları özetler, sohbet ajanı da sorularınızı yanıtlar.
 
 ## Ekran görüntüleri
 
+![Landing page](docs/screenshots/landing.png)
+
 | Harcama takibi | Hesaplar ve kartlar |
 |---|---|
 | ![Harcama takibi](docs/screenshots/harcama-takibi.png) | ![Hesaplar ve kartlar](docs/screenshots/hesaplar.png) |
@@ -35,6 +37,8 @@ Görüntülerdeki veriler hazır demo verisidir.
 - Kira, maaş, abonelik gibi aylık kayıtlar için tek tıkla ekleme önerisi
 - Gelir ve giderleri CSV olarak indirme (Türkçe Excel uyumlu)
 - Kart son ödemesine 5 gün, kredi taksitine 3 gün kala uygulama içi hatırlatma
+- Herkese açık tanıtım sayfası; şifre değiştirme, tüm veriyi indirme ve hesabı silme
+- Portföy fiyatları elle girilir, tek pencerede güncellenir; 7 günden eskiyse uyarı çıkar
 - Seçilebilir modüllerle bireysel ve şirket çalışma alanı
 - Kullanıcı tanımlı tablolar ve kolonlar
 - Kredi ödeme planı, borç kapatma stratejisi, portföy getirisi, maaş ve nakit akışı hesapları

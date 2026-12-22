@@ -1,6 +1,6 @@
 "use client";
 
-import { money } from "@/lib/utils";
+import { money, shortDate } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tablesApi } from "@/lib/api";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import {
   ArrowDownRight,
   X,
 } from "lucide-react";
+import { PriceUpdateModal } from "@/components/finance/PriceUpdateModal";
 import { RowModal } from "@/components/finance/RowModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
@@ -54,6 +55,7 @@ export default function YatirimPage() {
   });
 
   const [editRow, setEditRow] = useState<any>(null);
+  const [updatingPrices, setUpdatingPrices] = useState(false);
 
   const deleteRowMutation = useMutation({
     mutationFn: (rowId: string) => tablesApi.deleteRow(portfoyTable!.id, rowId),
@@ -84,6 +86,11 @@ export default function YatirimPage() {
         s + (parseFloat(r.data.guncel_deger) || parseFloat(r.data.guncel_fiyat) * parseFloat(r.data.miktar) || 0), 0),
   })).filter((d) => d.value > 0);
 
+  // Fiyatlar elle girildigi icin eskiyen kayitlar acikca soylenir.
+  const STALE_DAYS = 7;
+  const isStale = (iso: string) => Date.now() - new Date(iso).getTime() > STALE_DAYS * 86_400_000;
+  const staleCount = allRows.filter((r: any) => isStale(r.updated_at)).length;
+
   if (tablesLoading) {
     return <div className="p-6"><div className="h-64 rounded-xl bg-gray-800/50 animate-pulse" /></div>;
   }
@@ -104,7 +111,7 @@ export default function YatirimPage() {
   return (
     <div className="p-6 space-y-5">
       {/* Başlık */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <TrendingUp className="w-6 h-6 text-emerald-400" />
@@ -114,6 +121,16 @@ export default function YatirimPage() {
             {allRows.length} pozisyon
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {allRows.length > 0 && !search && (
+            <button
+              className="rounded-lg border border-surface-border px-4 py-2 text-sm font-medium text-white hover:bg-white/5"
+              onClick={() => setUpdatingPrices(true)}
+              type="button"
+            >
+              Fiyatları güncelle
+            </button>
+          )}
         <button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 transition-colors"
@@ -121,7 +138,14 @@ export default function YatirimPage() {
           <Plus className="w-4 h-4" />
           Varlık Ekle
         </button>
+        </div>
       </div>
+
+      {staleCount > 0 && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+          {staleCount} varlığın fiyatı {STALE_DAYS} günden eski; toplam değer güncel olmayabilir.
+        </p>
+      )}
 
       {/* Özet Kartlar */}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -222,7 +246,7 @@ export default function YatirimPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-800">
-                    {["Varlık", "Tür", "Miktar", "Alış", "Güncel", "Değer", "Getiri", ""].map((h) => (
+                    {["Varlık", "Tür", "Miktar", "Alış", "Güncel", "Değer", "Getiri", "Güncellendi", ""].map((h) => (
                       <th key={h} className="px-4 py-2.5 text-left text-xs font-medium text-gray-400">{h}</th>
                     ))}
                   </tr>
@@ -250,6 +274,9 @@ export default function YatirimPage() {
                             %{Math.abs(getiri).toFixed(1).replace(".", ",")}
                           </span>
                         </td>
+                        <td className={`whitespace-nowrap px-4 py-2.5 text-xs ${isStale(row.updated_at) ? "text-amber-300" : "text-gray-400"}`}>
+                          {shortDate(row.updated_at)}
+                        </td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right">
                           <button type="button" onClick={() => setEditRow(row)} className="mr-3 text-xs text-gray-400 hover:text-blue-400">
                             Düzenle
@@ -274,6 +301,10 @@ export default function YatirimPage() {
           </div>
         </div>
       </div>
+
+      {updatingPrices && portfoyTable && (
+        <PriceUpdateModal onClose={() => setUpdatingPrices(false)} rows={allRows} tableId={portfoyTable.id} />
+      )}
 
       {(showModal || editRow) && portfoyTable && (
         <RowModal

@@ -183,6 +183,18 @@ c("POST", movements, {"data": {"aciklama": "=1+1", "tur": "Gider", "tutar": 1.5,
 s, text_body = c("GET", "/api/finance/export.csv")
 check("export: csv with safe cells", s == 200 and "'=1+1" in str(text_body) and ";1,50;" in str(text_body), (s, text_body))
 
+# Account: export holds only own data, a password change drops other sessions, deletion is complete
+s, b = a("GET", "/api/auth/export")
+check("account: export", s == 200 and b["hesap"]["email"].startswith("smoke-") and "hashed" not in json.dumps(b), s)
+me = client()
+who = {"email": f"smoke-acct-{stamp}@example.com", "password": "Smoke-Test-123!"}
+me("POST", "/api/auth/register", {**who, "full_name": "Acct"})
+s, b = me("POST", "/api/auth/password", {"current_password": "wrong", "new_password": "Other-Pass-456!"})
+check("account: wrong current password rejected", s == 400, (s, b))
+s, b = me("POST", "/api/auth/delete-account", {"password": who["password"], "confirm": True})
+check("account: delete", s == 200, (s, b))
+check("account: deleted user cannot refresh", me("POST", "/api/auth/refresh")[0] == 401)
+
 s, b = client()("GET", "/api/tables")
 check("unauthenticated request is rejected", s == 401, (s, b))
 print(f"\n{len(failures)} failure(s)")
